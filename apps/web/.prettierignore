@@ -1,0 +1,10 @@
+**/*.svg
+.umi
+.umi-production
+.umi-test
+/dist
+coverage
+.DS_Store
+.eslintcache
+pnpm-lock.yaml
+*.md
