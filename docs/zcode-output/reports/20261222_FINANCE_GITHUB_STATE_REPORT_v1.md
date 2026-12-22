@@ -260,7 +260,7 @@ GitHub 仓内没有 `package.json`／lock，**版本无从读取**。下表是�
 
 **B2：GitHub 独立项目壳**（subtree 方案 §四 阶段 2 的 2.2～2.7；验收按 §7.4 与 B2 调整建议 A-6）
 
-- **任务目标**：让 GitHub 克隆做到独立 install／启动／构建／展示财务模块（`/user/login` mock 登录＋`/op4/workbench`、`/op4/vouchers`＋404）；`main` 经 `subtree add` 接入共享前缀并带上 `6af79c24` 血缘；README、LICENSE（MIT）、`.gitignore` 落盘；A-11 真实入站验证按本次结论报 no-op。
+- **任务目标**：让 GitHub 克隆做到独立 install／启动／构建／展示财务模块（`/user/login` mock 登录＋`/op4/workbench`、`/op4/vouchers`＋404）；`main` 经 `subtree add` 接入共享前缀并带上 `6af79c24` 血缘；README、LICENSE（MIT＝拟定方向，截至 2026-12-22 未落盘未生效）、`.gitignore` 落盘；A-11 真实入站验证按本次结论报 no-op。
 - **为什么是它**：①它是 GitHub 侧一切开发的前置——阶段一共享前缀只在 GitHub 侧开发，而现在 GitHub 侧没有可运行环境，V4 修复、D2 改造、新页面都无法在 GitHub 侧验证；②D2 的双仓验收要求两仓各自 `openapi`／`tsc`／`build`，壳不存在则 D2 无法验收；③D1 以文档为主、不占 GitHub 工作区，可并行，不在关键路径上。
 - **前置条件**：(a) B2 方案 V1.2／修订补充 V1.1 定稿；(b) 公开发布前置检查中「代码公开发布权限」「内部项目 版权与授权」两项的权利人确认；(c) 壳首批进 `main` 的方式定夺（§5 问题 1）；(d) 执行时重做一次本次的 SHA 与祖先核对（固定 `69e4f3d4…`／`6af79c24…`）。
 - **预计修改范围**（全部在 GitHub 仓库，内部项目 零改动，共享前缀内零改动）：

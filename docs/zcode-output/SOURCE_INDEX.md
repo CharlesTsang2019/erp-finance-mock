@@ -15,7 +15,7 @@
 | DOC-003 | docs/zcode-output/proposals/20261222_FINANCE_REQUIREMENTS_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | APPROVED | 需求设计方案 v1.0（2026-12-06 用户审查确认定稿，头注为证）；脱敏公开版。关联工作包：全部（需求基线） |
 | DOC-004 | docs/zcode-output/archive/20261219_FINANCE_B2_WORK_PACKAGE_v1.md | FINANCE | WORK_PACKAGE | v1 | 20261219 | SUPERSEDED | B2 工作包 V1.0（结构化略写版：头注＋背景＋决策表保留，内部执行章节略）；被同 ID v3 替代。关联工作包：B2 |
 | DOC-004 | docs/zcode-output/archive/20261221_FINANCE_B2_WORK_PACKAGE_v2.md | FINANCE | WORK_PACKAGE | v2 | 20261221 | SUPERSEDED | B2 工作包 V1.1（二轮审查修订；结构化略写版）；被同 ID v3 替代。关联工作包：B2 |
-| DOC-004 | docs/zcode-output/work-packages/20261222_FINANCE_B2_WORK_PACKAGE_v3.md | FINANCE | WORK_PACKAGE | v3 | 20261222 | DRAFT | B2 工作包现行版（V1.2 全文，第三轮整体审查返修后待最终定稿；附件 A＝仓库状态检查报告、附件 B＝同步方案调整建议 A-1～A-12 含于全文）；脱敏公开版。关联工作包：B2 |
+| DOC-004 | docs/zcode-output/work-packages/20261222_FINANCE_B2_WORK_PACKAGE_v3.md | FINANCE | WORK_PACKAGE | v3 | 20261222 | DRAFT | B2 工作包现行版（V1.2 内容之**公开脱敏版，非逐字全文**：纯内部执行细节整段显式省略〔…略〕；附件 A＝仓库状态检查报告、附件 B＝同步方案调整建议 A-1～A-12 含于其中并适用同一省略口径；第三轮整体审查返修后待最终定稿）。关联工作包：B2 |
 | DOC-005 | docs/zcode-output/review-records/20261222_FINANCE_B2_REVIEW_v1.md | FINANCE | REVIEW | v1 | 20261222 | DRAFT | B2 方案三轮整体审查记录（脱敏公开版，内部执行细节略）。关联工作包：B2 |
 | DOC-006 | docs/zcode-output/review-records/20261222_FINANCE_B1_VERIFY_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | b1 批次页面验证报告（2026-12-18 实测：V1～V9＋H1～H3；V4＝新建凭证「新增分录行」清空已填内容缺陷的证据记录）；脱敏公开版。关联工作包：V4 |
 | DOC-007 | docs/zcode-output/reports/20261222_FINANCE_GITHUB_STATE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | GitHub 仓库当前代码状态盘点（2026-12-22 时点快照，B2 工作包输入）；脱敏公开版。关联工作包：B2 |
@@ -23,3 +23,5 @@
 | DOC-009 | docs/zcode-output/reports/20261222_FINANCE_ARCHIVE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | DRAFT | 本批次（历史资料归档与索引建立）归档报告：清单、版本关系、脱敏口径、工作包完整度、缺失与待确认事项 |
 
 （`README.md` 与 `SOURCE_INDEX.md` 为索引基础设施，不登记；子目录 `.gitkeep` 为占位文件，不登记。）
+
+> **版本形态说明**：除 DOC-003（需求定稿，内容原文级保留）外，各文件均为**脱敏公开版**——确定性替换内部标识＋对纯内部执行细节做显式省略（〔…略〕），**均非逐字全文**；省略口径与替换规则见 DOC-009 §四。各文件中涉及 MIT 许可证的表述已加「公开版注」：MIT 仅为 2026-12-18 内部拟定方向，截至 2026-12-22 权利人书面授权未完成，本仓无 LICENSE 文件、README「许可证」一节为「待授权」，MIT 未生效。
