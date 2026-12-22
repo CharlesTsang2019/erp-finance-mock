@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | DOC-001 | docs/zcode-output/proposals/20261222_FINANCE_PROCESS_PLAN_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | DRAFT | 原型实施流程方案 V1.0（含原始 12 日计划：12 个工作日排期 D1～D12，2026-12-18 编制）；脱敏公开版，无书面批准记录故标 DRAFT。关联工作包：D1～D12 排期 |
 | DOC-002 | docs/zcode-output/proposals/20261222_FINANCE_MASTER_PLAN_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | DRAFT | 总体规划：协同开发总方案 V1.0 全文＋修订补充 V1.1 合并归档（补充与 V1.0 同效力，冲突以补充为准）；脱敏公开版，原状态待定稿。关联工作包：总体规划（B1～D7 阶段骨架） |
-| DOC-003 | docs/zcode-output/proposals/20261222_FINANCE_REQUIREMENTS_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | APPROVED | 需求设计方案 v1.0（2026-12-06 用户审查确认定稿，头注为证）；脱敏公开版。关联工作包：全部（需求基线） |
+| DOC-003 | docs/zcode-output/proposals/20261222_FINANCE_REQUIREMENTS_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | APPROVED | 需求设计方案 v1.0（**批准对象即本文件**：2026-12-06 用户审查确认定稿，文件头注为证；其衍生的正式需求文档 v1 为另一文件、内部讨论稿，未归档，不在本批准表述内）；脱敏公开版（人员姓名已替换为岗位代称／「姓名略」）。关联工作包：全部（设计方案基线） |
 | DOC-004 | docs/zcode-output/archive/20261219_FINANCE_B2_WORK_PACKAGE_v1.md | FINANCE | WORK_PACKAGE | v1 | 20261219 | SUPERSEDED | B2 工作包 V1.0（结构化略写版：头注＋背景＋决策表保留，内部执行章节略）；被同 ID v3 替代。关联工作包：B2 |
 | DOC-004 | docs/zcode-output/archive/20261221_FINANCE_B2_WORK_PACKAGE_v2.md | FINANCE | WORK_PACKAGE | v2 | 20261221 | SUPERSEDED | B2 工作包 V1.1（二轮审查修订；结构化略写版）；被同 ID v3 替代。关联工作包：B2 |
 | DOC-004 | docs/zcode-output/work-packages/20261222_FINANCE_B2_WORK_PACKAGE_v3.md | FINANCE | WORK_PACKAGE | v3 | 20261222 | DRAFT | B2 工作包现行版（V1.2 内容之**公开脱敏版，非逐字全文**：纯内部执行细节整段显式省略〔…略〕；附件 A＝仓库状态检查报告、附件 B＝同步方案调整建议 A-1～A-12 含于其中并适用同一省略口径；第三轮整体审查返修后待最终定稿）。关联工作包：B2 |
