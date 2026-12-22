@@ -18,7 +18,9 @@ export const layout: RunTimeLayoutConfig = ({ setInitialState }) => ({
   logo: false,
   title: 'ERP Finance Mock',
   menu: { locale: false },
-  rightContentRender: () => (
+  // 头部动作区只能用 actionsRender：锁定的 pro-components 3.1.15-2 不实现 rightContentRender
+  // （umi 的运行时类型里有这个属性名，但布局组件会静默忽略，类型检查发现不了）
+  actionsRender: () => (
     <Button
       type="link"
       onClick={() => {
