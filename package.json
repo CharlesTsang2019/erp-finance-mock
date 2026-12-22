@@ -1,0 +1,17 @@
+{
+  "name": "erp-finance-mock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ERP 财务模块前端演示应用（演示数据，零后端）",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter ./apps/web dev",
+    "build": "pnpm --filter ./apps/web build",
+    "tsc": "pnpm --filter ./apps/web tsc",
+    "jest": "pnpm --filter ./apps/web jest",
+    "test": "pnpm jest"
+  }
+}

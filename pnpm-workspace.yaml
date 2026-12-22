@@ -1,0 +1,20 @@
+packages:
+  - 'apps/*'
+
+# 版本目录：共享模块的版本契约要求两侧同版本，改动须两侧同步
+catalog:
+  antd: '6.6.5'
+  '@ant-design/pro-components': '3.1.15-2'
+
+# 传递依赖也统一到 catalog 版本，避免多版本并存
+overrides:
+  antd: 'catalog:default'
+  '@ant-design/pro-components': 'catalog:default'
+
+# pnpm 10 默认不执行依赖的安装脚本；以下包的脚本本项目用不到（esbuild 直接使用平台二进制包），
+# 显式忽略，避免每次安装告警或被交互式 approve-builds 打断
+ignoredBuiltDependencies:
+  - core-js
+  - core-js-pure
+  - es5-ext
+  - esbuild
