@@ -10,5 +10,16 @@
 
 | Document ID | 文件路径 | 模块 | 文档类型 | 版本 | 日期 | 状态 | 简要说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| DOC-001 | docs/zcode-output/proposals/20261222_FINANCE_PROCESS_PLAN_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | DRAFT | 原型实施流程方案 V1.0（含原始 12 日计划：12 个工作日排期 D1～D12，2026-12-18 编制）；脱敏公开版，无书面批准记录故标 DRAFT。关联工作包：D1～D12 排期 |
+| DOC-002 | docs/zcode-output/proposals/20261222_FINANCE_MASTER_PLAN_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | DRAFT | 总体规划：协同开发总方案 V1.0 全文＋修订补充 V1.1 合并归档（补充与 V1.0 同效力，冲突以补充为准）；脱敏公开版，原状态待定稿。关联工作包：总体规划（B1～D7 阶段骨架） |
+| DOC-003 | docs/zcode-output/proposals/20261222_FINANCE_REQUIREMENTS_SPEC_v1.md | FINANCE | SPEC | v1 | 20261222 | APPROVED | 需求设计方案 v1.0（2026-12-06 用户审查确认定稿，头注为证）；脱敏公开版。关联工作包：全部（需求基线） |
+| DOC-004 | docs/zcode-output/archive/20261219_FINANCE_B2_WORK_PACKAGE_v1.md | FINANCE | WORK_PACKAGE | v1 | 20261219 | SUPERSEDED | B2 工作包 V1.0（结构化略写版：头注＋背景＋决策表保留，内部执行章节略）；被同 ID v3 替代。关联工作包：B2 |
+| DOC-004 | docs/zcode-output/archive/20261221_FINANCE_B2_WORK_PACKAGE_v2.md | FINANCE | WORK_PACKAGE | v2 | 20261221 | SUPERSEDED | B2 工作包 V1.1（二轮审查修订；结构化略写版）；被同 ID v3 替代。关联工作包：B2 |
+| DOC-004 | docs/zcode-output/work-packages/20261222_FINANCE_B2_WORK_PACKAGE_v3.md | FINANCE | WORK_PACKAGE | v3 | 20261222 | DRAFT | B2 工作包现行版（V1.2 全文，第三轮整体审查返修后待最终定稿；附件 A＝仓库状态检查报告、附件 B＝同步方案调整建议 A-1～A-12 含于全文）；脱敏公开版。关联工作包：B2 |
+| DOC-005 | docs/zcode-output/review-records/20261222_FINANCE_B2_REVIEW_v1.md | FINANCE | REVIEW | v1 | 20261222 | DRAFT | B2 方案三轮整体审查记录（脱敏公开版，内部执行细节略）。关联工作包：B2 |
+| DOC-006 | docs/zcode-output/review-records/20261222_FINANCE_B1_VERIFY_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | b1 批次页面验证报告（2026-12-18 实测：V1～V9＋H1～H3；V4＝新建凭证「新增分录行」清空已填内容缺陷的证据记录）；脱敏公开版。关联工作包：V4 |
+| DOC-007 | docs/zcode-output/reports/20261222_FINANCE_GITHUB_STATE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | GitHub 仓库当前代码状态盘点（2026-12-22 时点快照，B2 工作包输入）；脱敏公开版。关联工作包：B2 |
+| DOC-008 | docs/zcode-output/reports/20261222_FINANCE_B2A_DELIVERY_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | B2-2A（独立项目壳）剩余验收与最终交付报告；脱敏公开版。关联工作包：B2 |
+| DOC-009 | docs/zcode-output/reports/20261222_FINANCE_ARCHIVE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | DRAFT | 本批次（历史资料归档与索引建立）归档报告：清单、版本关系、脱敏口径、工作包完整度、缺失与待确认事项 |
 
-（当前索引为空：尚无归档文档。`README.md` 与 `SOURCE_INDEX.md` 为索引基础设施，不登记。）
+（`README.md` 与 `SOURCE_INDEX.md` 为索引基础设施，不登记；子目录 `.gitkeep` 为占位文件，不登记。）
