@@ -13,6 +13,7 @@
 | `work-packages/` | 开发任务包与执行说明 |
 | `review-records/` | AI 与人工审查记录 |
 | `archive/` | 已废弃或被新版本替代的文档 |
+| `templates/` | 标准文档模板（实施方案／执行报告／审核意见／修订差异／交接报告） |
 
 子目录中的 `.gitkeep` 只是占位文件，用于让空目录入库，不属于文档，也不登记进索引。
 
@@ -25,7 +26,7 @@ YYYYMMDD_MODULE_TASK_DOCUMENT_TYPE_vVERSION.md
 - `YYYYMMDD`：文档创建日期，如 `20261222`。
 - `MODULE`：模块代号，大写，如 `FINANCE`（财务演示模块）、`INFRA`（仓库基础设施）。
 - `TASK`：任务英文短名，大写并以下划线分隔，如 `VOUCHER_EXPORT`。
-- `DOCUMENT_TYPE`：文档类型，大写：`SPEC`（方案／设计提案）、`REPORT`（报告）、`WORK_PACKAGE`（任务包）、`REVIEW`（审查记录）。
+- `DOCUMENT_TYPE`：文档类型，大写：`SPEC`（方案／设计提案）、`REPORT`（报告）、`WORK_PACKAGE`（任务包）、`REVIEW`（审查记录）、`TEMPLATE`（标准模板）。
 - `vVERSION`：版本号，整数递增，如 `v1`、`v2`。
 
 示例：`20261222_FINANCE_VOUCHER_EXPORT_SPEC_v1.md`
@@ -64,6 +65,14 @@ YYYYMMDD_MODULE_TASK_DOCUMENT_TYPE_vVERSION.md
 6. 合并方式只使用 **Create a merge commit**；不使用 Squash and merge、Rebase and merge，禁止 force push。
 7. 合并须经仓库维护者批准；合并后 `SOURCE_INDEX.md` 即为权威索引。
 
+## 审核与状态变更规则
+
+- 文档与其审核记录分开管理：文档按类型放入内容目录，审核记录放入 `review-records/`。
+- 审核记录只增不改：修订审核记录换版换文件，既有审核记录原文保留，不覆盖历史审核结果。
+- `APPROVED` 须同时满足两个条件：外部 AI（ChatGPT）审核通过＋仓库维护者批准；仅完成 GitHub 提交不改变文档状态，任一条件未成立时保持 `DRAFT`。
+- 审核结论、内容哈希与引入提交不得预填或伪造：待回填字段保持显式待定，由实际执行审核或提交的一方填写。
+- 修订流程：审核意见 → 修订（换版换文件，旧版原文保留）→ 新提交与 Pull Request → 复审 → 重新读取确认。
+
 ## 公开内容红线
 
 本仓库公开，任何文件归档前必须逐篇自查：
@@ -79,5 +88,7 @@ YYYYMMDD_MODULE_TASK_DOCUMENT_TYPE_vVERSION.md
 ## 索引
 
 `SOURCE_INDEX.md` 是本目录的唯一文档索引，逐文件登记：Document ID、文件路径、模块、文档类型、版本、日期、状态与简要说明。
+
+需要版本追溯时，在该行「简要说明」末尾以「引入提交：<SHA>」登记该文件版本的引入 Commit（短 SHA，可用 `git log --diff-filter=A -- <路径>` 独立核验）；此登记不改变表结构。
 
 `README.md` 与 `SOURCE_INDEX.md` 为索引基础设施自身，不在索引中登记。
