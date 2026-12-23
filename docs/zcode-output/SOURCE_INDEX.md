@@ -28,6 +28,7 @@
 | DOC-014 | docs/zcode-output/templates/20261223_INFRA_REVISION_DIFF_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 修订差异标准模板（修订事项表／版本沿革／零改动声明；换版换文件、旧版保留）。引入提交：65db6f8 |
 | DOC-015 | docs/zcode-output/templates/20261223_INFRA_HANDOFF_REPORT_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 交接报告标准模板（交付物／关键入口／验证摘要／待接收方验证／授权边界）。引入提交：65db6f8 |
 | DOC-016 | docs/zcode-output/reports/20261223_INFRA_A0_SHARED_CHANNEL_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | DRAFT | A0 共享通道正式实施报告（目录与规范复核、模板五件建档、DOC-010 落库、验证结果、方案偏差与遗留；含向外部 AI 交接的待验证清单）。引入提交：ebb1ee4 |
+| DOC-017 | docs/zcode-output/reports/20261223_INFRA_A0_B4_FINAL_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | DRAFT | A0 阶段 B4 终态确认报告（B4 原定义已由 PR #5/#6 实施完毕的认定与证据：OP 逐项对照、哈希复算、方案偏差、遗留与阶段 B 验收对照；不重复实施，供 ChatGPT 复审 DOC-010～017 输入）。引入提交：2ccb00b |
 
 （`README.md` 与 `SOURCE_INDEX.md` 为索引基础设施，不登记；子目录 `.gitkeep` 为占位文件，不登记。）
 
