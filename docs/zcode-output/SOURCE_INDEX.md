@@ -21,7 +21,8 @@
 | DOC-007 | docs/zcode-output/reports/20261222_FINANCE_GITHUB_STATE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | GitHub 仓库当前代码状态盘点（2026-12-22 时点快照，B2 工作包输入）；脱敏公开版。关联工作包：B2 |
 | DOC-008 | docs/zcode-output/reports/20261222_FINANCE_B2A_DELIVERY_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | B2-2A（独立项目壳）剩余验收与最终交付报告；脱敏公开版。关联工作包：B2 |
 | DOC-009 | docs/zcode-output/reports/20261222_FINANCE_ARCHIVE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | DRAFT | 本批次（历史资料归档与索引建立）归档报告：清单、版本关系、脱敏口径、工作包完整度、缺失与待确认事项 |
+| DOC-010 | docs/zcode-output/reports/20261223_INFRA_A0_ENVIRONMENT_CHECK_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | DRAFT | A0 阶段 A 环境检查报告（2026-12-23 只读实测：main 状态、docs/zcode-output 承担力、工具与能力结论、PR 权限三分法与 main 保护；T1/T2 网页核对列为补充待确认项）；认证与权限配置细节不公开。关联工作包：A0 阶段 B |
 
 （`README.md` 与 `SOURCE_INDEX.md` 为索引基础设施，不登记；子目录 `.gitkeep` 为占位文件，不登记。）
 
-> **版本形态说明**：全部归档文件（含 DOC-003）均为**脱敏公开版**——确定性替换内部标识与人员姓名＋对纯内部执行细节做显式省略（〔…略〕），**均非逐字全文**；省略口径与替换规则见 DOC-009 §四。各文件中涉及 MIT 许可证的表述已加「公开版注」：MIT 仅为 2026-12-18 内部拟定方向，截至 2026-12-22 权利人书面授权未完成，本仓无 LICENSE 文件、README「许可证」一节为「待授权」，MIT 未生效。
+> **版本形态说明**：2026-12-22 财务历史资料归档批次文件（DOC-001～DOC-009，含 DOC-003）均为**脱敏公开版**——确定性替换内部标识与人员姓名＋对纯内部执行细节做显式省略（〔…略〕），**均非逐字全文**；省略口径与替换规则见 DOC-009 §四。各文件中涉及 MIT 许可证的表述已加「公开版注」：MIT 仅为 2026-12-18 内部拟定方向，截至 2026-12-22 权利人书面授权未完成，本仓无 LICENSE 文件、README「许可证」一节为「待授权」，MIT 未生效。
