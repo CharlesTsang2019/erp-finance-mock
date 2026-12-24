@@ -1,6 +1,8 @@
 import { finMockReset } from '../services/storage';
 import {
   deleteSubject,
+  entrySubjectIssue,
+  entrySubjectOptions,
   isLeafSubject,
   listSubjects,
   loadSubjects,
@@ -63,7 +65,7 @@ describe('FinanceMock subjectApi', () => {
       const byKw = await listSubjects({ keyword: '库存' });
       expect(byKw.data.map((s) => s.code).sort()).toEqual(['1001', '1405']);
       const byCategory = await listSubjects({ category: 'PROFIT_LOSS' });
-      expect(byCategory.data.length).toBe(5);
+      expect(byCategory.data).toHaveLength(5);
       const bySealed = await listSubjects({ sealed: true });
       expect(bySealed.data).toHaveLength(0);
     });
@@ -76,6 +78,14 @@ describe('FinanceMock subjectApi', () => {
       expect(res.data.level).toBe(1);
       expect(res.data.id).toBe('1401');
       expect(res.data.parentCode).toBeUndefined();
+    });
+
+    it('科目编码必须是纯数字（PR #17 审查项）', async () => {
+      const alpha = await saveSubject(input({ code: '14a3', name: '含字母编码' }));
+      expect(alpha.code).toBe(500);
+      expect(alpha.message).toContain('纯数字');
+      const mixed = await saveSubject(input({ code: '140a01', name: '二级含字母' }));
+      expect(mixed.code).toBe(500);
     });
 
     it('新增二级科目：自动推导 parentCode 与 level', async () => {
@@ -144,6 +154,25 @@ describe('FinanceMock subjectApi', () => {
       expect(subjectLabel('1001')).toBe('1001 库存现金');
       expect(subjectLabel('9999')).toBe('9999');
       expect(subjectLabel(undefined)).toBe('');
+    });
+  });
+
+  describe('记账科目口径（PR #17 F-02：entrySubjectOptions/entrySubjectIssue）', () => {
+    it('entrySubjectOptions 只含未封存的末级科目（排除父级 1002 与封存科目）', async () => {
+      await sealSubject('1122', true);
+      const codes = entrySubjectOptions().map((s) => s.code);
+      expect(codes).not.toContain('1002');
+      expect(codes).not.toContain('1122');
+      expect(codes).toContain('1001');
+      expect(codes).toContain('1123');
+    });
+
+    it('entrySubjectIssue：不存在/封存/非末级分别给出原因，末级未封存返回 null', async () => {
+      await sealSubject('1122', true);
+      expect(entrySubjectIssue('1002')).toContain('非末级');
+      expect(entrySubjectIssue('1122')).toContain('已封存');
+      expect(entrySubjectIssue('9999')).toContain('不存在');
+      expect(entrySubjectIssue('1001')).toBeNull();
     });
   });
 

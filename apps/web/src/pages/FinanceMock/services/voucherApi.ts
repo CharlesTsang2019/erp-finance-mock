@@ -1,7 +1,7 @@
 import { DEFAULT_PERIOD, formatVoucherNo, roundAmount } from '../constants';
 import { FIN_MOCK_KEYS, finMockLoad, finMockNextSeq, finMockSave } from './storage';
 import { nowString, withDelay, withDelayError } from './mockApi';
-import { subjectName } from './subjectApi';
+import { entrySubjectIssue, subjectName } from './subjectApi';
 import type { ApiRes, MockVoucher, MockVoucherStatus, VoucherFilter, VoucherInput } from './types';
 import { SEED_VOUCHERS } from '../constants/seedVouchers';
 
@@ -73,6 +73,13 @@ export async function saveVoucher(input: VoucherInput): Promise<ApiRes<MockVouch
   }
   if (!isBalanced(input.entries)) {
     return withDelayError('借贷不平衡：合计借方必须等于合计贷方且大于 0');
+  }
+  // 记账科目校验（PR #17 F-02，服务层强制）：科目必须存在、未封存、末级
+  for (const e of input.entries) {
+    const issue = entrySubjectIssue(e.subjectCode);
+    if (issue) {
+      return withDelayError(issue);
+    }
   }
   const list = loadVouchers();
   const now = nowString();

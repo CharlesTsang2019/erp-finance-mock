@@ -7,9 +7,10 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import type { ProColumns } from '@ant-design/pro-components';
-import { App, Alert, Button, Card, Form, Input, Popconfirm, Select, Space, Tag } from 'antd';
+import { App, Alert, Button, Card, Form, Input, Select, Space, Tag } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
+import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import {
   AUX_DIMENSION_COLORS,
   AUX_DIMENSION_LABELS,
@@ -18,13 +19,8 @@ import {
   SUBJECT_CATEGORY_LABELS,
   SUBJECT_CATEGORY_OPTIONS,
 } from '../../constants';
-import {
-  deleteSubject,
-  listSubjects,
-  loadSubjects,
-  saveSubject,
-  sealSubject,
-} from '../../services/subjectApi';
+import { isBizSuccess } from '../../services/mockApi';
+import { deleteSubject, listSubjects, saveSubject, sealSubject } from '../../services/subjectApi';
 import type { MockSubject, SubjectFilter, SubjectInput } from '../../services/types';
 
 interface SearchFormValues {
@@ -52,6 +48,13 @@ function buildTree(list: MockSubject[]): SubjectNode[] {
   return roots;
 }
 
+/** 弹窗标题（编辑/新增下级/新增一级三分支；独立函数避免嵌套三元） */
+function modalTitle(editing?: MockSubject, parent?: MockSubject): string {
+  if (editing) return `编辑科目 ${editing.code}`;
+  if (parent) return `在 ${parent.code} ${parent.name} 下新增科目`;
+  return '新增一级科目';
+}
+
 /** 新增/编辑科目弹窗（新增下级时编码前缀提示；编辑时编码锁定） */
 const SubjectFormModal: React.FC<{
   open: boolean;
@@ -61,13 +64,7 @@ const SubjectFormModal: React.FC<{
   onSubmit: (values: SubjectInput) => Promise<boolean>;
 }> = ({ open, editing, parent, onClose, onSubmit }) => (
   <ModalForm<SubjectInput>
-    title={
-      editing
-        ? `编辑科目 ${editing.code}`
-        : parent
-        ? `在 ${parent.code} ${parent.name} 下新增科目`
-        : '新增一级科目'
-    }
+    title={modalTitle(editing, parent)}
     width={520}
     open={open}
     onOpenChange={(next) => {
@@ -149,7 +146,7 @@ const SubjectsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listSubjects(appliedFilter);
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         setAllRows(res.data);
         setRows(buildTree(res.data));
         setExpandedKeys(
@@ -231,41 +228,37 @@ const SubjectsPage: React.FC = () => {
     fixed: 'right' as const,
     render: (_: unknown, record: MockSubject) => {
       const isLeaf = !allRows.some((s) => s.parentCode === record.code);
-      const doms: React.ReactNode[] = [];
-      if (record.level < 4) {
-        doms.push(
-          <a key="addChild" onClick={() => openCreate(record)}>
-            新增下级
-          </a>,
-        );
-      }
-      doms.push(
-        <a key="edit" onClick={() => openEdit(record)}>
-          编辑
-        </a>,
-      );
-      doms.push(
-        <Popconfirm
+      const doms: React.ReactNode[] = [
+        ...(record.level < 4
+          ? [
+              <LinkActionButton
+                key="addChild"
+                label="新增下级"
+                onClick={() => openCreate(record)}
+              />,
+            ]
+          : []),
+        <LinkActionButton key="edit" label="编辑" onClick={() => openEdit(record)} />,
+        <ConfirmActionButton
           key="seal"
           title={
             record.sealed
               ? `确认解封科目 ${record.code}？`
               : `确认封存科目 ${record.code}？封存后不可记账`
           }
+          label={record.sealed ? '解封' : '封存'}
           onConfirm={() => handleSeal(record, !record.sealed)}
-        >
-          <a>{record.sealed ? '解封' : '封存'}</a>
-        </Popconfirm>,
-      );
+        />,
+      ];
       if (isLeaf) {
         doms.push(
-          <Popconfirm
+          <ConfirmActionButton
             key="delete"
             title={`确认删除科目 ${record.code}？已被凭证使用的科目只能封存`}
+            label="删除"
+            danger
             onConfirm={() => handleDelete(record)}
-          >
-            <a style={{ color: 'red' }}>删除</a>
-          </Popconfirm>,
+          />,
         );
       }
       return doms;

@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
 import { PERIOD_STATUS_LABELS } from '../../constants';
 import { getBook, updateBook } from '../../services/bookApi';
+import { isBizSuccess } from '../../services/mockApi';
 import { listPeriods, loadPeriods } from '../../services/periodApi';
 import type { BookInput, MockBook, MockPeriod } from '../../services/types';
 
@@ -26,13 +27,13 @@ const BookPage: React.FC = () => {
 
   const loadAll = useCallback(async () => {
     const res = await getBook();
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       setBook(res.data);
     } else {
       message.error(res.message || '加载账套参数失败');
     }
     const periodRes = await listPeriods();
-    if (periodRes.code === 200) {
+    if (isBizSuccess(periodRes)) {
       setPeriods(periodRes.data);
     }
   }, [message]);
@@ -54,7 +55,7 @@ const BookPage: React.FC = () => {
       negativeReclass: values.negativeReclass,
     };
     const res = await updateBook(input);
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success('账套参数已更新');
       loadAll();
       setEditOpen(false);

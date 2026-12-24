@@ -45,12 +45,35 @@ describe('FinanceMock settingsApi（期间/账套/辅助档案/对照/账户/现
       const ok = await enablePeriod('2027-01');
       expect(ok.code).toBe(200);
       expect(ok.data.status).toBe('ENABLED');
-      const enabled = await enablePeriod('2026-12');
+      const enabled = await enablePeriod('2027-01');
       expect(enabled.code).toBe(500);
       const closed = await enablePeriod('2026-11');
       expect(closed.code).toBe(500);
       const missing = await enablePeriod('2099-01');
       expect(missing.code).toBe(500);
+    });
+
+    it('F-01：启用新期间自动停用原期间，全程仅一个 ENABLED，账套启用期间跟随', async () => {
+      await enablePeriod('2027-01');
+      const enabled = (await listPeriods()).data.filter((p) => p.status === 'ENABLED');
+      expect(enabled).toHaveLength(1);
+      expect(enabled[0].id).toBe('2027-01');
+      expect((await getBook()).data.enabledPeriod).toBe('2027-01');
+      expect((await listPeriods()).data.find((p) => p.id === '2026-12')?.status).toBe(
+        'NOT_STARTED',
+      );
+      expect(currentEnabledPeriod()).toBe('2027-01');
+    });
+
+    it('F-01：连续切换期间保持单 ENABLED 不变量', async () => {
+      await enablePeriod('2027-01');
+      await enablePeriod('2027-02');
+      await enablePeriod('2027-03');
+      const enabled = (await listPeriods()).data.filter((p) => p.status === 'ENABLED');
+      expect(enabled).toHaveLength(1);
+      expect(enabled[0].id).toBe('2027-03');
+      expect((await getBook()).data.enabledPeriod).toBe('2027-03');
+      expect(currentEnabledPeriod()).toBe('2027-03');
     });
   });
 
@@ -74,6 +97,16 @@ describe('FinanceMock settingsApi（期间/账套/辅助档案/对照/账户/现
       const after = await getBook();
       expect(after.data.enabledPeriod).toBe('2027-01');
       expect(after.data.name).toBe('演示公司（改）');
+    });
+
+    it('F-01：账套改启用期间即启用切换（未启用期间自动启用、原期间停用）', async () => {
+      const res = await updateBook({ enabledPeriod: '2027-02' });
+      expect(res.code).toBe(200);
+      const periods = (await listPeriods()).data;
+      expect(periods.find((p) => p.id === '2027-02')?.status).toBe('ENABLED');
+      expect(periods.find((p) => p.id === '2026-12')?.status).toBe('NOT_STARTED');
+      expect(periods.filter((p) => p.status === 'ENABLED')).toHaveLength(1);
+      expect(currentEnabledPeriod()).toBe('2027-02');
     });
   });
 
@@ -125,6 +158,18 @@ describe('FinanceMock settingsApi（期间/账套/辅助档案/对照/账户/现
       expect(mismatch.code).toBe(500);
     });
 
+    it('停用档案不能建立对照（PR #17 审查项）', async () => {
+      await toggleAuxItem('S002', false);
+      const disabled = await savePartnerMapping({
+        partnerCode: 'OLD-S002',
+        partnerName: '往来单位丁',
+        dimension: 'SUPPLIER',
+        dimItemId: 'S002',
+      });
+      expect(disabled.code).toBe(500);
+      expect(disabled.message).toContain('停用');
+    });
+
     it('新增/编辑/删除对照；往来单位编码唯一', async () => {
       const created = await savePartnerMapping({
         partnerCode: 'OLD-S002',
@@ -166,7 +211,7 @@ describe('FinanceMock settingsApi（期间/账套/辅助档案/对照/账户/现
         subjectCode: '100201',
       });
       expect(ok.code).toBe(200);
-      expect((await listPayAccounts()).data.length).toBe(SEED_SETTINGS.payAccounts.length + 1);
+      expect((await listPayAccounts()).data).toHaveLength(SEED_SETTINGS.payAccounts.length + 1);
     });
 
     it('停用与删除生效；类型过滤', async () => {

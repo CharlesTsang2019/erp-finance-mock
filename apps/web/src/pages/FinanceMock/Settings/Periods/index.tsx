@@ -1,8 +1,10 @@
-import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { App, Alert, Button, Card, Form, Popconfirm, Select, Space, Tag } from 'antd';
+import { ProTable } from '@ant-design/pro-components';
+import { App, Alert, Button, Card, Form, Select, Space, Tag } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
+import { ConfirmActionButton } from '../../components/listActions';
 import { PERIOD_STATUS_COLORS, PERIOD_STATUS_LABELS, PERIOD_STATUS_OPTIONS } from '../../constants';
+import { isBizSuccess } from '../../services/mockApi';
 import { enablePeriod, listPeriods } from '../../services/periodApi';
 import type { MockPeriod, MockPeriodStatus } from '../../services/types';
 
@@ -25,7 +27,7 @@ const PeriodsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listPeriods();
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         let list = res.data;
         if (appliedFilter.status) {
           list = list.filter((p) => p.status === appliedFilter.status);
@@ -62,13 +64,12 @@ const PeriodsPage: React.FC = () => {
       const doms: React.ReactNode[] = [];
       if (record.status === 'NOT_STARTED') {
         doms.push(
-          <Popconfirm
+          <ConfirmActionButton
             key="enable"
-            title={`确认启用期间 ${record.yearMonth}？启用后可录入该期间凭证`}
+            title={`确认启用期间 ${record.yearMonth}？将自动停用原已启用期间（演示口径）`}
+            label="启用"
             onConfirm={() => handleEnable(record)}
-          >
-            <a>启用</a>
-          </Popconfirm>,
+          />,
         );
       }
       return doms.length > 0
@@ -87,7 +88,7 @@ const PeriodsPage: React.FC = () => {
         style={{ marginBottom: 16 }}
         type="info"
         showIcon
-        message="期间由年结一键生成（期末处理模块上线后提供）；结账/反结账属期末处理域。本页演示期间状态展示与启用（演示假设）。"
+        message="期间由年结一键生成（期末处理模块上线后提供）；结账/反结账属期末处理域。启用新期间将自动停用原已启用期间（全程仅一个已启用期间，账套启用期间随之同步；演示假设）。"
       />
       <DemoWatermark>
         <Card style={{ marginBottom: 16 }}>

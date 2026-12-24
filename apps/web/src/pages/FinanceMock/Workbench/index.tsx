@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_PERIOD, PERIOD_STATUS_COLORS, PERIOD_STATUS_LABELS } from '../constants';
 import { finMockExport, finMockImport, finMockReset } from '../services/storage';
 import { currentEnabledPeriod, loadPeriods } from '../services/periodApi';
+import { isBizSuccess } from '../services/mockApi';
 import { listVouchers } from '../services/voucherApi';
 import type { MockPeriod, MockVoucher } from '../services/types';
 import DemoWatermark from '../components/DemoWatermark';
@@ -44,9 +45,9 @@ const WorkbenchChecklistCard: React.FC<{ period?: MockPeriod; reloadKey: number 
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       const res = await listVouchers({ period: currentPeriod });
-      if (cancelled || res.code !== 200) {
+      if (cancelled || !isBizSuccess(res)) {
         return;
       }
       const vouchers = res.data;
@@ -136,7 +137,7 @@ const WorkbenchPage: React.FC = () => {
       setPeriod(periods.find((p) => p.yearMonth === enabledPeriod));
       const all = await listVouchers();
       const drafts = await listVouchers({ status: 'DRAFT' });
-      if (all.code !== 200 || drafts.code !== 200) {
+      if (!isBizSuccess(all) || !isBizSuccess(drafts)) {
         message.error('加载演示数据失败');
         return;
       }
@@ -157,7 +158,7 @@ const WorkbenchPage: React.FC = () => {
   }, [message]);
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
   }, [loadAll]);
 
   const handleReset = () => {

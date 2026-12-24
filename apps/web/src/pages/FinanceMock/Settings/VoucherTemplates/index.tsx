@@ -8,23 +8,11 @@ import {
 } from '@ant-design/pro-components';
 import type { ProColumns } from '@ant-design/pro-components';
 import ProDescriptions from '@/components/ProDescriptions';
-import {
-  App,
-  Alert,
-  Button,
-  Card,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tag,
-} from 'antd';
+import { App, Alert, Button, Card, Form, Input, Modal, Select, Space, Table, Tag } from 'antd';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDetailModalStyles } from '@/styles/useDetailModalStyles';
 import DemoWatermark from '../../components/DemoWatermark';
+import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import {
   AUX_DIMENSION_LABELS,
   AUX_DIMENSION_OPTIONS,
@@ -35,12 +23,12 @@ import {
   DIRECTION_OPTIONS,
   roundAmount,
 } from '../../constants';
-import { loadSubjects, subjectLabel } from '../../services/subjectApi';
+import { isBizSuccess } from '../../services/mockApi';
+import { entrySubjectOptions, subjectLabel } from '../../services/subjectApi';
 import {
   demoCreditTotal,
   demoDebitTotal,
   deleteTemplate,
-  getTemplate,
   listTemplates,
   saveTemplate,
 } from '../../services/voucherTemplateApi';
@@ -48,7 +36,6 @@ import type {
   MockTemplateEntry,
   MockVoucherTemplate,
   VoucherTemplateFilter,
-  VoucherTemplateInput,
 } from '../../services/types';
 
 interface SearchFormValues {
@@ -66,7 +53,7 @@ interface TemplateFormValues {
   entries?: TemplateEntryDraft[];
 }
 
-/** 模板分录列（编辑态；科目选项为未封存科目） */
+/** 模板分录列（编辑态；科目选项＝entrySubjectOptions，仅未封存末级科目） */
 function buildTemplateEntryColumns(): ProColumns<TemplateEntryDraft>[] {
   return [
     {
@@ -84,9 +71,10 @@ function buildTemplateEntryColumns(): ProColumns<TemplateEntryDraft>[] {
       valueType: 'select',
       render: (_, record) => subjectLabel(record?.subjectCode) || '—',
       fieldProps: {
-        options: loadSubjects()
-          .filter((s) => !s.sealed)
-          .map((s) => ({ value: s.code, label: `${s.code} ${s.name}` })),
+        options: entrySubjectOptions().map((s) => ({
+          value: s.code,
+          label: `${s.code} ${s.name}`,
+        })),
         showSearch: true,
         optionFilterProp: 'label',
         placeholder: '请选择科目',
@@ -196,7 +184,7 @@ const TemplateFormModal: React.FC<{
       applicableTypes: (values.applicableTypes ?? []) as MockVoucherTemplate['applicableTypes'],
       entries,
     });
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(editing ? '模板已更新' : '模板已新增');
       onSuccess();
       onClose();
@@ -270,6 +258,20 @@ const TemplateFormModal: React.FC<{
     </ModalForm>
   );
 };
+
+/** 模板分录样例合计行（模块级纯函数，避免在组件内定义组件——S6478） */
+function renderEntriesSummary(entries: MockTemplateEntry[]): React.ReactElement {
+  return (
+    <Table.Summary.Row>
+      <Table.Summary.Cell index={0} colSpan={5}>
+        样例合计
+      </Table.Summary.Cell>
+      <Table.Summary.Cell index={5} align="right">
+        {demoDebitTotal(entries).toFixed(2)} / {demoCreditTotal(entries).toFixed(2)}
+      </Table.Summary.Cell>
+    </Table.Summary.Row>
+  );
+}
 
 /** 模板详情弹窗 */
 const TemplateViewModal: React.FC<{
@@ -349,17 +351,7 @@ const TemplateViewModal: React.FC<{
                 render: (v) => Number(v ?? 0).toFixed(2),
               },
             ]}
-            summary={() => (
-              <Table.Summary.Row>
-                <Table.Summary.Cell index={0} colSpan={5}>
-                  样例合计
-                </Table.Summary.Cell>
-                <Table.Summary.Cell index={5} align="right">
-                  {demoDebitTotal(template.entries).toFixed(2)} /{' '}
-                  {demoCreditTotal(template.entries).toFixed(2)}
-                </Table.Summary.Cell>
-              </Table.Summary.Row>
-            )}
+            summary={() => renderEntriesSummary(template.entries)}
           />
           <Alert
             style={{ marginTop: 12 }}
@@ -391,7 +383,7 @@ const VoucherTemplatesPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listTemplates(appliedFilter);
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         setRows(res.data);
       } else {
         message.error(res.message || '加载凭证模板失败');
@@ -407,7 +399,7 @@ const VoucherTemplatesPage: React.FC = () => {
 
   const handleDelete = async (row: MockVoucherTemplate) => {
     const res = await deleteTemplate(row.id);
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(`模板 ${row.name} 已删除`);
       loadRows();
     } else {
@@ -429,25 +421,22 @@ const VoucherTemplatesPage: React.FC = () => {
     width: 150,
     fixed: 'right' as const,
     render: (_: unknown, record: MockVoucherTemplate) => [
-      <a key="view" onClick={() => setViewTarget(record)}>
-        查看
-      </a>,
-      <a
+      <LinkActionButton key="view" label="查看" onClick={() => setViewTarget(record)} />,
+      <LinkActionButton
         key="edit"
+        label="编辑"
         onClick={() => {
           setEditing(record);
           setFormOpen(true);
         }}
-      >
-        编辑
-      </a>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="delete"
         title={`确认删除模板 ${record.name}？`}
+        label="删除"
+        danger
         onConfirm={() => handleDelete(record)}
-      >
-        <a style={{ color: 'red' }}>删除</a>
-      </Popconfirm>,
+      />,
     ],
   };
 

@@ -1,7 +1,7 @@
 import { SEED_SUBJECTS } from '../constants/seedSubjects';
 import { SEED_VOUCHERS } from '../constants/seedVouchers';
 import { FIN_MOCK_KEYS, finMockLoad, finMockSave } from './storage';
-import { nowString, withDelay, withDelayError } from './mockApi';
+import { withDelay, withDelayError } from './mockApi';
 import type { ApiRes, MockSubject, MockVoucher, SubjectFilter, SubjectInput } from './types';
 
 /**
@@ -44,13 +44,39 @@ export function isLeafSubject(list: MockSubject[], code: string): boolean {
   return !list.some((s) => s.parentCode === code);
 }
 
-/** 演示级次规则（账套参数 4-2-2-2）：4 位一级，每 +2 位升一级，最长四级 */
+/**
+ * 可用于记账的科目集合：未封存且末级（PR #17 F-02）。
+ * 科目选择器（MockSubjectSelect、凭证/模板分录列）与录入校验共用同一口径。
+ */
+export function entrySubjectOptions(): MockSubject[] {
+  const list = loadSubjects();
+  return list.filter((s) => !s.sealed && isLeafSubject(list, s.code));
+}
+
+/** 记账科目校验（PR #17 F-02）：返回 null＝可用；否则返回不可用原因文案 */
+export function entrySubjectIssue(code: string): string | null {
+  const list = loadSubjects();
+  const hit = list.find((s) => s.code === code);
+  if (!hit) {
+    return `科目 ${code} 不存在`;
+  }
+  if (hit.sealed) {
+    return `科目 ${code} 已封存，不能记账`;
+  }
+  if (!isLeafSubject(list, code)) {
+    return `科目 ${code} 非末级科目，不能记账`;
+  }
+  return null;
+}
+
+/** 演示级次规则（账套参数 4-2-2-2）：4 位一级，每 +2 位升一级，最长四级，纯数字编码 */
 function parseLevel(code: string): { level: number; parentCode?: string } | null {
+  if (!/^\d+$/.test(code)) return null;
   if (code.length < 4 || code.length % 2 !== 0) return null;
   const level = (code.length - 4) / 2 + 1;
   if (level > 4) return null;
   if (level === 1) return { level: 1 };
-  return { level, parentCode: code.slice(0, code.length - 2) };
+  return { level, parentCode: code.slice(0, -2) };
 }
 
 /** 科目列表（编码升序；keyword 编码/名称模糊、category、sealed 过滤） */
@@ -80,7 +106,6 @@ export async function saveSubject(input: SubjectInput): Promise<ApiRes<MockSubje
     return withDelayError('请输入科目名称');
   }
   const list = loadSubjects();
-  const now = nowString();
 
   if (input.id) {
     const idx = list.findIndex((s) => s.id === input.id);
@@ -108,7 +133,7 @@ export async function saveSubject(input: SubjectInput): Promise<ApiRes<MockSubje
 
   const parsed = parseLevel(code);
   if (!parsed) {
-    return withDelayError('科目编码不符合级次规则（4 位起，每级 +2 位，最长四级）');
+    return withDelayError('科目编码必须是纯数字，且符合级次规则（4 位起，每级 +2 位，最长四级）');
   }
   if (list.some((s) => s.code === code)) {
     return withDelayError(`科目编码 ${code} 已存在`);
@@ -145,8 +170,7 @@ export async function saveSubject(input: SubjectInput): Promise<ApiRes<MockSubje
  */
 export async function deleteSubject(code: string): Promise<ApiRes<boolean>> {
   const list = loadSubjects();
-  const hit = list.find((s) => s.code === code);
-  if (!hit) {
+  if (!list.some((s) => s.code === code)) {
     return withDelayError('科目不存在或已被重置');
   }
   if (!isLeafSubject(list, code)) {

@@ -6,9 +6,10 @@ import {
   ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
-import { App, Alert, Button, Card, Form, Input, Popconfirm, Space, Tag } from 'antd';
+import { App, Alert, Button, Card, Form, Input, Space, Tag } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
+import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import { AUX_DIMENSION_LABELS } from '../../constants';
 import {
   deletePartnerMapping,
@@ -17,6 +18,7 @@ import {
   savePartnerMapping,
   togglePartnerMapping,
 } from '../../services/auxApi';
+import { isBizSuccess } from '../../services/mockApi';
 import type { MockAuxItem, MockPartnerMapping, PartnerMappingInput } from '../../services/types';
 
 interface SearchFormValues {
@@ -41,7 +43,7 @@ const PartnerMappingsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listPartnerMappings(appliedFilter);
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         setRows(res.data);
       } else {
         message.error(res.message || '加载往来对照失败');
@@ -63,7 +65,7 @@ const PartnerMappingsPage: React.FC = () => {
 
   const handleSave = async (values: PartnerMappingInput): Promise<boolean> => {
     const res = await savePartnerMapping({ ...values, id: editing?.id });
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(editing ? '对照已更新' : '对照已新增');
       loadRows();
       setFormOpen(false);
@@ -75,7 +77,7 @@ const PartnerMappingsPage: React.FC = () => {
 
   const handleToggle = async (row: MockPartnerMapping) => {
     const res = await togglePartnerMapping(row.id, !row.enabled);
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(
         row.enabled ? `对照 ${row.partnerCode} 已停用` : `对照 ${row.partnerCode} 已启用`,
       );
@@ -87,7 +89,7 @@ const PartnerMappingsPage: React.FC = () => {
 
   const handleDelete = async (row: MockPartnerMapping) => {
     const res = await deletePartnerMapping(row.id);
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(`对照 ${row.partnerCode} 已删除`);
       loadRows();
     } else {
@@ -101,29 +103,27 @@ const PartnerMappingsPage: React.FC = () => {
     width: 180,
     fixed: 'right' as const,
     render: (_: unknown, record: MockPartnerMapping) => [
-      <a
+      <LinkActionButton
         key="edit"
+        label="编辑"
         onClick={() => {
           setEditing(record);
           setFormOpen(true);
         }}
-      >
-        编辑
-      </a>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="toggle"
         title={`确认${record.enabled ? '停用' : '启用'}对照 ${record.partnerCode}？`}
+        label={record.enabled ? '停用' : '启用'}
         onConfirm={() => handleToggle(record)}
-      >
-        <a>{record.enabled ? '停用' : '启用'}</a>
-      </Popconfirm>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="delete"
         title={`确认删除对照 ${record.partnerCode}？`}
+        label="删除"
+        danger
         onConfirm={() => handleDelete(record)}
-      >
-        <a style={{ color: 'red' }}>删除</a>
-      </Popconfirm>,
+      />,
     ],
   };
 

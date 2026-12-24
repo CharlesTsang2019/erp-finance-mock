@@ -7,6 +7,7 @@ import {
   reverseVoucher,
   saveVoucher,
 } from '../services/voucherApi';
+import { sealSubject } from '../services/subjectApi';
 import type { MockVoucher } from '../services/types';
 
 async function loadAll(): Promise<MockVoucher[]> {
@@ -195,6 +196,51 @@ describe('FinanceMock voucherApi', () => {
     it('非 POSTED 红冲被拒绝', async () => {
       const res = await reverseVoucher('1');
       expect(res.code).toBe(500);
+    });
+  });
+
+  describe('记账科目末级校验（PR #17 F-02，服务层强制）', () => {
+    it('父级科目（1002 有下级）不能用于凭证', async () => {
+      const res = await saveVoucher({
+        period: '2026-12',
+        voucherDate: '2026-12-24',
+        summary: '父级科目分录',
+        entries: [
+          { id: 'p1', subjectCode: '1002', subjectName: '银行存款', debit: 100, credit: 0 },
+          { id: 'p2', subjectCode: '6001', subjectName: '主营业务收入', debit: 0, credit: 100 },
+        ],
+      });
+      expect(res.code).toBe(500);
+      expect(res.message).toContain('非末级');
+    });
+
+    it('封存科目不能用于凭证', async () => {
+      await sealSubject('1122', true);
+      const res = await saveVoucher({
+        period: '2026-12',
+        voucherDate: '2026-12-24',
+        summary: '封存科目分录',
+        entries: [
+          { id: 's1', subjectCode: '1122', subjectName: '应收账款', debit: 100, credit: 0 },
+          { id: 's2', subjectCode: '6001', subjectName: '主营业务收入', debit: 0, credit: 100 },
+        ],
+      });
+      expect(res.code).toBe(500);
+      expect(res.message).toContain('已封存');
+    });
+
+    it('不存在的科目不能用于凭证', async () => {
+      const res = await saveVoucher({
+        period: '2026-12',
+        voucherDate: '2026-12-24',
+        summary: '幽灵科目分录',
+        entries: [
+          { id: 'g1', subjectCode: '9999', subjectName: '', debit: 100, credit: 0 },
+          { id: 'g2', subjectCode: '6001', subjectName: '主营业务收入', debit: 0, credit: 100 },
+        ],
+      });
+      expect(res.code).toBe(500);
+      expect(res.message).toContain('不存在');
     });
   });
 

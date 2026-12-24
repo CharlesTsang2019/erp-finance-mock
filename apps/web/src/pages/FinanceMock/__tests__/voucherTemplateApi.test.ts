@@ -1,3 +1,4 @@
+import { sealSubject } from '../services/subjectApi';
 import {
   demoCreditTotal,
   demoDebitTotal,
@@ -114,6 +115,43 @@ describe('FinanceMock voucherTemplateApi（P-09）', () => {
       expect(noEntries.code).toBe(500);
     });
 
+    it('F-02：父级科目与封存科目不能用于模板分录（服务层强制）', async () => {
+      const parent = await saveTemplate(
+        input({
+          entries: [
+            entry({ id: '1', direction: 'DEBIT', subjectCode: '1002', demoAmount: 100 }),
+            entry({ id: '2', direction: 'CREDIT', subjectCode: '6001', demoAmount: 100 }),
+          ],
+        }),
+      );
+      expect(parent.code).toBe(500);
+      expect(parent.message).toContain('非末级');
+      await sealSubject('1001', true);
+      const sealed = await saveTemplate(
+        input({
+          entries: [
+            entry({ id: '1', direction: 'DEBIT', subjectCode: '1001', demoAmount: 100 }),
+            entry({ id: '2', direction: 'CREDIT', subjectCode: '6001', demoAmount: 100 }),
+          ],
+        }),
+      );
+      expect(sealed.code).toBe(500);
+      expect(sealed.message).toContain('已封存');
+    });
+
+    it('样例金额必须非负（PR #17 审查项）', async () => {
+      const negative = await saveTemplate(
+        input({
+          entries: [
+            entry({ id: '1', direction: 'DEBIT', demoAmount: -100 }),
+            entry({ id: '2', direction: 'CREDIT', demoAmount: -100 }),
+          ],
+        }),
+      );
+      expect(negative.code).toBe(500);
+      expect(negative.message).toContain('大于等于 0');
+    });
+
     it('合法模板创建成功：冗余名回填、编码唯一', async () => {
       const created = await saveTemplate(
         input({
@@ -148,7 +186,7 @@ describe('FinanceMock voucherTemplateApi（P-09）', () => {
       const created = await saveTemplate(input({ code: 'TPL-DEL' }));
       const deleted = await deleteTemplate(created.data.id);
       expect(deleted.code).toBe(200);
-      expect((await listTemplates()).data.length).toBe(4);
+      expect((await listTemplates()).data).toHaveLength(4);
     });
   });
 });

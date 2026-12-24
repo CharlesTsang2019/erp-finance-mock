@@ -6,10 +6,11 @@ import {
   ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
-import { App, Alert, Button, Card, Form, Input, Popconfirm, Select, Space, Tag } from 'antd';
+import { App, Alert, Button, Card, Form, Input, Select, Space, Tag } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
 import MockSubjectSelect from '../../components/MockSubjectSelect';
+import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import { PAY_ACCOUNT_TYPE_LABELS, PAY_ACCOUNT_TYPE_OPTIONS } from '../../constants';
 import {
   deletePayAccount,
@@ -17,6 +18,7 @@ import {
   savePayAccount,
   togglePayAccount,
 } from '../../services/basicDataApi';
+import { isBizSuccess } from '../../services/mockApi';
 import { subjectLabel } from '../../services/subjectApi';
 import type { MockPayAccount, PayAccountInput } from '../../services/types';
 
@@ -42,7 +44,7 @@ const PayAccountsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listPayAccounts(appliedFilter);
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         setRows(res.data);
       } else {
         message.error(res.message || '加载付款账户失败');
@@ -58,7 +60,7 @@ const PayAccountsPage: React.FC = () => {
 
   const handleSave = async (values: PayAccountInput): Promise<boolean> => {
     const res = await savePayAccount({ ...values, id: editing?.id });
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(editing ? '账户已更新' : '账户已新增');
       loadRows();
       setFormOpen(false);
@@ -70,7 +72,7 @@ const PayAccountsPage: React.FC = () => {
 
   const handleToggle = async (row: MockPayAccount) => {
     const res = await togglePayAccount(row.id, !row.enabled);
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(row.enabled ? `账户 ${row.name} 已停用` : `账户 ${row.name} 已启用`);
       loadRows();
     } else {
@@ -80,7 +82,7 @@ const PayAccountsPage: React.FC = () => {
 
   const handleDelete = async (row: MockPayAccount) => {
     const res = await deletePayAccount(row.id);
-    if (res.code === 200) {
+    if (isBizSuccess(res)) {
       message.success(`账户 ${row.name} 已删除`);
       loadRows();
     } else {
@@ -94,29 +96,27 @@ const PayAccountsPage: React.FC = () => {
     width: 180,
     fixed: 'right' as const,
     render: (_: unknown, record: MockPayAccount) => [
-      <a
+      <LinkActionButton
         key="edit"
+        label="编辑"
         onClick={() => {
           setEditing(record);
           setFormOpen(true);
         }}
-      >
-        编辑
-      </a>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="toggle"
         title={`确认${record.enabled ? '停用' : '启用'}账户 ${record.name}？`}
+        label={record.enabled ? '停用' : '启用'}
         onConfirm={() => handleToggle(record)}
-      >
-        <a>{record.enabled ? '停用' : '启用'}</a>
-      </Popconfirm>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="delete"
         title={`确认删除账户 ${record.name}？`}
+        label="删除"
+        danger
         onConfirm={() => handleDelete(record)}
-      >
-        <a style={{ color: 'red' }}>删除</a>
-      </Popconfirm>,
+      />,
     ],
   };
 

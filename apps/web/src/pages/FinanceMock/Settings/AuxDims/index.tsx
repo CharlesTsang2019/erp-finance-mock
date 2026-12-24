@@ -1,10 +1,12 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { ModalForm, ProFormSelect, ProFormText, ProTable } from '@ant-design/pro-components';
-import { App, Alert, Button, Card, Form, Input, Popconfirm, Select, Space, Tag } from 'antd';
+import { App, Alert, Button, Card, Form, Input, Select, Space, Tag } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
+import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import { AUX_DIMENSION_COLORS, AUX_DIMENSION_LABELS, AUX_DIMENSION_OPTIONS } from '../../constants';
 import { deleteAuxItem, listAuxItems, saveAuxItem, toggleAuxItem } from '../../services/auxApi';
+import { isBizSuccess } from '../../services/mockApi';
 import type { AuxItemInput, MockAuxItem } from '../../services/types';
 
 interface SearchFormValues {
@@ -29,7 +31,7 @@ const AuxDimsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listAuxItems(appliedFilter);
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         setRows(res.data);
       } else {
         message.error(res.message || '加载辅助档案失败');
@@ -81,29 +83,27 @@ const AuxDimsPage: React.FC = () => {
     width: 180,
     fixed: 'right' as const,
     render: (_: unknown, record: MockAuxItem) => [
-      <a
+      <LinkActionButton
         key="edit"
+        label="编辑"
         onClick={() => {
           setEditing(record);
           setFormOpen(true);
         }}
-      >
-        编辑
-      </a>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="toggle"
         title={record.enabled ? `确认停用档案 ${record.name}？` : `确认启用档案 ${record.name}？`}
+        label={record.enabled ? '停用' : '启用'}
         onConfirm={() => handleToggle(record)}
-      >
-        <a>{record.enabled ? '停用' : '启用'}</a>
-      </Popconfirm>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="delete"
         title={`确认删除档案 ${record.name}？被对照引用的档案只能停用`}
+        label="删除"
+        danger
         onConfirm={() => handleDelete(record)}
-      >
-        <a style={{ color: 'red' }}>删除</a>
-      </Popconfirm>,
+      />,
     ],
   };
 

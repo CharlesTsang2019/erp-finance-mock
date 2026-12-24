@@ -1,8 +1,9 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { ModalForm, ProFormSelect, ProFormText, ProTable } from '@ant-design/pro-components';
-import { App, Alert, Button, Card, Form, Input, Popconfirm, Select, Space, Tag } from 'antd';
+import { App, Alert, Button, Card, Form, Input, Select, Space, Tag } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
+import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import {
   CASH_FLOW_CATEGORY_COLORS,
   CASH_FLOW_CATEGORY_LABELS,
@@ -13,6 +14,7 @@ import {
   listCashFlowItems,
   saveCashFlowItem,
 } from '../../services/basicDataApi';
+import { isBizSuccess } from '../../services/mockApi';
 import type { CashFlowItemInput, MockCashFlowItem } from '../../services/types';
 
 interface SearchFormValues {
@@ -37,7 +39,7 @@ const CashFlowItemsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await listCashFlowItems(appliedFilter);
-      if (res.code === 200) {
+      if (isBizSuccess(res)) {
         setRows(res.data);
       } else {
         message.error(res.message || '加载现金流量项目失败');
@@ -79,22 +81,21 @@ const CashFlowItemsPage: React.FC = () => {
     width: 130,
     fixed: 'right' as const,
     render: (_: unknown, record: MockCashFlowItem) => [
-      <a
+      <LinkActionButton
         key="edit"
+        label="编辑"
         onClick={() => {
           setEditing(record);
           setFormOpen(true);
         }}
-      >
-        编辑
-      </a>,
-      <Popconfirm
+      />,
+      <ConfirmActionButton
         key="delete"
         title={`确认删除项目 ${record.name}？`}
+        label="删除"
+        danger
         onConfirm={() => handleDelete(record)}
-      >
-        <a style={{ color: 'red' }}>删除</a>
-      </Popconfirm>,
+      />,
     ],
   };
 

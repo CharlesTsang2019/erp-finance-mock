@@ -2,7 +2,7 @@ import { roundAmount } from '../constants';
 import { SEED_VOUCHER_TEMPLATES } from '../constants/seedVoucherTemplates';
 import { FIN_MOCK_KEYS, finMockLoad, finMockSave } from './storage';
 import { nowString, withDelay, withDelayError } from './mockApi';
-import { loadSubjects } from './subjectApi';
+import { entrySubjectIssue, loadSubjects } from './subjectApi';
 import type {
   ApiRes,
   MockTemplateEntry,
@@ -94,12 +94,20 @@ export async function saveTemplate(
   if (entries.some((e) => !e.subjectCode)) {
     return withDelayError('每条模板分录都必须选择科目');
   }
-  if (entries.some((e) => !e.amountExpr || !e.amountExpr.trim())) {
+  if (entries.some((e) => !e.amountExpr?.trim())) {
     return withDelayError('每条模板分录都必须填写金额公式');
   }
+  // 样例金额有效性（PR #17 审查）：非负且为有限数字
+  if (entries.some((e) => !Number.isFinite(Number(e.demoAmount)) || Number(e.demoAmount) < 0)) {
+    return withDelayError('样例金额必须是大于等于 0 的数字');
+  }
   const subjects = loadSubjects();
-  if (entries.some((e) => !subjects.some((s) => s.code === e.subjectCode))) {
-    return withDelayError('模板分录中存在不存在的科目');
+  // 记账科目校验（PR #17 F-02，服务层强制）：科目必须存在、未封存、末级
+  for (const e of entries) {
+    const issue = entrySubjectIssue(e.subjectCode);
+    if (issue) {
+      return withDelayError(issue);
+    }
   }
   const debit = demoDebitTotal(entries);
   const credit = demoCreditTotal(entries);

@@ -121,8 +121,7 @@ export async function toggleAuxItem(id: string, enabled: boolean): Promise<ApiRe
 /** 删除辅助档案（被往来单位对照引用时不可删，提示停用） */
 export async function deleteAuxItem(id: string): Promise<ApiRes<boolean>> {
   const list = loadAuxItems();
-  const hit = list.find((a) => a.id === id);
-  if (!hit) {
+  if (!list.some((a) => a.id === id)) {
     return withDelayError('档案不存在或已被重置');
   }
   const referenced = loadPartnerMappings().some((m) => m.dimItemId === id);
@@ -163,6 +162,9 @@ export async function savePartnerMapping(
   const item = loadAuxItems().find((a) => a.id === input.dimItemId);
   if (!item) {
     return withDelayError('对照的辅助档案项不存在');
+  }
+  if (!item.enabled) {
+    return withDelayError('对照的辅助档案项已停用，请先启用');
   }
   if (item.dimension !== input.dimension) {
     return withDelayError('辅助档案项维度与对照维度不一致');
