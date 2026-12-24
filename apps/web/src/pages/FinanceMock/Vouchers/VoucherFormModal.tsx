@@ -7,7 +7,7 @@ import {
 import ProDescriptions from '@/components/ProDescriptions';
 import { App, Form, Modal, Table } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PERIOD, roundAmount } from '../constants';
 import { SUBJECT_MAP, subjectLabel } from '../components/MockSubjectSelect';
 import { useDetailModalStyles } from '@/styles/useDetailModalStyles';
@@ -46,10 +46,14 @@ function emptyDraftRows(): VoucherEntryDraft[] {
 }
 
 /**
- * 凭证录入/编辑/查看弹窗。
- * 表单默认值一律写 initialValues（重置基线）；弹窗 destroyOnHidden 保证每次打开重建。
+ * 新建/编辑态编辑器（由外壳按 open 轮换 key 重挂载，form store 每次打开都是全新的）。
+ * EditableProTable 使用受控 editableKeys 全量覆盖所有行：
+ * 1) 初始行也是编辑态，可直接填写（修复初始行只读）；
+ * 2) 点「新增分录行」时，pro-table 的表单值同步保护会保留所有已填行的内容
+ *    （该保护按 editableKeys 过滤；未受控时保护集为空，已填内容会被表格内部旧数据覆盖，
+ *    即「新增分录行清空已填内容」缺陷）。
  */
-const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
+const VoucherFormEditor: React.FC<VoucherFormModalProps> = ({
   open,
   mode,
   voucher,
@@ -57,15 +61,35 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
   onSuccess,
 }) => {
   const { message } = App.useApp();
-  const { styles } = useDetailModalStyles();
   const [form] = Form.useForm<VoucherFormValues>();
-  const isView = mode === 'view';
+
+  const initialValues: VoucherFormValues = useMemo(() => {
+    if (mode === 'edit' && voucher) {
+      return {
+        period: dayjs(`${voucher.period}-01`),
+        voucherDate: dayjs(voucher.voucherDate),
+        summary: voucher.summary,
+        entries: readonlyEntryDataSource(voucher.entries),
+      };
+    }
+    return {
+      period: dayjs(`${DEFAULT_PERIOD}-01`),
+      voucherDate: dayjs(),
+      summary: '',
+      entries: emptyDraftRows(),
+    };
+  }, [mode, voucher]);
+
+  // 所有分录行恒为编辑态；新增行的 key 由 editable.onChange 回传维护
+  const [editableKeys, setEditableKeys] = useState<React.Key[]>(() =>
+    (initialValues.entries ?? []).map((r) => r.id),
+  );
 
   // 借贷互斥：监听分录变化，后填的一方有效（填借清贷／填贷清借）
   const watchEntries = Form.useWatch('entries', form) as VoucherEntryDraft[] | undefined;
   const prevEntriesRef = useRef<VoucherEntryDraft[]>([]);
   useEffect(() => {
-    if (isView || !open) return;
+    if (!open) return;
     const hasAmount = (v?: number) => v !== undefined && v !== null;
     const cur = watchEntries ?? [];
     const prev = prevEntriesRef.current;
@@ -89,7 +113,7 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
     if (changed) {
       form.setFieldValue('entries', next);
     }
-  }, [watchEntries, form, isView, open]);
+  }, [watchEntries, form, open]);
 
   const totals = useMemo(() => {
     const rows = watchEntries ?? [];
@@ -104,22 +128,8 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
     return { debit, credit, balanced: debit === credit && debit > 0 };
   }, [watchEntries]);
 
-  const initialValues: VoucherFormValues = useMemo(() => {
-    if (mode === 'edit' && voucher) {
-      return {
-        period: dayjs(`${voucher.period}-01`),
-        voucherDate: dayjs(voucher.voucherDate),
-        summary: voucher.summary,
-        entries: readonlyEntryDataSource(voucher.entries),
-      };
-    }
-    return {
-      period: dayjs(`${DEFAULT_PERIOD}-01`),
-      voucherDate: dayjs(),
-      summary: '',
-      entries: emptyDraftRows(),
-    };
-  }, [mode, voucher]);
+  // 行 id 序号：Date.now() 同毫秒点两次会撞 rowKey，追加序号保证唯一
+  const rowIdSeqRef = useRef(0);
 
   const handleSubmit = async (values: VoucherFormValues): Promise<boolean> => {
     const rows = values.entries ?? [];
@@ -155,6 +165,96 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
     message.error(res.message);
     return false;
   };
+
+  return (
+    <ModalForm<VoucherFormValues>
+      title={mode === 'edit' ? `编辑凭证 ${voucher?.voucherNo ?? ''}` : '新建凭证'}
+      width={860}
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      form={form}
+      initialValues={initialValues}
+      modalProps={{ destroyOnHidden: true }}
+      onFinish={handleSubmit}
+    >
+      <ProFormText
+        name="summary"
+        label="凭证摘要"
+        width="md"
+        rules={[{ required: true, message: '请输入凭证摘要' }]}
+        fieldProps={{ placeholder: '如：收到客户货款', maxLength: 100 }}
+      />
+      <ProFormDatePicker
+        name="voucherDate"
+        label="凭证日期"
+        width="sm"
+        rules={[{ required: true, message: '请选择凭证日期' }]}
+      />
+      <ProFormDatePicker
+        name="period"
+        label="会计期间"
+        width="sm"
+        fieldProps={{ picker: 'month' }}
+        rules={[{ required: true, message: '请选择会计期间' }]}
+      />
+      <EditableProTable<VoucherEntryDraft>
+        name="entries"
+        rowKey="id"
+        headerTitle="借贷分录"
+        columns={buildEntryColumns()}
+        recordCreatorProps={{
+          newRecordType: 'dataSource',
+          position: 'bottom',
+          record: () => {
+            rowIdSeqRef.current += 1;
+            return { id: `${Date.now()}-${rowIdSeqRef.current}` };
+          },
+          creatorButtonText: '新增分录行',
+        }}
+        editable={{
+          type: 'multiple',
+          editableKeys,
+          onChange: setEditableKeys,
+          actionRender: (_row, _config, defaultDoms) => [defaultDoms.delete],
+        }}
+        scroll={{ x: 'max-content' }}
+        style={{ marginTop: 8 }}
+      />
+      <div style={{ marginTop: 8, display: 'flex', gap: 24, alignItems: 'center' }}>
+        <span>借方合计：{totals.debit.toFixed(2)}</span>
+        <span>贷方合计：{totals.credit.toFixed(2)}</span>
+        {!totals.balanced && (
+          <span style={{ color: 'red' }}>借贷不平衡：合计借方必须等于合计贷方且大于 0</span>
+        )}
+      </div>
+    </ModalForm>
+  );
+};
+
+/**
+ * 凭证录入/编辑/查看弹窗外壳。
+ * 编辑/新建态按 open 的开合轮换给内层编辑器递增 key：每次打开都得到全新的 form store，
+ * 上一次取消/关闭时未提交的输入不会残留（修复取消重开脏数据）。
+ */
+const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
+  open,
+  mode,
+  voucher,
+  onClose,
+  onSuccess,
+}) => {
+  const { styles } = useDetailModalStyles();
+  const isView = mode === 'view';
+
+  // 渲染期同步 open 变化并轮换会话序号（React「props 变化时调整 state」模式，无闪烁）
+  const [session, setSession] = useState(0);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setSession((s) => s + 1);
+  }
 
   if (isView && voucher) {
     return (
@@ -232,64 +332,14 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
   }
 
   return (
-    <ModalForm<VoucherFormValues>
-      title={mode === 'edit' ? `编辑凭证 ${voucher?.voucherNo ?? ''}` : '新建凭证'}
-      width={860}
+    <VoucherFormEditor
+      key={session}
       open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      form={form}
-      initialValues={initialValues}
-      modalProps={{ destroyOnHidden: true }}
-      onFinish={handleSubmit}
-    >
-      <ProFormText
-        name="summary"
-        label="凭证摘要"
-        width="md"
-        rules={[{ required: true, message: '请输入凭证摘要' }]}
-        fieldProps={{ placeholder: '如：收到客户货款', maxLength: 100 }}
-      />
-      <ProFormDatePicker
-        name="voucherDate"
-        label="凭证日期"
-        width="sm"
-        rules={[{ required: true, message: '请选择凭证日期' }]}
-      />
-      <ProFormDatePicker
-        name="period"
-        label="会计期间"
-        width="sm"
-        fieldProps={{ picker: 'month' }}
-        rules={[{ required: true, message: '请选择会计期间' }]}
-      />
-      <EditableProTable<VoucherEntryDraft>
-        name="entries"
-        rowKey="id"
-        headerTitle="借贷分录"
-        columns={buildEntryColumns()}
-        recordCreatorProps={{
-          newRecordType: 'dataSource',
-          position: 'bottom',
-          record: () => ({ id: Date.now() }),
-          creatorButtonText: '新增分录行',
-        }}
-        editable={{
-          type: 'multiple',
-          actionRender: (_row, _config, defaultDoms) => [defaultDoms.delete],
-        }}
-        scroll={{ x: 'max-content' }}
-        style={{ marginTop: 8 }}
-      />
-      <div style={{ marginTop: 8, display: 'flex', gap: 24, alignItems: 'center' }}>
-        <span>借方合计：{totals.debit.toFixed(2)}</span>
-        <span>贷方合计：{totals.credit.toFixed(2)}</span>
-        {!totals.balanced && (
-          <span style={{ color: 'red' }}>借贷不平衡：合计借方必须等于合计贷方且大于 0</span>
-        )}
-      </div>
-    </ModalForm>
+      mode={mode}
+      voucher={voucher}
+      onClose={onClose}
+      onSuccess={onSuccess}
+    />
   );
 };
 
