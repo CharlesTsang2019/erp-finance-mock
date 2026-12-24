@@ -145,4 +145,4 @@
 
 - 报告提交：`d3ef60e docs: 新增 PR #17 审查修复报告并修订 D3 交付报告描述`（含本报告新增与 D3 交付报告 §5 修订注；docs-only，不影响 §10 所绑定的代码终态分析）。
 - 双端尖端核对：本报告推送后执行 `git fetch origin && git rev-parse HEAD origin/feat/d3-basic-pages`——本地与远端均为 `d3ef60e0d2b1b161b908ab589a1234bc17428fb3`，**一致**（2026-12-24 实测）。本节回填提交后再核对一次，结果随交付说明回报。
-- 复核修复轮追加：代码提交 `bb7a7a1 fix: 往来对照停用档案口径改为只挡新引用`（auxApi.ts＋settingsApi.test.ts；diff 范围 `f34d552..bb7a7a1`）；报告更新随本提交推送；双端尖端核对于推送后执行（结果随交付说明回报，如不一致立即报告）。
+- 复核修复轮追加：代码提交 `bb7a7a1 fix: 往来对照停用档案口径改为只挡新引用`（auxApi.ts＋settingsApi.test.ts；diff 范围 `f34d552..bb7a7a1`）；报告更新提交 `f46fed6 docs: 修复报告补充对照口径复核修复`。双端尖端核对：推送后 `git fetch origin && git rev-parse` 实测本地与 origin/feat/d3-basic-pages 均＝`f46fed6f2cbf060c68698a112d076bf5febea2ca`，**一致**（2026-12-24）。本行回填提交后再核对一次，结果随交付说明回报。
