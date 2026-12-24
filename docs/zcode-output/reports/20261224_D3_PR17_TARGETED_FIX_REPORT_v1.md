@@ -120,7 +120,7 @@
 - **OPEN 问题数**：修复前 52 项 → 终态 **0 项**（52 项全部修复清零；过程中暴露的 3 个新项 S6759×2/S3776 亦已修复并确认清零，见 §6）。
 - 数据来源：SonarCloud PR 装饰分析（pull request key ＝ 17），2026-12-24 经 API 实查 `get_project_quality_gate_status` 与 `search_sonar_issues_in_projects`（issueStatuses=OPEN）；未使用任何范围排除或规则降级手段。
 
-## 11. 发布记录（报告提交推送后回填）
+## 11. 发布记录
 
-- 报告提交：（推送后回填）
-- 双端尖端核对：（推送后回填）
+- 报告提交：`d3ef60e docs: 新增 PR #17 审查修复报告并修订 D3 交付报告描述`（含本报告新增与 D3 交付报告 §5 修订注；docs-only，不影响 §10 所绑定的代码终态分析）。
+- 双端尖端核对：本报告推送后执行 `git fetch origin && git rev-parse HEAD origin/feat/d3-basic-pages`——本地与远端均为 `d3ef60e0d2b1b161b908ab589a1234bc17428fb3`，**一致**（2026-12-24 实测）。本节回填提交后再核对一次，结果随交付说明回报。
