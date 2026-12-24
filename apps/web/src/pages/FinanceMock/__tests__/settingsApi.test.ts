@@ -170,6 +170,49 @@ describe('FinanceMock settingsApi（期间/账套/辅助档案/对照/账户/现
       expect(disabled.message).toContain('停用');
     });
 
+    it('复核修复：既有对照沿用停用档案仅改名称仍可保存', async () => {
+      await toggleAuxItem('C001', false);
+      const renamed = await savePartnerMapping({
+        id: 'M001',
+        partnerCode: 'OLD-C001',
+        partnerName: '往来单位甲（改名）',
+        dimension: 'CUSTOMER',
+        dimItemId: 'C001',
+      });
+      expect(renamed.code).toBe(200);
+      const hit = (await listPartnerMappings()).data.find((m) => m.id === 'M001');
+      expect(hit?.partnerName).toBe('往来单位甲（改名）');
+      expect(hit?.dimItemId).toBe('C001');
+    });
+
+    it('复核修复：停用档案对照更换为启用档案可以成功', async () => {
+      await toggleAuxItem('C001', false);
+      const switched = await savePartnerMapping({
+        id: 'M001',
+        partnerCode: 'OLD-C001',
+        partnerName: '往来单位甲',
+        dimension: 'CUSTOMER',
+        dimItemId: 'C002',
+      });
+      expect(switched.code).toBe(200);
+      const hit = (await listPartnerMappings()).data.find((m) => m.id === 'M001');
+      expect(hit?.dimItemId).toBe('C002');
+    });
+
+    it('复核修复：停用档案对照更换为其他停用档案必须失败', async () => {
+      await toggleAuxItem('C001', false);
+      await toggleAuxItem('C003', false);
+      const switched = await savePartnerMapping({
+        id: 'M001',
+        partnerCode: 'OLD-C001',
+        partnerName: '往来单位甲',
+        dimension: 'CUSTOMER',
+        dimItemId: 'C003',
+      });
+      expect(switched.code).toBe(500);
+      expect(switched.message).toContain('停用');
+    });
+
     it('新增/编辑/删除对照；往来单位编码唯一', async () => {
       const created = await savePartnerMapping({
         partnerCode: 'OLD-S002',

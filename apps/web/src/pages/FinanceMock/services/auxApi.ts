@@ -147,7 +147,11 @@ export async function listPartnerMappings(
   return withDelay(list);
 }
 
-/** 新增或编辑往来对照（档案项必须存在且维度一致；往来单位编码唯一） */
+/**
+ * 新增或编辑往来对照（档案项必须存在且维度一致；往来单位编码唯一）。
+ * 停用档案口径（PR #17 复核修复）：停用只挡「新引用」——新增一律禁止引用停用档案；
+ * 编辑沿用原档案（dimItemId 未变）允许只改其他字段，更换档案时新档案必须启用。
+ */
 export async function savePartnerMapping(
   input: PartnerMappingInput,
 ): Promise<ApiRes<MockPartnerMapping>> {
@@ -163,9 +167,6 @@ export async function savePartnerMapping(
   if (!item) {
     return withDelayError('对照的辅助档案项不存在');
   }
-  if (!item.enabled) {
-    return withDelayError('对照的辅助档案项已停用，请先启用');
-  }
   if (item.dimension !== input.dimension) {
     return withDelayError('辅助档案项维度与对照维度不一致');
   }
@@ -178,6 +179,10 @@ export async function savePartnerMapping(
     if (list.some((m) => m.id !== input.id && m.partnerCode === partnerCode)) {
       return withDelayError(`往来单位编码 ${partnerCode} 已存在对照`);
     }
+    // 停用档案只挡新引用：沿用原档案允许改其他字段；更换档案时新档案必须启用
+    if (list[idx].dimItemId !== input.dimItemId && !item.enabled) {
+      return withDelayError('对照的辅助档案项已停用，请先启用');
+    }
     const updated: MockPartnerMapping = {
       ...list[idx],
       partnerCode,
@@ -189,6 +194,10 @@ export async function savePartnerMapping(
     next[idx] = updated;
     savePartnerMappings(next);
     return withDelay(updated);
+  }
+  // 新增对照：一律不允许引用停用档案（停用只挡新引用）
+  if (!item.enabled) {
+    return withDelayError('对照的辅助档案项已停用，请先启用');
   }
   if (list.some((m) => m.partnerCode === partnerCode)) {
     return withDelayError(`往来单位编码 ${partnerCode} 已存在对照`);
