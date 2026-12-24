@@ -73,6 +73,30 @@ export async function getTemplate(id: string): Promise<ApiRes<MockVoucherTemplat
 }
 
 /** 新增或编辑模板（试算不过不能保存；科目编码回填冗余名） */
+/**
+ * 模板分录校验（PR #17 F-02＋样例金额有效性）：返回 null＝通过；否则返回失败文案。
+ * 独立成函数以控制 saveTemplate 的认知复杂度（S3776）。
+ */
+function validateTemplateEntries(entries: MockTemplateEntry[]): string | null {
+  if (entries.some((e) => !e.subjectCode)) {
+    return '每条模板分录都必须选择科目';
+  }
+  if (entries.some((e) => !e.amountExpr?.trim())) {
+    return '每条模板分录都必须填写金额公式';
+  }
+  if (entries.some((e) => !Number.isFinite(Number(e.demoAmount)) || Number(e.demoAmount) < 0)) {
+    return '样例金额必须是大于等于 0 的数字';
+  }
+  // 记账科目校验（服务层强制）：科目必须存在、未封存、末级
+  for (const e of entries) {
+    const issue = entrySubjectIssue(e.subjectCode);
+    if (issue) {
+      return issue;
+    }
+  }
+  return null;
+}
+
 export async function saveTemplate(
   input: VoucherTemplateInput,
 ): Promise<ApiRes<MockVoucherTemplate>> {
@@ -91,24 +115,11 @@ export async function saveTemplate(
   if (entries.length === 0) {
     return withDelayError('请至少录入一条模板分录');
   }
-  if (entries.some((e) => !e.subjectCode)) {
-    return withDelayError('每条模板分录都必须选择科目');
-  }
-  if (entries.some((e) => !e.amountExpr?.trim())) {
-    return withDelayError('每条模板分录都必须填写金额公式');
-  }
-  // 样例金额有效性（PR #17 审查）：非负且为有限数字
-  if (entries.some((e) => !Number.isFinite(Number(e.demoAmount)) || Number(e.demoAmount) < 0)) {
-    return withDelayError('样例金额必须是大于等于 0 的数字');
+  const entryIssue = validateTemplateEntries(entries);
+  if (entryIssue) {
+    return withDelayError(entryIssue);
   }
   const subjects = loadSubjects();
-  // 记账科目校验（PR #17 F-02，服务层强制）：科目必须存在、未封存、末级
-  for (const e of entries) {
-    const issue = entrySubjectIssue(e.subjectCode);
-    if (issue) {
-      return withDelayError(issue);
-    }
-  }
   const debit = demoDebitTotal(entries);
   const credit = demoCreditTotal(entries);
   if (debit !== credit || debit <= 0) {
