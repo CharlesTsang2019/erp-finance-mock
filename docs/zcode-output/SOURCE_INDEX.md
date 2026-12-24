@@ -21,14 +21,17 @@
 | DOC-007 | docs/zcode-output/reports/20261222_FINANCE_GITHUB_STATE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | GitHub 仓库当前代码状态盘点（2026-12-22 时点快照，B2 工作包输入）；脱敏公开版。关联工作包：B2 |
 | DOC-008 | docs/zcode-output/reports/20261222_FINANCE_B2A_DELIVERY_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | ARCHIVED | B2-2A（独立项目壳）剩余验收与最终交付报告；脱敏公开版。关联工作包：B2 |
 | DOC-009 | docs/zcode-output/reports/20261222_FINANCE_ARCHIVE_REPORT_v1.md | FINANCE | REPORT | v1 | 20261222 | DRAFT | 本批次（历史资料归档与索引建立）归档报告：清单、版本关系、脱敏口径、工作包完整度、缺失与待确认事项 |
-| DOC-010 | docs/zcode-output/reports/20261223_INFRA_A0_ENVIRONMENT_CHECK_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | DRAFT | A0 阶段 A 环境检查报告（2026-12-23 只读实测：main 状态、docs/zcode-output 承担力、工具与能力结论、PR 权限三分法与 main 保护；T1/T2 网页核对列为补充待确认项）；认证与权限配置细节不公开。关联工作包：A0 阶段 B。引入提交：46d84ab |
+| DOC-010 | docs/zcode-output/archive/20261223_INFRA_A0_ENVIRONMENT_CHECK_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | SUPERSEDED | A0 阶段 A 环境检查报告（2026-12-23 只读实测：main 状态、docs/zcode-output 承担力、工具与能力结论、PR 权限三分法与 main 保护；T1/T2 网页核对列为补充待确认项）；认证与权限配置细节不公开。关联工作包：A0 阶段 B；被同 ID v2 替代。引入提交：46d84ab |
+| DOC-010 | docs/zcode-output/reports/20261223_INFRA_A0_ENVIRONMENT_CHECK_REPORT_v2.md | INFRA | REPORT | v2 | 20261223 | DRAFT | A0 阶段 A 环境检查报告 v2（复审退回修订候选：机器侧合并开通的实质性结论变化按复审意见由 v1 就地改写规范为换版换文件；第二轮复审修正 §8 与 §6 结论矛盾、对齐 PR 权限三分法；第三轮复审收窄 §8 服务端合并方式配置表述；T1/T2 保持待核对；认证与权限配置细节不公开）。引入提交：9cb2b89 |
 | DOC-011 | docs/zcode-output/templates/20261223_INFRA_IMPLEMENTATION_PLAN_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 实施方案标准模板（背景目标／范围／基线／步骤／授权清单／验证与回滚）。引入提交：65db6f8 |
 | DOC-012 | docs/zcode-output/templates/20261223_INFRA_EXECUTION_REPORT_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 执行报告标准模板（摘要／改动清单／验证结果／方案偏差／遗留／待审核事项）。引入提交：65db6f8 |
 | DOC-013 | docs/zcode-output/templates/20261223_INFRA_REVIEW_OPINION_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 审核意见标准模板（审核对象与哈希／主要发现／结论三选一／后续处理；结论由实际审核方填写）。引入提交：65db6f8 |
 | DOC-014 | docs/zcode-output/templates/20261223_INFRA_REVISION_DIFF_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 修订差异标准模板（修订事项表／版本沿革／零改动声明；换版换文件、旧版保留）。引入提交：65db6f8 |
 | DOC-015 | docs/zcode-output/templates/20261223_INFRA_HANDOFF_REPORT_TEMPLATE_v1.md | INFRA | TEMPLATE | v1 | 20261223 | DRAFT | 交接报告标准模板（交付物／关键入口／验证摘要／待接收方验证／授权边界）。引入提交：65db6f8 |
-| DOC-016 | docs/zcode-output/reports/20261223_INFRA_A0_SHARED_CHANNEL_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | DRAFT | A0 共享通道正式实施报告（目录与规范复核、模板五件建档、DOC-010 落库、验证结果、方案偏差与遗留；含向外部 AI 交接的待验证清单）。引入提交：ebb1ee4 |
-| DOC-017 | docs/zcode-output/reports/20261223_INFRA_A0_B4_FINAL_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | DRAFT | A0 阶段 B4 终态确认报告（B4 原定义已由 PR #5/#6 实施完毕的认定与证据：OP 逐项对照、哈希复算、方案偏差、遗留与阶段 B 验收对照；不重复实施，供 ChatGPT 复审 DOC-010～017 输入）。引入提交：2ccb00b |
+| DOC-016 | docs/zcode-output/archive/20261223_INFRA_A0_SHARED_CHANNEL_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | SUPERSEDED | A0 共享通道正式实施报告（目录与规范复核、模板五件建档、DOC-010 落库、验证结果、方案偏差与遗留；含向外部 AI 交接的待验证清单）；被同 ID v2 替代。引入提交：ebb1ee4 |
+| DOC-016 | docs/zcode-output/reports/20261223_INFRA_A0_SHARED_CHANNEL_REPORT_v2.md | INFRA | REPORT | v2 | 20261223 | DRAFT | A0 共享通道正式实施报告 v2（复审退回修订候选：机器侧合并能力开通（2026-12-23 起，PR #6/#7 合并经钉死命令实际完成）由 v1 就地改写规范为换版换文件；未执行与未完成的验证项如实保留待验证标记；凭据细节不公开）。引入提交：aca462f |
+| DOC-017 | docs/zcode-output/archive/20261223_INFRA_A0_B4_FINAL_REPORT_v1.md | INFRA | REPORT | v1 | 20261223 | SUPERSEDED | A0 阶段 B4 终态确认报告（B4 原定义已由 PR #5/#6 实施完毕的认定与证据：OP 逐项对照、哈希复算、方案偏差、遗留与阶段 B 验收对照；不重复实施，供 ChatGPT 复审 DOC-010～017 输入）；被同 ID v2 替代。引入提交：2ccb00b |
+| DOC-017 | docs/zcode-output/reports/20261223_INFRA_A0_B4_FINAL_REPORT_v2.md | INFRA | REPORT | v2 | 20261223 | DRAFT | A0 阶段 B4 终态确认报告 v2（复审退回修订候选：完成声明附加条件性边界——OP-04 为条件性授权事项、待维护者裁定且不计入完成认定，阶段 B 整体验收不提前认定完成；第二轮复审将旧版移 archive/ 改为强制要求；不重复实施，供 ChatGPT 复审 DOC-010～017 输入）。引入提交：7d6ccd0 |
 
 （`README.md` 与 `SOURCE_INDEX.md` 为索引基础设施，不登记；子目录 `.gitkeep` 为占位文件，不登记。）
 
