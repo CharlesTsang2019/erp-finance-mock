@@ -9,7 +9,7 @@ import { App, Form, Modal, Table } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PERIOD, roundAmount } from '../constants';
-import { SUBJECT_MAP, subjectLabel } from '../components/MockSubjectSelect';
+import { subjectLabel, subjectName } from '../services/subjectApi';
 import { useDetailModalStyles } from '@/styles/useDetailModalStyles';
 import { saveVoucher } from '../services/voucherApi';
 import type { MockVoucher, VoucherInput } from '../services/types';
@@ -149,7 +149,7 @@ const VoucherFormEditor: React.FC<VoucherFormModalProps> = ({
       entries: rows.map((r) => ({
         id: String(r.id),
         subjectCode: r.subjectCode ?? '',
-        subjectName: SUBJECT_MAP[r.subjectCode ?? '']?.name ?? '',
+        subjectName: subjectName(r.subjectCode ?? '') ?? '',
         summary: r.summary,
         debit: Number(r.debit ?? 0),
         credit: Number(r.credit ?? 0),

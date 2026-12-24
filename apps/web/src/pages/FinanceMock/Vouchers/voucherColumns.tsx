@@ -2,8 +2,7 @@ import type { ProColumns } from '@ant-design/pro-components';
 import { Tag } from 'antd';
 import React from 'react';
 import { roundAmount, VOUCHER_STATUS_COLORS, VOUCHER_STATUS_LABELS } from '../constants';
-import { SEED_SUBJECTS } from '../constants/seedSubjects';
-import { subjectLabel } from '../components/MockSubjectSelect';
+import { loadSubjects, subjectLabel } from '../services/subjectApi';
 import type { MockVoucher, MockVoucherEntry, MockVoucherStatus } from '../services/types';
 
 /** 分录行编辑中间态（行内编辑允许字段为空） */
@@ -82,7 +81,9 @@ export function buildEntryColumns(): ProColumns<VoucherEntryDraft>[] {
       valueType: 'select',
       render: (_, record) => subjectLabel(record?.subjectCode) || '—',
       fieldProps: {
-        options: SEED_SUBJECTS.map((s) => ({ value: s.code, label: `${s.code} ${s.name}` })),
+        options: loadSubjects()
+          .filter((s) => !s.sealed)
+          .map((s) => ({ value: s.code, label: `${s.code} ${s.name}` })),
         showSearch: true,
         optionFilterProp: 'label',
         placeholder: '请选择科目',

@@ -13,6 +13,13 @@ export const FIN_MOCK_NS = 'finMock.';
 export const FIN_MOCK_KEYS = {
   subjects: `${FIN_MOCK_NS}subjects`,
   vouchers: `${FIN_MOCK_NS}vouchers`,
+  book: `${FIN_MOCK_NS}book`,
+  periods: `${FIN_MOCK_NS}periods`,
+  auxItems: `${FIN_MOCK_NS}auxItems`,
+  partnerMappings: `${FIN_MOCK_NS}partnerMappings`,
+  payAccounts: `${FIN_MOCK_NS}payAccounts`,
+  cashFlowItems: `${FIN_MOCK_NS}cashFlowItems`,
+  voucherTemplates: `${FIN_MOCK_NS}voucherTemplates`,
   seq: `${FIN_MOCK_NS}__seq`,
   seedVersion: `${FIN_MOCK_NS}__seedVersion`,
 } as const;

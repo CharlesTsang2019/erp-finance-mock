@@ -1,7 +1,7 @@
 import { DEFAULT_PERIOD, formatVoucherNo, roundAmount } from '../constants';
-import { SUBJECT_MAP } from '../components/MockSubjectSelect';
 import { FIN_MOCK_KEYS, finMockLoad, finMockNextSeq, finMockSave } from './storage';
-import { withDelay, withDelayError } from './mockApi';
+import { nowString, withDelay, withDelayError } from './mockApi';
+import { subjectName } from './subjectApi';
 import type { ApiRes, MockVoucher, MockVoucherStatus, VoucherFilter, VoucherInput } from './types';
 import { SEED_VOUCHERS } from '../constants/seedVouchers';
 
@@ -26,15 +26,6 @@ function loadVouchers(): MockVoucher[] {
 
 function saveVouchers(list: MockVoucher[]): void {
   finMockSave(FIN_MOCK_KEYS.vouchers, list);
-}
-
-function nowString(): string {
-  // 演示模块固定本地时区语义，格式 YYYY-MM-DD HH:mm:ss
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(
-    d.getMinutes(),
-  )}:${p(d.getSeconds())}`;
 }
 
 /** 借贷平衡：合计借 == 合计贷 且 > 0（金额两位小数） */
@@ -87,8 +78,8 @@ export async function saveVoucher(input: VoucherInput): Promise<ApiRes<MockVouch
   const now = nowString();
   const entries = input.entries.map((e) => ({
     ...e,
-    // 科目名按种子回填，防前端漏带冗余名
-    subjectName: SUBJECT_MAP[e.subjectCode]?.name ?? e.subjectName,
+    // 科目名按存储科目回填，防前端漏带冗余名（原 SUBJECT_MAP 静态字典已迁 subjectApi）
+    subjectName: subjectName(e.subjectCode) ?? e.subjectName,
     debit: roundAmount(e.debit),
     credit: roundAmount(e.credit),
   }));

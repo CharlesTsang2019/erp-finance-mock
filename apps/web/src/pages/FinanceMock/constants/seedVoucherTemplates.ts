@@ -1,0 +1,143 @@
+import type { MockVoucherTemplate } from '../services/types';
+
+/**
+ * 凭证模板种子：需求 v1 §4.3 的四张默认模板（应收单/应付单/收款单/付款单）。
+ * 分录金额公式为静态文本，样例金额仅用于模板试算（演示假设）；
+ * 单据生成凭证的联动在后续批次实现（D2 §6.4）。
+ */
+export const SEED_VOUCHER_TEMPLATES: MockVoucherTemplate[] = [
+  {
+    id: 'TPL-AR',
+    code: 'TPL-AR',
+    name: '应收单生成凭证',
+    applicableTypes: ['AR'],
+    entries: [
+      {
+        id: 'TPL-AR-e1',
+        direction: 'DEBIT',
+        subjectCode: '1122',
+        subjectName: '应收账款',
+        amountExpr: '{含税金额}',
+        auxDimension: 'CUSTOMER',
+        summaryExpr: '应收货款（{单据号}）',
+        demoAmount: 11300,
+      },
+      {
+        id: 'TPL-AR-e2',
+        direction: 'CREDIT',
+        subjectCode: '6001',
+        subjectName: '主营业务收入',
+        amountExpr: '{不含税金额}',
+        summaryExpr: '应收货款（{单据号}）',
+        demoAmount: 10000,
+      },
+      {
+        id: 'TPL-AR-e3',
+        direction: 'CREDIT',
+        subjectCode: '2221',
+        subjectName: '应交税费',
+        amountExpr: '{税额}',
+        summaryExpr: '销项税额（{单据号}）',
+        demoAmount: 1300,
+      },
+    ],
+    createdAt: '2026-12-01 08:00:00',
+    updatedAt: '2026-12-01 08:00:00',
+  },
+  {
+    id: 'TPL-AP',
+    code: 'TPL-AP',
+    name: '应付单生成凭证',
+    applicableTypes: ['AP'],
+    entries: [
+      {
+        id: 'TPL-AP-e1',
+        direction: 'DEBIT',
+        subjectCode: '1403',
+        subjectName: '原材料',
+        amountExpr: '{不含税金额}',
+        summaryExpr: '采购入库（{单据号}）',
+        demoAmount: 10000,
+      },
+      {
+        id: 'TPL-AP-e2',
+        direction: 'DEBIT',
+        subjectCode: '2221',
+        subjectName: '应交税费',
+        amountExpr: '{税额}',
+        summaryExpr: '进项税额（{单据号}）',
+        demoAmount: 1300,
+      },
+      {
+        id: 'TPL-AP-e3',
+        direction: 'CREDIT',
+        subjectCode: '2202',
+        subjectName: '应付账款',
+        amountExpr: '{含税金额}',
+        auxDimension: 'SUPPLIER',
+        summaryExpr: '应付货款（{单据号}）',
+        demoAmount: 11300,
+      },
+    ],
+    createdAt: '2026-12-01 08:00:00',
+    updatedAt: '2026-12-01 08:00:00',
+  },
+  {
+    id: 'TPL-RCP',
+    code: 'TPL-RCP',
+    name: '收款单生成凭证',
+    applicableTypes: ['RECEIPT'],
+    entries: [
+      {
+        id: 'TPL-RCP-e1',
+        direction: 'DEBIT',
+        subjectCode: '100202',
+        subjectName: '建行',
+        amountExpr: '{收款金额}',
+        summaryExpr: '收到货款（{单据号}）',
+        demoAmount: 5000,
+      },
+      {
+        id: 'TPL-RCP-e2',
+        direction: 'CREDIT',
+        subjectCode: '1122',
+        subjectName: '应收账款',
+        amountExpr: '{收款金额}',
+        auxDimension: 'CUSTOMER',
+        summaryExpr: '收到货款（{单据号}）',
+        demoAmount: 5000,
+      },
+    ],
+    createdAt: '2026-12-01 08:00:00',
+    updatedAt: '2026-12-01 08:00:00',
+  },
+  {
+    id: 'TPL-PAY',
+    code: 'TPL-PAY',
+    name: '付款单生成凭证',
+    applicableTypes: ['PAYMENT'],
+    entries: [
+      {
+        id: 'TPL-PAY-e1',
+        direction: 'DEBIT',
+        subjectCode: '2202',
+        subjectName: '应付账款',
+        amountExpr: '{付款金额}',
+        auxDimension: 'SUPPLIER',
+        summaryExpr: '支付货款（{单据号}）',
+        demoAmount: 8000,
+      },
+      {
+        id: 'TPL-PAY-e2',
+        direction: 'CREDIT',
+        subjectCode: '100201',
+        subjectName: '工行',
+        amountExpr: '{付款金额}',
+        summaryExpr: '支付货款（{单据号}）',
+        demoAmount: 8000,
+      },
+    ],
+    createdAt: '2026-12-01 08:00:00',
+    updatedAt: '2026-12-01 08:00:00',
+  },
+];
