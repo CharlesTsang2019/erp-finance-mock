@@ -1,0 +1,73 @@
+== P-01/P-03 /verify（verify.md）==
+PASS | verify:target_commit 必填字段 | 命中 6 次（要求 ≥3）| 「target_commit」
+PASS | verify:开工记录 git rev-parse HEAD | 命中 2 次（要求 ≥1）| 「git rev-parse HEAD」
+PASS | verify:复验轮次命名 | 命中 1 次（要求 ≥1）| 「page-<批号>-r<N>.md」
+PASS | verify:防覆盖 | 命中 1 次（要求 ≥1）| 「绝不覆盖已有文件」
+PASS | verify:历史保留 | 命中 1 次（要求 ≥1）| 「不删不改」
+PASS | verify:STALE 标记 | 命中 1 次（要求 ≥1）| 「STALE」
+PASS | verify:D-003 白名单 | 命中 1 次（要求 ≥1）| 「D-003」
+PASS | verify:豁免留痕三要素 | 命中 1 次（要求 ≥1）| 「批准者」
+== P-02 /review（review.md）==
+PASS | review:target_commit 必填字段 | 命中 4 次（要求 ≥3）| 「target_commit」
+PASS | review:落盘命名 | 命中 1 次（要求 ≥1）| 「review-<批号>-r<N>.md」
+PASS | review:防覆盖 | 命中 1 次（要求 ≥1）| 「绝不覆盖上一轮」
+PASS | review:复审轮次持久化 | 命中 2 次（要求 ≥1）| 「复审轮次」
+PASS | review:复审读上轮报告 | 命中 1 次（要求 ≥1）| 「先读上一轮报告文件」
+PASS | review:D-005 归档分流 | 命中 1 次（要求 ≥1）| 「D-005」
+PASS | review:正式报告入库目录 | 命中 1 次（要求 ≥1）| 「review-records」
+PASS | review:发布流程引用 | 命中 1 次（要求 ≥1）| 「§2.4」
+PASS | review:开工记录分支尖 | 命中 2 次（要求 ≥1）| 「git rev-parse <分支>」
+== YAML 护栏 /impl（impl.md）==
+PASS | impl:D-001 唯一写入者 | 命中 1 次（要求 ≥1）| 「D-001」
+PASS | impl:写前完整读取 | 命中 1 次（要求 ≥1）| 「完整 Read 全文」
+PASS | impl:锚点唯一 | 命中 1 次（要求 ≥1）| 「锚点在全文唯一」
+PASS | impl:备份与 SHA256 | 命中 2 次（要求 ≥2）| 「sha256sum」
+PASS | impl:Edit 定点修改 | 命中 1 次（要求 ≥1）| 「只用 Edit 定点修改」
+PASS | impl:禁整文件序列化回写 | 命中 1 次（要求 ≥1）| 「整文件序列化回写」
+PASS | impl:双解析器校验 | 命中 1 次（要求 ≥1）| 「双解析器」
+PASS | impl:YAML_OK 判据 | 命中 1 次（要求 ≥1）| 「YAML_OK」
+PASS | impl:解析级路径差异 | 命中 1 次（要求 ≥1）| 「路径差异比对」
+PASS | impl:Unified Diff 人工复核 | 命中 1 次（要求 ≥1）| 「Unified Diff」
+PASS | impl:失败恢复 cmp 字节级 | 命中 1 次（要求 ≥1）| 「cmp」
+PASS | impl:未过校验不得报成功 | 命中 1 次（要求 ≥1）| 「不得在任何报告或对话里声称」
+PASS | impl:B01 证据索引引用 | 命中 2 次（要求 ≥1）| 「docs/zcode-output/evidence/b01-yaml-l2-l4/」
+== 证据有效性 /dispatch（dispatch.md）==
+PASS | dispatch:target_commit 核对 | 命中 1 次（要求 ≥1）| 「target_commit」
+PASS | dispatch:STALE 处置 | 命中 1 次（要求 ≥1）| 「STALE」
+PASS | dispatch:D-003 白名单 | 命中 1 次（要求 ≥1）| 「D-003」
+PASS | dispatch:豁免留痕 | 命中 1 次（要求 ≥1）| 「留痕」
+== /survey 不改（survey.md）==
+PASS | survey:与改造前逐字节一致（cmp）
+== r1 定向修订 /verify P-01a（verify.md）==
+PASS | r1 verify:开工/报告/收尾均用 porcelain 检查 | 命中 3 次（要求 ≥3）| 「git status --porcelain」
+PASS | r1 verify:P-01a 编号出现（开工/报告/收尾） | 命中 3 次（要求 ≥3）| 「P-01a」
+PASS | r1 verify:脏工作区不自行清理 | 命中 1 次（要求 ≥1）| 「不自行 stash／reset／checkout／clean／提交」
+PASS | r1 verify:分支摘要不算干净证明 | 命中 1 次（要求 ≥1）| 「分支摘要不算干净证明」
+PASS | r1 verify:记录完整 SHA | 命中 1 次（要求 ≥1）| 「取完整 SHA」
+PASS | r1 verify:验证全程不动被验工作树 | 命中 1 次（要求 ≥1）| 「验证全程不切分支、不改代码、不动被验工作树」
+PASS | r1 verify:SHA 与工作区一致性字段（报告＋收尾） | 命中 2 次（要求 ≥2）| 「SHA 与工作区一致性」
+PASS | r1 verify:HEAD 变化不给当前有效通过 | 命中 1 次（要求 ≥1）| 「不得标记为针对当前 HEAD 的有效通过结果」
+PASS | r1 verify:不得用宽泛忽略规则掩盖真实改动 | 命中 1 次（要求 ≥1）| 「不得用宽泛忽略规则掩盖真实源码改动」
+== r1 定向修订 /review P-01b（review.md）==
+PASS | r1 review:P-01b 编号出现（核对＋报告字段） | 命中 2 次（要求 ≥2）| 「P-01b」
+PASS | r1 review:开工记录完整 SHA | 命中 1 次（要求 ≥1）| 「取完整 SHA」
+PASS | r1 review:已合并范围不得用前进 main 尖替换 | 命中 1 次（要求 ≥1）| 「不得用审查过程中前进的 main 尖替换原定审查范围」
+PASS | r1 review:出报告前结束核对 | 命中 1 次（要求 ≥1）| 「出报告前先做结束核对」
+PASS | r1 review:目标 SHA 稳定性字段 | 命中 2 次（要求 ≥2）| 「目标 SHA 稳定性」
+PASS | r1 review:目标变化不描述为新 SHA 的有效审查 | 命中 1 次（要求 ≥1）| 「不得描述为新 SHA 的有效审查」
+PASS | r1 review:增量复审建议（范围可识别时） | 命中 1 次（要求 ≥1）| 「增量复审建议」
+PASS | r1 review:历史结论永久对应原止提交 | 命中 1 次（要求 ≥1）| 「历史审查结论永久对应原止提交」
+PASS | r1 review:两口径不得混谈 | 命中 1 次（要求 ≥1）| 「两种口径不得混谈」
+== r1 全局：未动文件与 v1 态逐字节一致 ==
+PASS | r1 impl:与 v1 态逐字节一致（本轮未改）
+PASS | r1 dispatch:与 v1 态逐字节一致（本轮未改）
+PASS | r1 survey:与 v1 态逐字节一致（本轮未改）
+== 全局 ==
+PASS | 命令数量＝5（未新增第六条）
+PASS | verify:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 页面验证：新开会话用调试 Chrome」
+PASS | review:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 代码审查：只读」
+PASS | impl:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 按方案实施一批」
+PASS | dispatch:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 多批任务的调度」
+PASS | survey:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 调研并出方案」
+
+RESULT: ALL PASS
