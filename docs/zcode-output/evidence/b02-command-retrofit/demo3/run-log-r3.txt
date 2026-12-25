@@ -1,0 +1,140 @@
+B02 r3 临时仓演示日志：/review 审查目标绑定开始 SHA（P1-02）
+生成时间：2026-12-25 22:54:48 +0800；Git 2.47.3
+环境：一次性临时仓（/tmp，项目工作区之外），用后即删；提交身份为一次性占位值
+图例：B0 主干基点 → C1 分支首个提交；主干 M1 前进 → C2 分支第二个提交 → C3 合入主干
+
+===== 0. 建仓 =====
+
+$ git init -q --bare /tmp/b02-r3-demo.V20ara/origin.git
+
+$ git init -q -b main /tmp/b02-r3-demo.V20ara/work
+
+$ git remote add origin /tmp/b02-r3-demo.V20ara/origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git switch -q main
+
+$ git commit -qam 'M1 主干前进' && git push -q origin main
+
+$ git switch -q feat/x
+
+$ git commit -qam 'C2 分支第二个提交'
+
+$ git merge -q --no-ff origin/main -m 'C3 合入主干'
+
+$ git push -q origin feat/x
+
+$ git log --oneline --graph --all --decorate
+*   87fb1b1 (HEAD -> feat/x, origin/feat/x) C3 合入主干
+|\  
+| * 9d87685 (origin/main, main) M1 主干前进
+* | 2a1cdc8 C2 分支第二个提交
+* | 7708fe7 C1 分支首个提交
+|/  
+* 712226d B0 主干基点
+
+===== 1. 审查开工（/review 第 1 条）：fetch 后记录远端分支尖＝开始 SHA =====
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+开始 SHA（完整）＝87fb1b1370e633719095b54be2c35536c498a539
+
+$ git rev-parse --short HEAD && git rev-parse --short origin/feat/x
+87fb1b1
+87fb1b1
+（两行相同＝开工时本地分支与远端目标一致）
+
+===== 2. 场景 A：本地分支落后于远端目标（别处已推送，本地分支未前进） =====
+
+$ git reset -q --hard 7708fe7a7364ec52a3112c5d4af6348068ba65bd
+（本地分支被拨回 C1，模拟本地落后；远端分支尖不动，仍是开始 SHA）
+
+$ git rev-parse --short feat/x && git rev-parse --short origin/feat/x
+7708fe7
+87fb1b1
+--- 修订前第 2 条的写法：git diff origin/main...<分支>（<分支>＝本地分支名）→ 实际读到的目标：
+
+$ git show feat/x:b.txt
+v1
+
+$ git rev-parse --short $(git merge-base origin/main feat/x)
+712226d
+--- 修订后第 2 条的写法：先做目标绑定核对，再 git diff origin/main...<开始 SHA> → 实际读到的目标：
+
+$ [ "$(git rev-parse origin/feat/x)" = "87fb1b1370e633719095b54be2c35536c498a539" ] && echo '绑定核对：相等，可以读 diff'
+绑定核对：相等，可以读 diff
+
+$ git show 87fb1b1370e633719095b54be2c35536c498a539:b.txt
+v2
+
+$ git rev-parse --short $(git merge-base origin/main 87fb1b1370e633719095b54be2c35536c498a539)
+9d87685
+
+$ git diff --stat 87fb1b1370e633719095b54be2c35536c498a539 feat/x
+ a.txt | 1 -
+ b.txt | 2 +-
+ 2 files changed, 1 insertion(+), 2 deletions(-)
+判定：旧写法读到 C1（b.txt=v1，基点 B0），不是开始记录的提交；新写法读到开始 SHA（b.txt=v2，基点 M1）。末条 diff 非空＝本地分支与开始 SHA 确实不是同一个提交
+
+===== 3. 场景 B：本地分支领先于远端目标（有未推送提交） =====
+
+$ git reset -q --hard 87fb1b1370e633719095b54be2c35536c498a539
+
+$ git commit -qam 'C4 本地未推送提交'
+
+$ git rev-parse --short feat/x && git rev-parse --short origin/feat/x
+96aecff
+87fb1b1
+--- 修订前的写法读本地分支：
+
+$ git show feat/x:b.txt
+v3
+--- 修订后的写法：
+
+$ [ "$(git rev-parse origin/feat/x)" = "87fb1b1370e633719095b54be2c35536c498a539" ] && echo '绑定核对：相等，可以读 diff'
+绑定核对：相等，可以读 diff
+
+$ git show 87fb1b1370e633719095b54be2c35536c498a539:b.txt
+v2
+判定：旧写法把未推送的 C4 读进了审查；新写法仍读开始 SHA
+
+===== 4. 场景 C：开工后远端目标前进（绑定核对与结束核对都应判「目标变化」） =====
+
+$ git push -q origin feat/x
+
+$ git fetch -q origin
+
+$ git rev-parse --short origin/feat/x
+96aecff
+
+$ [ "$(git rev-parse origin/feat/x)" = "87fb1b1370e633719095b54be2c35536c498a539" ] && echo '相等' || echo '不等：目标在开工后已变 → 不读 diff；结束核对同样判「目标变化」，不得报告稳定通过'
+不等：目标在开工后已变 → 不读 diff；结束核对同样判「目标变化」，不得报告稳定通过
+
+$ git show 87fb1b1370e633719095b54be2c35536c498a539:b.txt
+v2
+判定：绑定核对与结束核对均判「目标变化」；开始 SHA 所指提交的内容（b.txt=v2）不随远端分支前进而变
+
+===== 5. 对照：以新尖重新开工，结束核对应判「一致」 =====
+开始 SHA（新一轮，完整）＝96aecff8b689114e45bf2da977ac50b0683cf27e
+
+$ git fetch -q origin
+
+$ [ "$(git rev-parse origin/feat/x)" = "96aecff8b689114e45bf2da977ac50b0683cf27e" ] && echo '一致（实际比较 ref＝origin/feat/x，开始/结束 SHA 相同）'
+一致（实际比较 ref＝origin/feat/x，开始/结束 SHA 相同）
+
+===== 6. 清理 =====
+
+$ rm -rf /tmp/b02-r3-demo.V20ara
+
+$ [ ! -e /tmp/b02-r3-demo.V20ara ] && echo 已删除
+已删除
+演示结束
