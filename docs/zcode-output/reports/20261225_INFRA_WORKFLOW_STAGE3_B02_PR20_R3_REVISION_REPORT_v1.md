@@ -141,8 +141,8 @@ SHA-256 Manifest 与 Git blob 对象 ID 比较的区别：前者是 `sha256sum` 
 | --- | --- |
 | 仓库／分支 | CharlesTsang2019/erp-finance-mock ／ `feat/b02-command-minimal-retrofit`（docs-only） |
 | 修订基线 | `dac948bddeeb041fcc3f8383a171b924971332f2`（第三轮复审对象 HEAD） |
-| r3 内容提交 | 由紧随的登记提交回填 |
-| 一致性核验 | `publish-blob-id-compare-r3.txt`：由紧随的登记提交回填 |
+| r3 内容提交 | `e8bb623`（完整号 `e8bb623f3abba70b3324e6e77625c1a579711cca`；11 文件 +589/−5，本报告入库于该提交；2026-12-25 泄露闸全绿后推送） |
+| 一致性核验 | `publish-blob-id-compare-r3.txt`：Git blob 对象 ID 比对，55/55 一致，绑定 `e8bb623`（范围＝该时点证据目录全部已入库文件＋v1/v1.1/r2/r3 报告）；核验之后的提交＝本文件入库提交（新增该核验记录＋README 两处补行＋本节回填），不在核验覆盖内，以 GitHub commit diff 逐笔可查 |
 | PR | PR #20（目标 `main`，OPEN 不合并；等待 ChatGPT 第四轮独立复审，合并须另行授权） |
 
 ## 八、第四轮复核建议入口
