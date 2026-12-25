@@ -129,6 +129,7 @@
 ## 七、自动检查与人工检查结果
 
 - **自动检查**：36 项断言全部 PASS，exit=0（逐项清单见证据 `self-check.txt`；脚本为本地 `plans/b02-command-minimal-retrofit/self-check.sh`）。覆盖：四文件各新规则的标志性文本、survey 与改造前 cmp 逐字节一致、命令数量＝5、五文件 frontmatter 未动。
+- **泄露闸（自动，绑定提交 6fa2759）**：§4.1 四条原始 grep＋全历史 grep＋作者身份＋边界 lint——命中全部为已登记误报（lockfile FP-01～03、D3 报告自述行 FP-06～08、F1 报告 FP-05、G2 系列），无未登记命中；§4.2 三扫描 exit 全 0（tree 9 命中全登记／history 165 全登记／dist 6 全登记）。首跑曾有 1 处未登记命中＝本报告 §一 落的 40 位完整基线 SHA 内含 11 位连续数字段（`17251584204`），误中 fm-scan P1 手机号规则——已把该处改为短号 `4dbbab3` 并 amend（无登记、不改登记文件）。
 - **人工检查**：四份 diff 逐块复核（§二表）；五文件全文复读一遍确认上下文通顺、无自相矛盾；演示产物逐份核对 SHA 与判定逻辑。
 - **代码闸说明**：本批无代码改动（命令文件不入库，docs-only 分支只含报告与证据），`pnpm tsc`／lint／单测基线不受影响，未重跑；docs md 不跑 prettier（仓库既有约定）。
 
@@ -154,8 +155,8 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | CharlesTsang2019/erp-finance-mock（公开演示仓） |
-| 分支 | feat/b02-command-minimal-retrofit（docs-only，自基线 4dbbab3 切出） |
+| 分支 | feat/b02-command-minimal-retrofit（docs-only，自基线 4dbbab3 切出；报告＋证据发布提交＝`6fa2759`） |
 | 报告 | docs/zcode-output/reports/20261225_INFRA_WORKFLOW_STAGE3_B02_COMMAND_MINIMAL_RETROFIT_v1.md（v1，DRAFT） |
-| 证据 | docs/zcode-output/evidence/b02-command-retrofit/（diffs×5＋demo×8＋self-check.txt＋manifest.txt，清单与 SHA256 见该目录 README/manifest） |
-| PR | 建后回填（目标 main，OPEN 不合并） |
-| 一致性核验 | push 后对全部新增文件做本地 blob ↔ origin 分支 blob 比对（结果回填本节） |
+| 证据 | docs/zcode-output/evidence/b02-command-retrofit/（diffs×5＋demo×8＋self-check.txt＋manifest.txt＋publish-sha256-compare.txt，清单与 SHA256 见该目录 README/manifest） |
+| PR | [#20](https://github.com/CharlesTsang2019/erp-finance-mock/pull/20)（目标 main，OPEN 不合并；等待 ChatGPT 独立复审，合并须另行授权） |
+| 一致性核验 | 已完成：17/17 文件本地 blob ↔ origin 分支 blob 全部一致（逐文件记录见证据 `publish-sha256-compare.txt`） |
