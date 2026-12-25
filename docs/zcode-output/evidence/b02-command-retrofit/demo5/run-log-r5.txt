@@ -1,0 +1,616 @@
+B02 r5 临时仓演示日志：/review 远端分支目标直查远端（git ls-remote --exit-code），fetch＋本地跟踪引用不再作核对证据（P1-02 最后边界问题，第五轮独立复审定向修订）
+生成时间：2026-12-26 00:53:09 +0800；Git 2.47.3
+环境：一次性临时仓（/tmp，项目工作区之外），用后即删；提交身份与提交时间戳均为一次性占位值
+拓扑：每个场景一套独立的远端仓 <场景>-origin.git 与两个克隆——<场景>-other＝别处的推送者，<场景>-review＝审查所在仓；主干 B0 → 分支 feat/x 上 C1（开工时的远端分支尖＝START_SHA）；X1＝别处推送到同一分支的新提交
+对照：修订前＝r4 规则第 2／4 条（先 git fetch origin 刷新远端引用，再重跑 git rev-parse origin/feat/x 比对；结束核对再次 fetch 后同样比对）；修订后＝r5 规则第 2／4 条（git ls-remote --exit-code origin refs/heads/feat/x 直接问远端；退出码 0、输出恰一行、首列是完整提交号才算取到，其余一律失败关闭）
+标记：old／new＝读 diff 前核对通过并读了 diff（r4／r5 写法）；endold／endnew＝结束核对记了「一致」（r4／r5 写法）；没读到、没记就没有标记
+
+===== 场景 A：远端未变化——读 diff 前直查等于 START_SHA；结束核对一致 =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/A-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/A-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/A-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/A-origin.git /tmp/b02-r5-demo.mnl53s/A-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+START_BASE_SHA（完整）＝e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627
+（开工后远端没有任何变化）
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+读到本地跟踪引用 origin/feat/x＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：相等 → 核对通过，可以读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（r4 写法与 r5 写法读到的 diff 摘要相同——本轮只换了取远端 SHA 的方式，diff 两端写法未动）
+--- 实际读到的 diff 全文：git diff <开始基点 SHA>..<开始 SHA> ---
+
+$ git diff e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627..dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+diff --git a/b.txt b/b.txt
+new file mode 100644
+index 0000000..626799f
+--- /dev/null
++++ b/b.txt
+@@ -0,0 +1 @@
++v1
+--- 修订前（r4 规则第 4 条结束核对）：再次 git fetch 后重跑 git rev-parse origin/feat/x ---
+
+$ git fetch -q origin
+END_SHA（完整）＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：一致（实际比较 ref＝origin/feat/x，开始/结束 SHA 相同）
+--- 修订后（r5 规则第 4 条结束核对）：git ls-remote --exit-code origin refs/heads/feat/x 取 END_SHA ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+（退出码 0）
+END_SHA（完整）＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：一致（实际比较 ref＝refs/heads/feat/x，开始/结束 SHA 相同）
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/A.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：有
+标记（new）：有
+标记（endold）：有
+标记（endnew）：有
+
+===== 场景 B：远端已变化、本地 origin 跟踪引用仍旧（别处推送后审查仓未 fetch）——r4 场景在新写法下的回归对照 =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/B-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/B-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/B-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/B-origin.git /tmp/b02-r5-demo.mnl53s/B-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝9cddcba538f85c99b41672d48ef1c110191fbb70
+START_BASE_SHA（完整）＝568f4c174a26f4408e9fdc721aa1fd93049bdf1e
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+--- 两个来源各说各的：本地跟踪引用对比远端实际 ---
+
+$ git rev-parse origin/feat/x
+9cddcba538f85c99b41672d48ef1c110191fbb70
+↑ 本地跟踪引用 origin/feat/x：仍是 START_SHA（过旧）
+
+$ git ls-remote origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+↑ 远端实际：已是 X1，不等于 START_SHA
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+来自 /tmp/b02-r5-demo.mnl53s/B-origin
+   9cddcba..30bcc3e  feat/x     -> origin/feat/x
+读到本地跟踪引用 origin/feat/x＝30bcc3e12cfd85e7a5962a02fb18a33664ef424f
+判定：不等 → 目标在开工后已变，不读 diff（未读 diff）
+↑ r4 写法靠 fetch 把本地引用刷新到 X1 才判出不等——它在普通克隆里有效
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝30bcc3e12cfd85e7a5962a02fb18a33664ef424f
+判定：不等 → 远端分支尖已不是开始 SHA，不读 diff，停下问用户（未读 diff）
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/B.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：无
+标记（new）：无
+标记（endold）：无
+标记（endnew）：无
+
+===== 场景 C：审查期间远端变化——读 diff 前核对通过、diff 已读；出报告前结束核对发现变化 =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/C-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/C-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/C-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/C-origin.git /tmp/b02-r5-demo.mnl53s/C-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+START_BASE_SHA（完整）＝3814825fb8f52594c9ca43508828b03e28020099
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+读到本地跟踪引用 origin/feat/x＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+b1d547b48451a72748f0e18c2c3b1895ad36cbbe	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+判定：相等 → 核对通过，可以读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（diff 已读；此后别处推送新提交到同一远端分支，审查仓未 fetch）
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+--- 修订前（r4 规则第 4 条结束核对）：再次 git fetch 后重跑 git rev-parse origin/feat/x ---
+
+$ git fetch -q origin
+END_SHA（完整）＝9c5e5e8ce545beef04fadec7bd52a446fdf70389
+判定：目标变了 → 本轮结果不得描述为新 SHA 的有效审查；停下问用户
+--- 修订后（r5 规则第 4 条结束核对）：git ls-remote --exit-code origin refs/heads/feat/x 取 END_SHA ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+9c5e5e8ce545beef04fadec7bd52a446fdf70389	refs/heads/feat/x
+（退出码 0）
+END_SHA（完整）＝9c5e5e8ce545beef04fadec7bd52a446fdf70389
+判定：目标变了 → 本轮结果不得描述为新 SHA 的有效审查；报告如实记录实际比较 ref＝refs/heads/feat/x 与开始/结束两个 SHA；停下问用户
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/C.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：有
+标记（new）：有
+标记（endold）：无
+标记（endnew）：无
+
+===== 场景 D：远端查询失败——读 diff 前查询失败（退出码 128），两种写法都失败关闭、不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/D-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/D-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/D-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/D-origin.git /tmp/b02-r5-demo.mnl53s/D-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝acfca39f1acebaf2ac5ce6c82944b64efea63679
+START_BASE_SHA（完整）＝333c67a9b6baf22839116c83d94617ca49cef55e
+
+$ git remote set-url origin /tmp/b02-r5-demo.mnl53s/unreachable.git
+（模拟远端不可达：远端地址指向不存在的仓；本地跟踪引用仍指向开始 SHA——若此时退回本地引用核对，会得到「相等」）
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+致命错误：'/tmp/b02-r5-demo.mnl53s/unreachable.git' does not appear to be a git repository
+致命错误：无法读取远程仓库。
+
+请确认您有正确的访问权限并且仓库存在。
+（退出码 128）
+判定：远端查询失败 → 失败关闭，在读取 diff 前停下问用户（未读 diff）
+↑ r4 写法：fetch 退出码 128，规则要求失败关闭
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+致命错误：'/tmp/b02-r5-demo.mnl53s/unreachable.git' does not appear to be a git repository
+致命错误：无法读取远程仓库。
+
+请确认您有正确的访问权限并且仓库存在。
+（退出码 128）
+判定：远端查询失败（情形③：退出码 128——0、2 以外的非 0 值，命令失败）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/D.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：无
+标记（new）：无
+标记（endold）：无
+标记（endnew）：无
+--- 对照（仅供记录，不属于规则流程）：恢复远端地址后查到的真实状态 ---
+
+$ git remote set-url origin /tmp/b02-r5-demo.mnl53s/D-origin.git
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝acfca39f1acebaf2ac5ce6c82944b64efea63679（远端实际未变——场景 D 的停止只因为查询失败；按规则须停下问用户，由用户决定重试）
+
+===== 场景 E：远端分支被删除、本地 remote-tracking ref 仍然存在（第五轮复审点名场景）——读 diff 前：r4 写法假通过，r5 写法停止且不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/E-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/E-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/E-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/E-origin.git /tmp/b02-r5-demo.mnl53s/E-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝ac950d593b45ac7d4e2f6a037b61656649742399
+START_BASE_SHA（完整）＝2a2a944bed451bc98acc6d4126b75169f225d2f3
+
+$ git push origin --delete feat/x
+To /tmp/b02-r5-demo.mnl53s/E-origin.git
+ - [deleted]         feat/x
+（远端分支 feat/x 已被别处删除；审查仓没有 fetch，本地的 origin/feat/x 跟踪引用还在）
+--- 远端现在有哪些分支；本地还留着哪些跟踪引用 ---
+
+$ git ls-remote --heads origin
+2a2a944bed451bc98acc6d4126b75169f225d2f3	refs/heads/main
+↑ 远端实际：已经没有 refs/heads/feat/x
+
+$ git for-each-ref refs/remotes/origin
+2a2a944bed451bc98acc6d4126b75169f225d2f3 commit	refs/remotes/origin/HEAD
+ac950d593b45ac7d4e2f6a037b61656649742399 commit	refs/remotes/origin/feat/x
+2a2a944bed451bc98acc6d4126b75169f225d2f3 commit	refs/remotes/origin/main
+↑ 本地：origin/feat/x 跟踪引用仍然存在
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+读到本地跟踪引用 origin/feat/x＝ac950d593b45ac7d4e2f6a037b61656649742399
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+↑ 修订前的假通过：默认 fetch 不会清理已删除远端分支的跟踪引用——退出码 0、引用没动、rev-parse 读到的仍是 START_SHA，于是「相等」并读了 diff
+
+$ git for-each-ref refs/remotes/origin
+2a2a944bed451bc98acc6d4126b75169f225d2f3 commit	refs/remotes/origin/HEAD
+ac950d593b45ac7d4e2f6a037b61656649742399 commit	refs/remotes/origin/feat/x
+2a2a944bed451bc98acc6d4126b75169f225d2f3 commit	refs/remotes/origin/main
+↑ fetch 之后本地 origin/feat/x 依旧在
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+ac950d593b45ac7d4e2f6a037b61656649742399
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- 对照一（仅供记录）：若此刻才开工——删除先于开工，第 1 条记录的 START_SHA 本身就取自过旧的本地跟踪引用 ---
+
+$ git fetch origin
+
+$ git rev-parse origin/feat/x
+ac950d593b45ac7d4e2f6a037b61656649742399
+↑ 第 1 条此刻会把这个过旧值记成 START_SHA（ac950d593b45ac7d4e2f6a037b61656649742399）；随后读 diff 前核对同样走到下面的结果
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 失败关闭，不读 diff（未读 diff）
+--- 对照二（仅供记录）：换成带 --prune 的 fetch 会怎样 ---
+
+$ git fetch --prune origin
+来自 /tmp/b02-r5-demo.mnl53s/E-origin
+ - [已删除]          （无）  -> origin/feat/x
+
+$ git rev-parse origin/feat/x
+致命错误：有歧义的参数 'origin/feat/x'：未知的版本或路径不存在于工作区中。
+使用 '--' 来分隔版本和路径，例如：
+'git <命令> [<版本>...] -- [<文件>...]'
+origin/feat/x
+（退出码 128）
+↑ 这次 --prune 把过旧的跟踪引用清掉了，rev-parse 报错——但能否清掉取决于 fetch refspec 是否覆盖目标分支与 prune 配置，不是 fetch 退出码能说明的（见场景 F）
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/E.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：有
+标记（new）：无
+标记（endold）：无
+标记（endnew）：无
+
+===== 场景 F：受限 fetch refspec（单分支克隆）、远端已前进——git fetch origin 退出码 0 却不更新目标引用：r4 写法假通过，r5 写法停止 =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/F-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/F-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/F-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q --single-branch --branch main /tmp/b02-r5-demo.mnl53s/F-origin.git /tmp/b02-r5-demo.mnl53s/F-review
+
+$ git fetch -q origin refs/heads/feat/x:refs/remotes/origin/feat/x
+
+$ git switch -q --no-track -c feat/x origin/feat/x
+--- 该仓的 fetch refspec 与远端跟踪引用 ---
+
+$ git config --get-all remote.origin.fetch
++refs/heads/main:refs/remotes/origin/main
+
+$ git for-each-ref refs/remotes/origin
+40a77ccb92489ebace05ffa8d27a7512d3bfe373 commit	refs/remotes/origin/HEAD
+737c974b29053d52b0728f854ce9333213b4a3dd commit	refs/remotes/origin/feat/x
+40a77ccb92489ebace05ffa8d27a7512d3bfe373 commit	refs/remotes/origin/main
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝737c974b29053d52b0728f854ce9333213b4a3dd
+START_BASE_SHA（完整）＝40a77ccb92489ebace05ffa8d27a7512d3bfe373
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+（远端分支已被别处推进；审查仓的 fetch refspec 只覆盖 main，git fetch origin 不会碰 origin/feat/x）
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+读到本地跟踪引用 origin/feat/x＝737c974b29053d52b0728f854ce9333213b4a3dd
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+↑ 修订前的假通过：fetch 退出码 0（没有输出任何 feat/x 相关行），本地 origin/feat/x 没被更新，rev-parse 读到 START_SHA，于是「相等」并读了 diff
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+d8989a73e74766581a3eac7bde540858d9ae9610	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝d8989a73e74766581a3eac7bde540858d9ae9610
+判定：不等 → 远端分支尖已不是开始 SHA，不读 diff，停下问用户（未读 diff）
+--- 对照（仅供记录）：带 --prune 的 fetch 同样证明不了目标引用被更新 ---
+
+$ git fetch --prune origin
+
+$ git rev-parse origin/feat/x
+737c974b29053d52b0728f854ce9333213b4a3dd
+↑ origin/feat/x 既没被更新也没被清理，仍是 START_SHA；fetch（即便带 --prune）退出码 0——所以 r5 不保留 fetch 作为核对手段
+
+$ git cat-file -t d8989a73e74766581a3eac7bde540858d9ae9610
+致命错误：git cat-file: could not get object info
+（退出码 128）
+↑ 远端新尖 X1 的提交对象在审查仓本地根本不存在（受限 refspec 下连对象都没取到）
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/F.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：有
+标记（new）：无
+标记（endold）：无
+标记（endnew）：无
+
+===== 场景 G：审查期间远端分支被删除——读 diff 前核对通过、diff 已读；出报告前结束核对：r4 写法假通过（记「一致」），r5 写法失败关闭 =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/G-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/G-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/G-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/G-origin.git /tmp/b02-r5-demo.mnl53s/G-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+START_BASE_SHA（完整）＝0c592504e5a0a60e9c729add2f3f5f042fca7f60
+--- 修订前（r4 规则第 2 条）：先 git fetch origin，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+读到本地跟踪引用 origin/feat/x＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+cf599480bef8ba090c1a7cc2d31a232dbd2923d2	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+判定：相等 → 核对通过，可以读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（diff 已读；此后别处删除了远端分支，审查仓未 fetch）
+
+$ git push origin --delete feat/x
+To /tmp/b02-r5-demo.mnl53s/G-origin.git
+ - [deleted]         feat/x
+--- 修订前（r4 规则第 4 条结束核对）：再次 git fetch 后重跑 git rev-parse origin/feat/x ---
+
+$ git fetch -q origin
+END_SHA（完整）＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+判定：一致（实际比较 ref＝origin/feat/x，开始/结束 SHA 相同）
+↑ 修订前的假通过：fetch 退出码 0、过旧的跟踪引用还在、读到 START_SHA，于是记了「一致」——而远端分支已经不存在
+--- 修订后（r5 规则第 4 条结束核对）：git ls-remote --exit-code origin refs/heads/feat/x 取 END_SHA ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：结束核对：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 结束核对没有完成，失败关闭——不得改读本地 origin/feat/x 现值、不得记「一致」，报告如实记录并停下问用户
+
+$ git rev-parse origin/feat/x
+cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in old new endold endnew; do [ -e /tmp/b02-r5-demo.mnl53s/G.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（old）：有
+标记（new）：有
+标记（endold）：有
+标记（endnew）：无
+
+===== 场景 H：桩模拟三种异常输出——退出码 0 但没有输出／不止一行／首列不是完整提交号（git 实际不会这样输出，用于验证取值规则对异常输出失败关闭） =====
+
+$ git init -q --bare -b main /tmp/b02-r5-demo.mnl53s/H-origin.git
+
+$ git init -q -b main /tmp/b02-r5-demo.mnl53s/H-other
+
+$ git remote add origin /tmp/b02-r5-demo.mnl53s/H-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r5-demo.mnl53s/H-origin.git /tmp/b02-r5-demo.mnl53s/H-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝c577becd9aee8a8813fbb87181e576de44a2ce80
+START_BASE_SHA（完整）＝4cd166be1328aed3dce5f644054fd14e789ef804
+--- 垫片目录（只含一个 git 垫片）与垫片全文；H 段内把它前置到 PATH，只影响 ls-remote ---
+
+$ cat /tmp/b02-r5-demo.mnl53s/stub/git
+#!/usr/bin/env bash
+# 桩：只拦截 ls-remote，按 STUB_MODE 输出预设内容；其余子命令原样转交真实 git
+if [ "$1" = ls-remote ]; then
+  case "${STUB_MODE:-}" in
+    empty) exit 0 ;;
+    two)   printf '%s\trefs/heads/feat/x\n%s\trefs/heads/feat/x2\n' "$STUB_SHA" "$STUB_SHA2"; exit 0 ;;
+    bad)   printf '%s\trefs/heads/feat/x\n' 'not-a-full-sha'; exit 0 ;;
+  esac
+fi
+exec "$REAL_GIT" "$@"
+
+--- STUB_MODE=passthru ---
+（先验证垫片转交真实 git 时行为正常：应判相等并读 diff）
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ STUB_MODE=passthru PATH=/tmp/b02-r5-demo.mnl53s/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝c577becd9aee8a8813fbb87181e576de44a2ce80
+判定：相等 → 核对通过，可以读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+
+--- STUB_MODE=empty ---
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ STUB_MODE=empty PATH=/tmp/b02-r5-demo.mnl53s/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+--- STUB_MODE=two ---
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ STUB_MODE=two PATH=/tmp/b02-r5-demo.mnl53s/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80	refs/heads/feat/x
+4cd166be1328aed3dce5f644054fd14e789ef804	refs/heads/feat/x2
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+--- STUB_MODE=bad ---
+--- 修订后（r5 规则第 2 条）：git ls-remote --exit-code origin refs/heads/feat/x 直接问远端，不经过 fetch ---
+
+$ STUB_MODE=bad PATH=/tmp/b02-r5-demo.mnl53s/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+not-a-full-sha	refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形④：有输出但首列不是完整提交号（首列＝not-a-full-sha））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r4 写法不使用 ls-remote，本场景不适用；标记清单 ---
+
+$ for m in passthru empty two bad; do [ -e /tmp/b02-r5-demo.mnl53s/H.DIFF_READ.new.$m ] && echo "标记（r5 写法，$m）：有——读了 diff" || echo "标记（r5 写法，$m）：无——未读 diff"; done
+标记（r5 写法，passthru）：有——读了 diff
+标记（r5 写法，empty）：无——未读 diff
+标记（r5 写法，two）：无——未读 diff
+标记（r5 写法，bad）：无——未读 diff
+
+===== 清理 =====
+
+$ rm -rf /tmp/b02-r5-demo.mnl53s
+
+$ [ ! -e /tmp/b02-r5-demo.mnl53s ] && echo 已删除
+已删除
+演示结束

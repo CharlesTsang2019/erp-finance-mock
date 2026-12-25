@@ -1,0 +1,309 @@
+B02 r4 临时仓演示日志：/review 读 diff 前刷新远端引用＋diff 两端固定提交（P1-02，第四轮独立复审定向修订）
+生成时间：2026-12-26 00:16:23 +0800；Git 2.47.3
+环境：一次性临时仓（/tmp，项目工作区之外），用后即删；提交身份与提交时间戳均为一次性占位值
+拓扑：每个场景一套独立的远端仓 <场景>-origin.git 与两个克隆——<场景>-other＝别处的推送者，<场景>-review＝审查所在仓；主干 B0 → 分支 feat/x 上 C1（开工时的远端分支尖＝START_SHA）；X1＝别处推送到同一分支的新提交
+对照：修订前＝r3 规则第 2 条（只重跑 git rev-parse <目标 ref>，不刷新远端引用）；修订后＝r4 规则第 2 条（先 git fetch origin 刷新远端引用、再比对；查询失败失败关闭）
+标记：每个场景末尾列出「已读 diff」标记——old＝r3 写法读到了 diff，new＝r4 写法读到了 diff；没读到就没有标记
+
+===== 场景 A：远端未变化——读 diff 前刷新后与 START_SHA 相等；结束核对一致 =====
+
+$ git init -q --bare -b main /tmp/b02-r4-demo.oHy4qL/A-origin.git
+
+$ git init -q -b main /tmp/b02-r4-demo.oHy4qL/A-other
+
+$ git remote add origin /tmp/b02-r4-demo.oHy4qL/A-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r4-demo.oHy4qL/A-origin.git /tmp/b02-r4-demo.oHy4qL/A-review
+
+$ git switch -q feat/x
+
+$ git rev-parse --abbrev-ref HEAD && git rev-parse --abbrev-ref @{u}
+feat/x
+origin/feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+START_BASE_SHA（完整）＝e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627
+（开工后远端没有任何变化）
+--- 修订前（r3 规则第 2 条）：只重跑 git rev-parse origin/feat/x，不刷新远端引用 ---
+读到本地跟踪引用 origin/feat/x＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：相等 → 读 diff（继续审查）
+已读 diff：git diff origin/main...<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- 修订后（r4 规则第 2 条）：先 git fetch origin 刷新远端引用，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+刷新后读到 origin/feat/x＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：相等 → 核对通过，可以读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（r3 写法与 r4 写法在开工时点读到的 diff 摘要相同＝固定两端写法与三点写法此刻等价）
+--- 实际读到的 diff 全文：git diff <开始基点 SHA>..<开始 SHA> ---
+
+$ git diff e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627..dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+diff --git a/b.txt b/b.txt
+new file mode 100644
+index 0000000..626799f
+--- /dev/null
++++ b/b.txt
+@@ -0,0 +1 @@
++v1
+--- 规则允许的等价写法：git ls-remote 直接问远端（输出首列＝远端分支当前 SHA）---
+
+$ git ls-remote origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+--- 结束核对（第 4 条，r2 机制保留）：再次 fetch 后比对 ---
+
+$ git fetch -q origin
+END_SHA（完整）＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：一致（实际比较 ref＝origin/feat/x，开始/结束 SHA 相同）
+
+$ for s in old new; do [ -e /tmp/b02-r4-demo.oHy4qL/A.DIFF_READ.$s ] && echo "已读 diff 标记（$s 写法）：有" || echo "已读 diff 标记（$s 写法）：无"; done
+已读 diff 标记（old 写法）：有
+已读 diff 标记（new 写法）：有
+
+===== 场景 B：远端已变化、本地 origin 跟踪引用仍旧（别处推送后审查仓未 fetch） =====
+
+$ git init -q --bare -b main /tmp/b02-r4-demo.oHy4qL/B-origin.git
+
+$ git init -q -b main /tmp/b02-r4-demo.oHy4qL/B-other
+
+$ git remote add origin /tmp/b02-r4-demo.oHy4qL/B-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r4-demo.oHy4qL/B-origin.git /tmp/b02-r4-demo.oHy4qL/B-review
+
+$ git switch -q feat/x
+
+$ git rev-parse --abbrev-ref HEAD && git rev-parse --abbrev-ref @{u}
+feat/x
+origin/feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝9cddcba538f85c99b41672d48ef1c110191fbb70
+START_BASE_SHA（完整）＝568f4c174a26f4408e9fdc721aa1fd93049bdf1e
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+（远端分支已被别处推进；审查仓没有 fetch，本地跟踪引用尚未更新）
+--- 两个来源各说各的：本地跟踪引用对比远端实际 ---
+
+$ git rev-parse origin/feat/x
+9cddcba538f85c99b41672d48ef1c110191fbb70
+↑ 本地跟踪引用 origin/feat/x：仍是 START_SHA（过旧）
+
+$ git ls-remote origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+↑ 远端实际：已是 X1，不等于 START_SHA
+--- 修订前（r3 规则第 2 条）：只重跑 git rev-parse origin/feat/x，不刷新远端引用 ---
+读到本地跟踪引用 origin/feat/x＝9cddcba538f85c99b41672d48ef1c110191fbb70
+判定：相等 → 读 diff（继续审查）
+已读 diff：git diff origin/main...<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+↑ 修订前的假通过：核对说「相等」，而远端实际已不是开始 SHA
+--- 修订后（r4 规则第 2 条）：先 git fetch origin 刷新远端引用，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+来自 /tmp/b02-r4-demo.oHy4qL/B-origin
+   9cddcba..30bcc3e  feat/x     -> origin/feat/x
+刷新后读到 origin/feat/x＝30bcc3e12cfd85e7a5962a02fb18a33664ef424f
+判定：不等 → 目标在开工后已变，不读 diff，停下问用户（未读 diff）
+
+$ git ls-remote origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+↑ 等价写法同样给出不等于 START_SHA 的值（与刷新后的本地引用一致）
+--- 对照：开始 SHA 所指提交的内容不随远端前进而变 ---
+
+$ git show 9cddcba538f85c99b41672d48ef1c110191fbb70:b.txt
+v1
+
+$ for s in old new; do [ -e /tmp/b02-r4-demo.oHy4qL/B.DIFF_READ.$s ] && echo "已读 diff 标记（$s 写法）：有" || echo "已读 diff 标记（$s 写法）：无"; done
+已读 diff 标记（old 写法）：有
+已读 diff 标记（new 写法）：无
+
+===== 场景 C：审查期间远端变化——读 diff 前核对通过、diff 已读；出报告前结束核对发现变化 =====
+
+$ git init -q --bare -b main /tmp/b02-r4-demo.oHy4qL/C-origin.git
+
+$ git init -q -b main /tmp/b02-r4-demo.oHy4qL/C-other
+
+$ git remote add origin /tmp/b02-r4-demo.oHy4qL/C-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r4-demo.oHy4qL/C-origin.git /tmp/b02-r4-demo.oHy4qL/C-review
+
+$ git switch -q feat/x
+
+$ git rev-parse --abbrev-ref HEAD && git rev-parse --abbrev-ref @{u}
+feat/x
+origin/feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+START_BASE_SHA（完整）＝3814825fb8f52594c9ca43508828b03e28020099
+--- 修订前（r3 规则第 2 条）：只重跑 git rev-parse origin/feat/x，不刷新远端引用 ---
+读到本地跟踪引用 origin/feat/x＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+判定：相等 → 读 diff（继续审查）
+已读 diff：git diff origin/main...<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- 修订后（r4 规则第 2 条）：先 git fetch origin 刷新远端引用，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+刷新后读到 origin/feat/x＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+判定：相等 → 核对通过，可以读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（diff 已读；此后别处推送新提交到同一远端分支，审查仓未 fetch）
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+--- 出报告前的结束核对（第 4 条，r2 机制保留）：再次 fetch 后比对 ---
+
+$ git fetch -q origin
+END_SHA（完整）＝9c5e5e8ce545beef04fadec7bd52a446fdf70389
+判定：目标变了 → 本轮结果不得描述为新 SHA 的有效审查；报告如实记录实际比较 ref＝origin/feat/x 与开始/结束两个 SHA；停下问用户，不自行把 target_commit 改成新 SHA
+
+$ git show b1d547b48451a72748f0e18c2c3b1895ad36cbbe:b.txt
+v1
+↑ 开始 SHA（已审提交）的内容
+
+$ git show 9c5e5e8ce545beef04fadec7bd52a446fdf70389:b.txt
+v2
+↑ 结束 SHA（远端新尖）的内容——未被本轮审查读到
+--- 已读 diff 按两端提交号原样重放，摘要不变 ---
+
+$ git diff 3814825fb8f52594c9ca43508828b03e28020099..b1d547b48451a72748f0e18c2c3b1895ad36cbbe | sha256sum | cut -c1-16
+dee812c85c683202
+
+$ for s in old new; do [ -e /tmp/b02-r4-demo.oHy4qL/C.DIFF_READ.$s ] && echo "已读 diff 标记（$s 写法）：有" || echo "已读 diff 标记（$s 写法）：无"; done
+已读 diff 标记（old 写法）：有
+已读 diff 标记（new 写法）：有
+
+===== 场景 D：远端查询失败——读 diff 前刷新失败，失败关闭、不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r4-demo.oHy4qL/D-origin.git
+
+$ git init -q -b main /tmp/b02-r4-demo.oHy4qL/D-other
+
+$ git remote add origin /tmp/b02-r4-demo.oHy4qL/D-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r4-demo.oHy4qL/D-origin.git /tmp/b02-r4-demo.oHy4qL/D-review
+
+$ git switch -q feat/x
+
+$ git rev-parse --abbrev-ref HEAD && git rev-parse --abbrev-ref @{u}
+feat/x
+origin/feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝acfca39f1acebaf2ac5ce6c82944b64efea63679
+START_BASE_SHA（完整）＝333c67a9b6baf22839116c83d94617ca49cef55e
+
+$ git remote set-url origin /tmp/b02-r4-demo.oHy4qL/unreachable.git
+（模拟远端不可达：远端地址指向不存在的仓；本地跟踪引用仍指向开始 SHA——若此时退回本地引用核对，会得到「相等」）
+
+$ git rev-parse origin/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679
+--- 修订前（r3 规则第 2 条）：只重跑 git rev-parse origin/feat/x，不刷新远端引用 ---
+读到本地跟踪引用 origin/feat/x＝acfca39f1acebaf2ac5ce6c82944b64efea63679
+判定：相等 → 读 diff（继续审查）
+已读 diff：git diff origin/main...<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+↑ 修订前的假通过：远端此刻根本查不到，核对却说「相等」
+--- 修订后（r4 规则第 2 条）：先 git fetch origin 刷新远端引用，再重跑 git rev-parse origin/feat/x 比对 START_SHA ---
+
+$ git fetch origin
+致命错误：'/tmp/b02-r4-demo.oHy4qL/unreachable.git' does not appear to be a git repository
+致命错误：无法读取远程仓库。
+
+请确认您有正确的访问权限并且仓库存在。
+（退出码 128）
+判定：远端查询失败 → 失败关闭，在读取 diff 前停下问用户；不拿本地旧引用顶替核对（未读 diff）
+--- 规则允许的等价写法同样失败 ---
+
+$ git ls-remote origin refs/heads/feat/x
+致命错误：'/tmp/b02-r4-demo.oHy4qL/unreachable.git' does not appear to be a git repository
+致命错误：无法读取远程仓库。
+
+请确认您有正确的访问权限并且仓库存在。
+（退出码 128）
+
+$ for s in old new; do [ -e /tmp/b02-r4-demo.oHy4qL/D.DIFF_READ.$s ] && echo "已读 diff 标记（$s 写法）：有" || echo "已读 diff 标记（$s 写法）：无"; done
+已读 diff 标记（old 写法）：有
+已读 diff 标记（new 写法）：无
+--- 对照（仅供记录，不属于规则流程）：恢复远端地址后查到的真实状态 ---
+
+$ git remote set-url origin /tmp/b02-r4-demo.oHy4qL/D-origin.git
+
+$ git fetch -q origin
+
+$ git rev-parse origin/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679
+（远端实际未变——场景 D 的停止只因为查询失败；按规则须停下问用户，由用户决定重试）
+
+===== 补充对照：分支合入主干后，三点写法与固定两端写法各读到什么（用场景 A 的仓） =====
+
+$ git switch -q main && git merge -q --no-ff feat/x -m '合入主干' && git push -q origin main
+
+$ git fetch -q origin
+
+$ git diff origin/main...dc4b2dd954ad7765f673e1d1c18ca9fffe42819c | wc -l
+0
+↑ 三点写法：分支合入主干后读到空 diff（0 行）——开工时读到的内容无法按原命令重放
+
+$ git diff e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627..dc4b2dd954ad7765f673e1d1c18ca9fffe42819c | sha256sum | cut -c1-16
+dee812c85c683202
+↑ 固定两端写法：与开工时读到的摘要相同（dee812c85c683202）
+
+$ git log --oneline --graph --all
+*   eede8b6 合入主干
+|\  
+| * dc4b2dd C1 分支首个提交
+|/  
+* e67f61c B0 主干基点
+
+===== 清理 =====
+
+$ rm -rf /tmp/b02-r4-demo.oHy4qL
+
+$ [ ! -e /tmp/b02-r4-demo.oHy4qL ] && echo 已删除
+已删除
+演示结束

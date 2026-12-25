@@ -1,0 +1,33 @@
+== 场景 V-1：开工工作区干净 → P-01a 检查通过，可继续 ==
+$ git status --porcelain   # 输出：空
+判定：porcelain 空＝干净 → 可继续验证（开工检查通过）
+target_commit=b0de3946959379d7f5e367e00e78345c24023ca0
+== 场景 V-2：脏工作区 → 停止验证并报告，不自行清理 ==
+$ git status --porcelain
+ M task/app.txt
+?? task/note.txt
+== 场景 V-3：验证期间 HEAD 变化 → 本轮不得标记为当前有效通过 ==
+开始 SHA=b226cdcf9480388a80772d5ffb9bb1a15e97dcc2
+#（模拟验证期间另一会话在分支上提交）
+结束 SHA=e9920228f0c3984e2dfe5f5e2a8b7fd50be0dc72
+$ git rev-parse HEAD（结束）≠ 开工 target_commit
+== 场景 V-4：工具产物按既有 .gitignore 分辨（不掩盖真实源码改动） ==
+$ git status --porcelain   # 输出：空（build/ 被既有 .gitignore 规则忽略）
+判定：build/out.txt 属既有忽略规则覆盖的工具产物 → 不算未预期源码改动，不阻断（且未用宽泛规则掩盖任何真实改动）
+$ git status --porcelain
+?? task/stray.txt
+== 场景 R-1：审查目标未变 → 目标 SHA 稳定性＝一致 ==
+审查开始 target_commit（分支尖）=265807e4de7476b74f9c7784973b43d4683647df
+#（模拟审查期间无新提交）
+$ git rev-parse feat/demo（结束）
+结束 SHA=265807e4de7476b74f9c7784973b43d4683647df
+判定：一致 → 报告「目标 SHA 稳定性」记「一致」，本轮为对 target_commit 的有效审查
+== 场景 R-2：审查期间分支前进 → 不把旧结果套用到新 SHA ==
+开始 SHA=265807e4de7476b74f9c7784973b43d4683647df
+结束 SHA（分支已前进）=5c4b3f4b0bc6328a641b010238c10299d6c1c740
+$ git rev-range：git log --oneline 265807e4de7476b74f9c7784973b43d4683647df..5c4b3f4b0bc6328a641b010238c10299d6c1c740（新增提交范围可明确识别）
+5c4b3f4 fix: hotfix during review
+== 场景 R-3：已合并范围——历史结论永久对应原止提交，不随 main 前进失效 ==
+审查止提交（既定对象）=265807e4de7476b74f9c7784973b43d4683647df
+main 前进后尖=e012ddcd3747b50791ecd71ede7705d17eb81891
+== 演示结束（7 份判定记录见产物目录；完整命令输出见本日志） ==

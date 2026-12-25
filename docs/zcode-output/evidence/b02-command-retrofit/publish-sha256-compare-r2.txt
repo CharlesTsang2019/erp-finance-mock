@@ -1,0 +1,49 @@
+# B02 r2 发布一致性核验（本地 blob ↔ origin/feat/b02-command-minimal-retrofit@ 94aaaf3 blob，推送后生成）
+# 范围＝核验提交时点证据目录全部已入库文件（除本文件）＋v1/v1.1 报告＋r2 修订报告；核验提交＝ 94aaaf3e4cc55f92075a7aab9df5de61087019e0
+# 其后提交（本文件入库＋README 补行＋修订报告发布登记回填）不在此核验范围，以 GitHub commit diff 逐笔可查
+OK       docs/zcode-output/evidence/b02-command-retrofit/README.md  blob=7f5f68683e77baf5a03e03fc486aa4e0278ba595
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/page-B1-r2.md  blob=59f8ac98ecb77a4ea5765101ce717b3d503c021d
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/page-B1.md  blob=62a5a661e3d3db842f813358e570699d17356de3
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/review-B1-r1.md  blob=1f638290affc718feb25ad5b27c09fc778522056
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/review-B1-r2.md  blob=959e0abb4dde26fe34c229b5bdffa6d1e8e96e80
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/run-log.txt  blob=6c73330648e72bed348883183e425c62a5aca4ba
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/stale-mark-B1-r1.md  blob=4ca78aa94636162143602fd57a72f7f5fdbda37f
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/validity-final.md  blob=5d1a78927d3b7959fdac3bbb94bb0b0870ed638f
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo/whitelist-exempt-B.md  blob=1d49965c0ac79f21aa5cf3f2d55a1dbb81da8338
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/r-1-stable.md  blob=0c06b2bbc826bcf1c9a8df495655b152ece07cec
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/r-2-moved.md  blob=7108dfb3cf502150b884d1cb6ef23ae2db9b8c49
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/r-3-merged-history.md  blob=6aace74eb6fdbc07ac0130840deded75e550431f
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/run-log-r1.txt  blob=b1211c3cdc4ae87bf89954306537e2107a3320a9
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/v-1-clean.md  blob=9ae19eb008456b57d1fb7050c6981ef182de0526
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/v-2-dirty-stop.md  blob=2ef58c82139963ee0e4ab3b6e68ebf8be2923a7c
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/v-3-head-moved.md  blob=37fdacc7b89a3f4581aefe00a8c77c6de304babf
+OK       docs/zcode-output/evidence/b02-command-retrofit/demo2/v-4-ignored-artifact.md  blob=9b8256678f752f4b2fd77a740fd386dde3870fcf
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/dispatch.after.diff  blob=106fcfabd4c506dcba5de54928c603a25f545f51
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/impl.after.diff  blob=78f274dda92a6d6ab7f878264b5eec6200ccab95
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r1/dispatch.r1.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r1/impl.r1.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r1/review.r1.diff  blob=0d7071b056f72c7eda1c394bc9f11cf91adce32c
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r1/survey.r1.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r1/verify.r1.diff  blob=023bb0d6e834c8fb2794e010f3e7b70ebb6e8f0c
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r2/dispatch.r2.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r2/impl.r2.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r2/review.r2.diff  blob=4dce3703ff6e5f9b1d17ad84f8f3ee4fc1fba452
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r2/survey.r2.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/r2/verify.r2.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/review.after.diff  blob=fb1e832c14cb6809788452fe5093df0526e01615
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/survey.after.diff  blob=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+OK       docs/zcode-output/evidence/b02-command-retrofit/diffs/verify.after.diff  blob=72e7f385a39e6f7663f8a6e87272aa548ecd0bd2
+OK       docs/zcode-output/evidence/b02-command-retrofit/impl-sha-evidence-r2.md  blob=41ef204a7592cedd053a3377b133a80f0175c2be
+OK       docs/zcode-output/evidence/b02-command-retrofit/manifest-r1.txt  blob=ecaf0a9ce51183625651471f1e410132a1b7a74d
+OK       docs/zcode-output/evidence/b02-command-retrofit/manifest-r2.txt  blob=ed33990cd958a4ef63f369bf88f9eefc8add9c35
+OK       docs/zcode-output/evidence/b02-command-retrofit/manifest.txt  blob=f7e093418aabb3ed19555f1de5825d71b647571e
+OK       docs/zcode-output/evidence/b02-command-retrofit/publish-sha256-compare-r1.txt  blob=c7280a607270a4c9b54215725b700db7d45636c3
+OK       docs/zcode-output/evidence/b02-command-retrofit/publish-sha256-compare.txt  blob=4f2029e7c18db340d76fd450dae02cb43f383ff5
+OK       docs/zcode-output/evidence/b02-command-retrofit/self-check-r1.txt  blob=e85ba978fd77c34e7f3eb202977a02b885a0ed78
+OK       docs/zcode-output/evidence/b02-command-retrofit/self-check-r2.txt  blob=0864c995852fcd90052e96b9fa6cdcda763f3d05
+OK       docs/zcode-output/evidence/b02-command-retrofit/self-check.txt  blob=c1b9b91d8e235e86e6f47920384d128332a037ad
+OK       docs/zcode-output/reports/20261225_INFRA_WORKFLOW_STAGE3_B02_COMMAND_MINIMAL_RETROFIT_v1.1.md  blob=c73ea3e97f3c3eafeff595fa2a5faf09c9eba3c9
+OK       docs/zcode-output/reports/20261225_INFRA_WORKFLOW_STAGE3_B02_COMMAND_MINIMAL_RETROFIT_v1.md  blob=690c5ed01353abe0836af08b06cc71f9387a2efb
+OK       docs/zcode-output/reports/20261225_INFRA_WORKFLOW_STAGE3_B02_PR20_R2_REVISION_REPORT_v1.md  blob=311abb5024aa7edee84d1d53ea2012eba51c0c55
+
+合计 44 文件｜一致 44｜不一致 0
