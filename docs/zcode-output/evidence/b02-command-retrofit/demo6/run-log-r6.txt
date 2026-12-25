@@ -1,0 +1,988 @@
+B02 r6 临时仓演示日志：/review 远端直查增加第二列严格匹配（ls-remote 返回的 ref 名须整串等于 refs/heads/<分支>；P1-02 远端 ref 精确匹配问题，第六轮独立复审定向修订）
+生成时间：2026-12-26 01:30:57 +0800；Git 2.47.3
+环境：一次性临时仓（/tmp，项目工作区之外），用后即删；提交身份与提交时间戳均为一次性占位值
+拓扑：每个场景一套独立的远端仓 <场景>-origin.git 与两个克隆——<场景>-other＝别处的推送者，<场景>-review＝审查所在仓；主干 B0 → 分支 feat/x 上 C1（开工时的远端分支尖＝START_SHA）；X1＝别处推送到同一分支的新提交；Y＝另一处的新提交
+对照：修订前＝r5 规则第 2／4 条（git ls-remote --exit-code origin refs/heads/feat/x 直接问远端；退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到）；修订后＝r6 规则第 2／4 条（同一条命令；在原三条之外再加一条——第二列严格等于 refs/heads/feat/x，四条同时成立才算取到；第二列不等于＝情形⑤，失败关闭）
+标记：r5／r6＝按该规则读 diff 前核对通过并读了 diff；endr5／endr6＝按该规则结束核对记了「一致」；没读到、没记就没有标记
+
+===== 场景 A：远端未变化——回归对照：两种规则都取到远端 SHA＝START_SHA、读 diff；结束核对一致（新增的第二列校验不影响正常路径） =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/A-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/A-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/A-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/A-origin.git /tmp/b02-r6-demo.okQftt/A-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+START_BASE_SHA（完整）＝e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627
+（开工后远端没有任何变化；目标分支存在，直查返回的第二列就是 refs/heads/feat/x）
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（两种规则读到的 diff 摘要相同——本轮只加了第二列校验，diff 两端写法未动）
+--- 实际读到的 diff 全文：git diff <开始基点 SHA>..<开始 SHA> ---
+
+$ git diff e67f61ccaa5c99f7c47515eb7ef6bd70bbb0f627..dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+diff --git a/b.txt b/b.txt
+new file mode 100644
+index 0000000..626799f
+--- /dev/null
++++ b/b.txt
+@@ -0,0 +1 @@
++v1
+--- r5 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的 END_SHA＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：一致（实际比较 ref＝refs/heads/feat/x，开始/结束 SHA 相同）
+--- r6 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+dc4b2dd954ad7765f673e1d1c18ca9fffe42819c	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的 END_SHA＝dc4b2dd954ad7765f673e1d1c18ca9fffe42819c
+判定：一致（实际比较 ref＝refs/heads/feat/x，开始/结束 SHA 相同）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/A.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：有
+标记（r6）：有
+标记（endr5）：有
+标记（endr6）：有
+
+===== 场景 B：远端已变化、本地 origin 跟踪引用仍旧（别处推送后审查仓未 fetch）——回归对照：两种规则都读到 X1 ≠ START_SHA，不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/B-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/B-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/B-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/B-origin.git /tmp/b02-r6-demo.okQftt/B-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝9cddcba538f85c99b41672d48ef1c110191fbb70
+START_BASE_SHA（完整）＝568f4c174a26f4408e9fdc721aa1fd93049bdf1e
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+--- 两个来源各说各的：本地跟踪引用对比远端实际 ---
+
+$ git rev-parse origin/feat/x
+9cddcba538f85c99b41672d48ef1c110191fbb70
+↑ 本地跟踪引用 origin/feat/x：仍是 START_SHA（过旧）
+
+$ git ls-remote origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+↑ 远端实际：已是 X1，不等于 START_SHA
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝30bcc3e12cfd85e7a5962a02fb18a33664ef424f
+判定：不等 → 目标在开工后已变，不读 diff，按第 4 条「目标变了」处置（停下问用户，不自行改记新 SHA）（未读 diff）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+30bcc3e12cfd85e7a5962a02fb18a33664ef424f	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝30bcc3e12cfd85e7a5962a02fb18a33664ef424f
+判定：不等 → 目标在开工后已变，不读 diff，按第 4 条「目标变了」处置（停下问用户，不自行改记新 SHA）（未读 diff）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/B.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：无
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 C：审查期间远端变化——回归对照：读 diff 前核对通过、diff 已读；结束核对两种规则都判「目标变了」 =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/C-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/C-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/C-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/C-origin.git /tmp/b02-r6-demo.okQftt/C-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+START_BASE_SHA（完整）＝3814825fb8f52594c9ca43508828b03e28020099
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+b1d547b48451a72748f0e18c2c3b1895ad36cbbe	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+b1d547b48451a72748f0e18c2c3b1895ad36cbbe	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝b1d547b48451a72748f0e18c2c3b1895ad36cbbe
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（diff 已读；此后别处推送新提交到同一远端分支，审查仓未 fetch）
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+--- r5 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+9c5e5e8ce545beef04fadec7bd52a446fdf70389	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的 END_SHA＝9c5e5e8ce545beef04fadec7bd52a446fdf70389
+判定：目标变了 → 本轮结果不得描述为新 SHA 的有效审查；报告如实记录实际比较 ref＝refs/heads/feat/x 与开始/结束两个 SHA；停下问用户
+--- r6 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+9c5e5e8ce545beef04fadec7bd52a446fdf70389	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的 END_SHA＝9c5e5e8ce545beef04fadec7bd52a446fdf70389
+判定：目标变了 → 本轮结果不得描述为新 SHA 的有效审查；报告如实记录实际比较 ref＝refs/heads/feat/x 与开始/结束两个 SHA；停下问用户
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/C.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：有
+标记（r6）：有
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 D：远端查询失败——回归对照：读 diff 前查询失败（退出码 128），两种规则都失败关闭（情形③）、不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/D-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/D-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/D-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/D-origin.git /tmp/b02-r6-demo.okQftt/D-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝acfca39f1acebaf2ac5ce6c82944b64efea63679
+START_BASE_SHA（完整）＝333c67a9b6baf22839116c83d94617ca49cef55e
+
+$ git remote set-url origin /tmp/b02-r6-demo.okQftt/unreachable.git
+（模拟远端不可达：远端地址指向不存在的仓；本地跟踪引用仍指向开始 SHA——若此时退回本地引用核对，会得到「相等」）
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+致命错误：'/tmp/b02-r6-demo.okQftt/unreachable.git' does not appear to be a git repository
+致命错误：无法读取远程仓库。
+
+请确认您有正确的访问权限并且仓库存在。
+（退出码 128）
+判定：远端查询失败（情形③：退出码 128——0、2 以外的非 0 值，命令失败）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+致命错误：'/tmp/b02-r6-demo.okQftt/unreachable.git' does not appear to be a git repository
+致命错误：无法读取远程仓库。
+
+请确认您有正确的访问权限并且仓库存在。
+（退出码 128）
+判定：远端查询失败（情形③：退出码 128——0、2 以外的非 0 值，命令失败）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/D.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：无
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+--- 对照（仅供记录，不属于规则流程）：恢复远端地址后查到的真实状态 ---
+
+$ git remote set-url origin /tmp/b02-r6-demo.okQftt/D-origin.git
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+acfca39f1acebaf2ac5ce6c82944b64efea63679	refs/heads/feat/x
+（退出码 0）
+远端实际 refs/heads/feat/x＝acfca39f1acebaf2ac5ce6c82944b64efea63679（远端实际未变——场景 D 的停止只因为查询失败；按规则须停下问用户，由用户决定重试）
+
+===== 场景 E：远端分支被删除、本地 remote-tracking ref 仍然存在——回归对照：读 diff 前两种规则都失败关闭（情形①）、不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/E-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/E-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/E-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/E-origin.git /tmp/b02-r6-demo.okQftt/E-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝ac950d593b45ac7d4e2f6a037b61656649742399
+START_BASE_SHA（完整）＝2a2a944bed451bc98acc6d4126b75169f225d2f3
+
+$ git push origin --delete refs/heads/feat/x
+To /tmp/b02-r6-demo.okQftt/E-origin.git
+ - [deleted]         feat/x
+（远端分支 feat/x 已被别处删除；审查仓没有 fetch，本地的 origin/feat/x 跟踪引用还在；远端没有别的名字能匹配上 refs/heads/feat/x）
+--- 远端现在有哪些分支；本地还留着哪些跟踪引用 ---
+
+$ git ls-remote --heads origin
+2a2a944bed451bc98acc6d4126b75169f225d2f3	refs/heads/main
+↑ 远端实际：已经没有 refs/heads/feat/x
+
+$ git for-each-ref refs/remotes/origin
+2a2a944bed451bc98acc6d4126b75169f225d2f3 commit	refs/remotes/origin/HEAD
+ac950d593b45ac7d4e2f6a037b61656649742399 commit	refs/remotes/origin/feat/x
+2a2a944bed451bc98acc6d4126b75169f225d2f3 commit	refs/remotes/origin/main
+↑ 本地：origin/feat/x 跟踪引用仍然存在
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+ac950d593b45ac7d4e2f6a037b61656649742399
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+ac950d593b45ac7d4e2f6a037b61656649742399
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/E.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：无
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 F：受限 fetch refspec（单分支克隆）、远端已前进——回归对照：两种规则都读到 X1 ≠ START_SHA，不读 diff（直查不经过 fetch，不受 refspec 影响） =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/F-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/F-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/F-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q --single-branch --branch main /tmp/b02-r6-demo.okQftt/F-origin.git /tmp/b02-r6-demo.okQftt/F-review
+
+$ git fetch -q origin refs/heads/feat/x:refs/remotes/origin/feat/x
+
+$ git switch -q --no-track -c feat/x origin/feat/x
+--- 该仓的 fetch refspec 与远端跟踪引用 ---
+
+$ git config --get-all remote.origin.fetch
++refs/heads/main:refs/remotes/origin/main
+
+$ git for-each-ref refs/remotes/origin
+40a77ccb92489ebace05ffa8d27a7512d3bfe373 commit	refs/remotes/origin/HEAD
+737c974b29053d52b0728f854ce9333213b4a3dd commit	refs/remotes/origin/feat/x
+40a77ccb92489ebace05ffa8d27a7512d3bfe373 commit	refs/remotes/origin/main
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝737c974b29053d52b0728f854ce9333213b4a3dd
+START_BASE_SHA（完整）＝40a77ccb92489ebace05ffa8d27a7512d3bfe373
+
+$ git switch -q feat/x && echo v2 > b.txt && git commit -qam 'X1 别处推送到同一分支的新提交'
+
+$ git push -q origin feat/x
+（远端分支已被别处推进；审查仓的 fetch refspec 只覆盖 main）
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+d8989a73e74766581a3eac7bde540858d9ae9610	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝d8989a73e74766581a3eac7bde540858d9ae9610
+判定：不等 → 目标在开工后已变，不读 diff，按第 4 条「目标变了」处置（停下问用户，不自行改记新 SHA）（未读 diff）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+d8989a73e74766581a3eac7bde540858d9ae9610	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝d8989a73e74766581a3eac7bde540858d9ae9610
+判定：不等 → 目标在开工后已变，不读 diff，按第 4 条「目标变了」处置（停下问用户，不自行改记新 SHA）（未读 diff）
+
+$ git cat-file -t d8989a73e74766581a3eac7bde540858d9ae9610
+致命错误：git cat-file: could not get object info
+（退出码 128）
+↑ 远端新尖 X1 的提交对象在审查仓本地不存在——直查拿到的 SHA 来自远端，不依赖本地对象
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/F.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：无
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 G：审查期间远端分支被删除——回归对照：结束核对两种规则都失败关闭（情形①）、不记「一致」 =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/G-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/G-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/G-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/G-origin.git /tmp/b02-r6-demo.okQftt/G-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+START_BASE_SHA（完整）＝0c592504e5a0a60e9c729add2f3f5f042fca7f60
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+cf599480bef8ba090c1a7cc2d31a232dbd2923d2	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+cf599480bef8ba090c1a7cc2d31a232dbd2923d2	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝cf599480bef8ba090c1a7cc2d31a232dbd2923d2
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（diff 已读；此后别处删除了远端分支，审查仓未 fetch）
+
+$ git push origin --delete refs/heads/feat/x
+To /tmp/b02-r6-demo.okQftt/G-origin.git
+ - [deleted]         feat/x
+--- r5 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：结束核对：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 结束核对没有完成，失败关闭——不得改读本地 origin/feat/x 现值、不得记「一致」，报告如实记录并停下问用户
+--- r6 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 2）
+判定：结束核对：远端查询失败（情形①：退出码 2——远端没有这个分支（从未推送或已被删除，不区分））→ 结束核对没有完成，失败关闭——不得改读本地 origin/feat/x 现值、不得记「一致」，报告如实记录并停下问用户
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/G.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：有
+标记（r6）：有
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 H：桩模拟三种异常输出——回归对照：退出码 0 但没有输出／不止一行／首列不是完整提交号（git 实际不会这样输出），两种规则都失败关闭 =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/H-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/H-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/H-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/H-origin.git /tmp/b02-r6-demo.okQftt/H-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝c577becd9aee8a8813fbb87181e576de44a2ce80
+START_BASE_SHA（完整）＝4cd166be1328aed3dce5f644054fd14e789ef804
+--- 垫片目录（只含一个 git 垫片）与垫片全文；H 段内把它前置到 PATH，只影响 ls-remote ---
+
+$ cat /tmp/b02-r6-demo.okQftt/stub/git
+#!/usr/bin/env bash
+# 桩：只拦截 ls-remote，按 STUB_MODE 输出预设内容；其余子命令原样转交真实 git
+if [ "$1" = ls-remote ]; then
+  case "${STUB_MODE:-}" in
+    empty) exit 0 ;;
+    two)   printf '%s\trefs/heads/feat/x\n%s\trefs/heads/feat/x2\n' "$STUB_SHA" "$STUB_SHA2"; exit 0 ;;
+    bad)   printf '%s\trefs/heads/feat/x\n' 'not-a-full-sha'; exit 0 ;;
+  esac
+fi
+exec "$REAL_GIT" "$@"
+
+--- STUB_MODE=passthru ---
+（先验证垫片转交真实 git 时行为正常：两种规则都应判相等并读 diff）
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ STUB_MODE=passthru PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝c577becd9aee8a8813fbb87181e576de44a2ce80
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ STUB_MODE=passthru PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝c577becd9aee8a8813fbb87181e576de44a2ce80
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+
+--- STUB_MODE=empty ---
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ STUB_MODE=empty PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行（实际 0 行））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ STUB_MODE=empty PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+
+（标准输出与标准错误合并后为空）
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行（实际 0 行））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+--- STUB_MODE=two ---
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ STUB_MODE=two PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80	refs/heads/feat/x
+4cd166be1328aed3dce5f644054fd14e789ef804	refs/heads/feat/x2
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行（实际 2 行））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ STUB_MODE=two PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80	refs/heads/feat/x
+4cd166be1328aed3dce5f644054fd14e789ef804	refs/heads/feat/x2
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行（实际 2 行））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+--- STUB_MODE=bad ---
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ STUB_MODE=bad PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+not-a-full-sha	refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形④：有输出但首列不是完整提交号（首列＝not-a-full-sha））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ STUB_MODE=bad PATH=/tmp/b02-r6-demo.okQftt/stub:$PATH git ls-remote --exit-code origin refs/heads/feat/x
+not-a-full-sha	refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形④：有输出但首列不是完整提交号（首列＝not-a-full-sha））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c577becd9aee8a8813fbb87181e576de44a2ce80
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- 标记清单 ---
+
+$ for m in passthru empty two bad; do for r in r5 r6; do [ -e /tmp/b02-r6-demo.okQftt/H.DIFF_READ.$r.$m ] && echo "标记（$r 规则，$m）：有——读了 diff" || echo "标记（$r 规则，$m）：无——未读 diff"; done; done
+标记（r5 规则，passthru）：有——读了 diff
+标记（r6 规则，passthru）：有——读了 diff
+标记（r5 规则，empty）：无——未读 diff
+标记（r6 规则，empty）：无——未读 diff
+标记（r5 规则，two）：无——未读 diff
+标记（r6 规则，two）：无——未读 diff
+标记（r5 规则，bad）：无——未读 diff
+标记（r6 规则，bad）：无——未读 diff
+
+===== 场景 I：目标分支不存在、远端另有一个名字以 /refs/heads/feat/x 结尾的 ref（所指提交 Y ≠ START_SHA）——r5 规则错取该 ref 的 SHA 并判「目标变了」，r6 规则拒绝（情形⑤）且不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/I-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/I-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/I-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/I-origin.git /tmp/b02-r6-demo.okQftt/I-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝cf11c03b9c62d5b31d37c6e042bbe71c2e0a0bb8
+START_BASE_SHA（完整）＝ec5f42fbdd83b2066aaf7cb9c9f36e44defe7ef3
+
+$ git push origin --delete refs/heads/feat/x
+To /tmp/b02-r6-demo.okQftt/I-origin.git
+ - [deleted]         feat/x
+
+$ git switch -q main && echo y > c.txt && git add c.txt && git commit -qm 'Y 名字以 /refs/heads/feat/x 结尾的分支所指的提交'
+
+$ git push -q origin 94c1398f5c3a991b943d2ae155412c26854ba0b8:refs/heads/refs/heads/feat/x
+（开工后：远端分支 refs/heads/feat/x 被别处删除；远端另有一个分支 refs/heads/refs/heads/feat/x，指向提交 Y——它的名字以「/refs/heads/feat/x」结尾；审查仓没有 fetch，本地 origin/feat/x 跟踪引用仍在）
+--- 远端现在有哪些 ref ---
+
+$ git ls-remote origin
+ec5f42fbdd83b2066aaf7cb9c9f36e44defe7ef3	HEAD
+ec5f42fbdd83b2066aaf7cb9c9f36e44defe7ef3	refs/heads/main
+94c1398f5c3a991b943d2ae155412c26854ba0b8	refs/heads/refs/heads/feat/x
+↑ 远端实际：没有 refs/heads/feat/x；多了一个 refs/heads/refs/heads/feat/x（Y_SHA＝94c1398f5c3a991b943d2ae155412c26854ba0b8）
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+94c1398f5c3a991b943d2ae155412c26854ba0b8	refs/heads/refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝94c1398f5c3a991b943d2ae155412c26854ba0b8
+判定：不等 → 目标在开工后已变，不读 diff，按第 4 条「目标变了」处置（停下问用户，不自行改记新 SHA）（未读 diff）
+↑ r5 规则的错取：退出码 0、输出恰一行、首列是完整提交号——三条都满足，它把尾部匹配上的那个 ref 的 SHA（Y）当成了目标分支的远端 SHA，于是判「目标变了」；远端的实际情况是目标分支不存在，两者不是一回事
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+94c1398f5c3a991b943d2ae155412c26854ba0b8	refs/heads/refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形⑤：首列是完整提交号但第二列不等于 refs/heads/feat/x（第二列＝refs/heads/refs/heads/feat/x）——返回的是尾部匹配上的其他 ref，不是目标分支）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+cf11c03b9c62d5b31d37c6e042bbe71c2e0a0bb8
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/I.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：无
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 J：目标分支不存在、尾部匹配的 ref 恰好指向 START_SHA 所在的提交——r5 规则判「相等」并读 diff（假通过），r6 规则拒绝（情形⑤）且不读 diff =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/J-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/J-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/J-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/J-origin.git /tmp/b02-r6-demo.okQftt/J-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝c272a7ba2c7022e253289326385fe78327992955
+START_BASE_SHA（完整）＝1735a744e251497dc0465e89bd86085559ddc0d0
+
+$ git push origin --delete refs/heads/feat/x
+To /tmp/b02-r6-demo.okQftt/J-origin.git
+ - [deleted]         feat/x
+
+$ git push -q origin c272a7ba2c7022e253289326385fe78327992955:refs/heads/refs/heads/feat/x
+（开工后：远端分支被别处删除；另一个名字以「/refs/heads/feat/x」结尾的 ref 指向开始 SHA 所在的提交；审查仓没有 fetch）
+--- 远端现在有哪些 ref ---
+
+$ git ls-remote origin
+1735a744e251497dc0465e89bd86085559ddc0d0	HEAD
+1735a744e251497dc0465e89bd86085559ddc0d0	refs/heads/main
+c272a7ba2c7022e253289326385fe78327992955	refs/heads/refs/heads/feat/x
+↑ 远端实际：没有 refs/heads/feat/x
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+c272a7ba2c7022e253289326385fe78327992955	refs/heads/refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝c272a7ba2c7022e253289326385fe78327992955
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+↑ r5 规则的假通过：取到的 SHA 恰好等于 START_SHA，判「相等」并读了 diff——而目标分支在远端已经不存在，返回的那一行属于另一个 ref
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+c272a7ba2c7022e253289326385fe78327992955	refs/heads/refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形⑤：首列是完整提交号但第二列不等于 refs/heads/feat/x（第二列＝refs/heads/refs/heads/feat/x）——返回的是尾部匹配上的其他 ref，不是目标分支）→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+c272a7ba2c7022e253289326385fe78327992955
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/J.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：有
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 K：审查期间目标分支被删除、并出现尾部匹配的 ref（指向 START_SHA 所在的提交）——结束核对：r5 规则记「一致」（假通过），r6 规则失败关闭 =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/K-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/K-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/K-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/K-origin.git /tmp/b02-r6-demo.okQftt/K-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝030375fb50e1497c90ef527449601652d21d12d2
+START_BASE_SHA（完整）＝f970b3fb7a0b252540daeb86e27970404e1766b1
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+030375fb50e1497c90ef527449601652d21d12d2	refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的远端 SHA＝030375fb50e1497c90ef527449601652d21d12d2
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+030375fb50e1497c90ef527449601652d21d12d2	refs/heads/feat/x
+（退出码 0）
+按 r6 规则取到的远端 SHA＝030375fb50e1497c90ef527449601652d21d12d2
+判定：相等 → 核对通过，读 diff
+已读 diff：git diff <开始基点 SHA>..<开始 SHA> ｜ sha256 前 16 位＝dee812c85c683202
+（diff 已读；此后别处删除了远端分支，并推了一个指向同一提交、名字以「/refs/heads/feat/x」结尾的 ref；审查仓未 fetch）
+
+$ git push origin --delete refs/heads/feat/x
+To /tmp/b02-r6-demo.okQftt/K-origin.git
+ - [deleted]         feat/x
+
+$ git push -q origin 030375fb50e1497c90ef527449601652d21d12d2:refs/heads/refs/heads/feat/x
+--- 远端现在有哪些 ref ---
+
+$ git ls-remote origin
+f970b3fb7a0b252540daeb86e27970404e1766b1	HEAD
+f970b3fb7a0b252540daeb86e27970404e1766b1	refs/heads/main
+030375fb50e1497c90ef527449601652d21d12d2	refs/heads/refs/heads/feat/x
+↑ 远端实际：没有 refs/heads/feat/x
+--- r5 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+030375fb50e1497c90ef527449601652d21d12d2	refs/heads/refs/heads/feat/x
+（退出码 0）
+按 r5 规则取到的 END_SHA＝030375fb50e1497c90ef527449601652d21d12d2
+判定：一致（实际比较 ref＝refs/heads/feat/x，开始/结束 SHA 相同）
+↑ r5 规则的假通过：取到的 SHA 等于 START_SHA，记了「一致」——结束核对本应报告目标分支已不存在
+--- r6 规则第 4 条（结束核对）：同一条直查命令取 END_SHA，取值条件与读 diff 前完全相同 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+030375fb50e1497c90ef527449601652d21d12d2	refs/heads/refs/heads/feat/x
+（退出码 0）
+判定：结束核对：远端查询失败（情形⑤：首列是完整提交号但第二列不等于 refs/heads/feat/x（第二列＝refs/heads/refs/heads/feat/x）——返回的是尾部匹配上的其他 ref，不是目标分支）→ 结束核对没有完成，失败关闭——不得改读本地 origin/feat/x 现值、不得记「一致」，报告如实记录并停下问用户
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/K.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：有
+标记（r6）：有
+标记（endr5）：有
+标记（endr6）：无
+
+===== 场景 L：目标分支与尾部匹配的 ref 并存——直查输出两行，两种规则都按情形②失败关闭（「恰一行」这一条仍然必要，本轮未放宽、也不从中挑选） =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/L-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/L-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/L-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git switch -q -c feat/x
+
+$ git add b.txt && git commit -qm 'C1 分支首个提交'
+
+$ git push -q -u origin feat/x
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/L-origin.git /tmp/b02-r6-demo.okQftt/L-review
+
+$ git switch -q feat/x
+
+$ git fetch -q origin
+目标 ref＝origin/feat/x
+START_SHA（完整）＝33661829b36cd82b8e6d4c7b9ee398fe08e7009f
+START_BASE_SHA（完整）＝442f9a9cc375a6f57dc524b41f6f0965309e4d25
+
+$ git push -q origin 33661829b36cd82b8e6d4c7b9ee398fe08e7009f:refs/heads/refs/heads/feat/x
+（目标分支 refs/heads/feat/x 仍在；别处又推了一个指向同一提交的 refs/heads/refs/heads/feat/x）
+
+$ git ls-remote origin
+442f9a9cc375a6f57dc524b41f6f0965309e4d25	HEAD
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f	refs/heads/feat/x
+442f9a9cc375a6f57dc524b41f6f0965309e4d25	refs/heads/main
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f	refs/heads/refs/heads/feat/x
+↑ 远端实际：refs/heads/feat/x 与 refs/heads/refs/heads/feat/x 并存
+--- r5 规则第 2 条（读 diff 前核对）：退出码 0、输出恰一行、首列是完整提交号，三条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f	refs/heads/feat/x
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f	refs/heads/refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行（实际 2 行））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+--- r6 规则第 2 条（读 diff 前核对）：在前三条之外，第二列须严格等于 refs/heads/feat/x，四条同时成立才算取到 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f	refs/heads/feat/x
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f	refs/heads/refs/heads/feat/x
+（退出码 0）
+判定：远端查询失败（情形②：退出码 0 但没有输出、或输出不止一行（实际 2 行））→ 失败关闭，在读取 diff 前停下问用户、报告记「远端查询失败」及命中哪种情形；不改走 fetch 再读本地引用、不拿本地旧引用顶替核对（未读 diff）
+
+$ git rev-parse origin/feat/x
+33661829b36cd82b8e6d4c7b9ee398fe08e7009f
+↑ 本地跟踪引用此刻的值（仅供对照：规则禁止拿它顶替核对）
+
+$ for s in r5 r6 endr5 endr6; do [ -e /tmp/b02-r6-demo.okQftt/L.DIFF_READ.$s ] && echo "标记（$s）：有" || echo "标记（$s）：无"; done
+标记（r5）：无
+标记（r6）：无
+标记（endr5）：无
+标记（endr6）：无
+
+===== 场景 M（对照）：ls-remote 参数的尾部匹配规则与分支名合法性——哪些 ref 会被 refs/heads/feat/x 这个参数查到；含通配字符的名字不是合法分支名 =====
+
+$ git init -q --bare -b main /tmp/b02-r6-demo.okQftt/M-origin.git
+
+$ git init -q -b main /tmp/b02-r6-demo.okQftt/M-other
+
+$ git remote add origin /tmp/b02-r6-demo.okQftt/M-origin.git
+
+$ git add a.txt && git commit -qm 'B0 主干基点'
+
+$ git push -q -u origin main
+
+$ git add b.txt && git commit -qm 'C1 目标分支上的提交'
+
+$ git push -q origin HEAD:refs/heads/feat/x
+
+$ git push -q origin HEAD:refs/heads/refs/heads/feat/x
+
+$ git push -q origin HEAD:refs/heads/feat/refs/heads/feat/x
+
+$ git push -q origin HEAD:refs/heads/xrefs/heads/feat/x
+
+$ git push -q origin HEAD:refs/tags/refs/heads/feat/x
+--- 远端全部 ref：目标分支＋四个名字里带着「refs/heads/feat/x」的变体 ---
+
+$ git ls-remote origin
+3883adc5157817ed2871c8d1139dd3323fcddaa2	HEAD
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/feat/refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/feat/x
+3883adc5157817ed2871c8d1139dd3323fcddaa2	refs/heads/main
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/xrefs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/tags/refs/heads/feat/x
+--- 以 refs/heads/feat/x 为参数的直查 ---
+
+$ git ls-remote --exit-code origin refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/feat/refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/tags/refs/heads/feat/x
+↑ 命中 4 行：refs/heads/feat/x（整串相等）、refs/heads/refs/heads/feat/x、refs/heads/feat/refs/heads/feat/x、refs/tags/refs/heads/feat/x（名字从某个「/」之后起与参数相等，尾部匹配）；refs/heads/xrefs/heads/feat/x 不命中（「xrefs」前面不是「/」边界）。退出码 0——目标分支在不在，都不是由退出码表达的
+--- 同一批 ref、参数只写到上一层（仅供描述匹配规则） ---
+
+$ git ls-remote --exit-code origin refs/heads/feat
+（退出码 2）
+↑ 退出码 2——参数要与 ref 名的尾部整串相等才算命中，只匹配前缀不算
+--- 含通配字符的名字不是合法分支名 ---
+check-ref-format --branch 'feat/x*'：不合法（退出码 128）
+check-ref-format --branch 'feat/x?'：不合法（退出码 128）
+check-ref-format --branch 'feat/x[1]'：不合法（退出码 128）
+feat/x
+check-ref-format --branch 'feat/x'：合法
+
+$ git push origin 'HEAD:refs/heads/feat/x*'
+致命错误：无效的引用规格：'HEAD:refs/heads/feat/x*'
+（退出码 128）
+↑ 推送这种 ref 名同样被拒绝——所以对任何真实存在的分支，refs/heads/<分支> 这个参数里不会有通配字符，ls-remote 对它只做尾部匹配；需要防的是尾部匹配，不是通配符
+--- 对照：参数里带了通配字符（这不是分支名）时，ls-remote 按 glob 匹配 ---
+
+$ git ls-remote --exit-code origin 'refs/heads/feat/x*'
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/feat/refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/heads/refs/heads/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35	refs/tags/refs/heads/feat/x
+↑ 命中 4 行（通配符跨「/」匹配）——这种参数下返回几行取决于远端有哪些 ref：不止一行＝情形②；恰一行时第二列也不等于参数本身＝情形⑤；都不会读 diff
+--- 对照：审查仓第 1 条的 rev-parse 对带通配字符的参数会原样回显且退出码 0（第 1 条本轮未改，仅记录） ---
+
+$ git clone -q /tmp/b02-r6-demo.okQftt/M-origin.git /tmp/b02-r6-demo.okQftt/M-review
+
+$ git fetch -q origin
+
+$ git rev-parse 'origin/feat/x*'
+origin/feat/x*
+↑ 第 1 条若拿到这种参数，会把原样回显的串记成 START_SHA（不是提交号）；它随后在第 2 条被四项取值条件挡住（见上），不会读 diff。属于第 1 条的既有行为，本轮不改
+
+$ git rev-parse origin/feat/x
+cf606b9eca28edf283c836655cca270fa9300c35
+↑ 同一仓里对真实分支名的取值正常（供对照）
+
+===== 清理 =====
+
+$ rm -rf /tmp/b02-r6-demo.okQftt
+
+$ [ ! -e /tmp/b02-r6-demo.okQftt ] && echo 已删除
+已删除
+演示结束
