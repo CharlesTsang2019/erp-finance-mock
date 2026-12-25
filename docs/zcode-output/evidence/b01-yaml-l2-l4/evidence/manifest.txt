@@ -1,0 +1,67 @@
+=== 证据文件清单与 SHA256（全量）===
+8fd085b69de5cbd95e48c6fa30afbc60a7ae97d279ffc4251f53d23ecc09ccad  ./evidence/env.txt
+e76b9beceadc78d48ccc362bc01905f3b51d978179ea096166d434006898a953  ./evidence/exp1_l2_crosscheck.txt
+312e53d1373c9c6b1faef6fd0967ef63ac1e83709a0fcaf1d55b85ef81ddab78  ./evidence/exp2_baseline_sha256.txt
+3091cd62c577c67034a65b743740df3812269bf7e1e5c74427934631813a389d  ./evidence/exp2_comments_after.txt
+f9615b163f25b57745708e1e3353d406a34540d1c76f7d50a45cb4e1ecd6b454  ./evidence/exp2_comments_before.txt
+b6ee451a12ac6ce700e1dce77bcefeb9d1d038207dc886787ba1496139c35558  ./evidence/exp2_pathdiff.txt
+4007a94668eb8006d9f55fc8c57cdb298dcfeb51d54f737e4662d445c9fc9494  ./evidence/exp2_unified.diff
+9c3d8532a535670eed913e693d934f30bcab82e3b7f34c08e34a47e45e47cb41  ./evidence/exp2_verify.txt
+ac0c6cfb488b91573fc3ae730b4a3cb91d20216fdca12d907ee739eb05156701  ./evidence/exp3_baseline.txt
+98ea5ae2bbacfac785090e660c1b3e9fcb4159451561a150bfeae1102657dc5d  ./evidence/exp3_comments_after.txt
+9d64977dd7ad0e046fc9155d3fe6fe1473c1aea5086107bd4b17fd9bba1d6263  ./evidence/exp3_comments_before.txt
+b7409e1ea1ed3a97747fe4936972bf1a0782bad4ccf3620c2157d27c1b259cdd  ./evidence/exp3_pathdiff.txt
+b2edf564014834f7287d718e118ce08f0b0111b185b04abd002d1d3aae05813b  ./evidence/exp3_sha256.txt
+e9def1d716fd467b5a3b9dff9892bb76bb56f5ae6b74504d7e8c6b79819378aa  ./evidence/exp3_unified.diff
+7051a3e2876b8de8260eb2de3d26350df4bdcf2583bc6f3988a0a163be3380fd  ./evidence/exp3_unknown_before.txt
+8617705d6697860d6aa19d2091d81442d41ecd20f09083caeaf549fb5105d8d1  ./evidence/exp3_verify.txt
+61c8c33862d3e4c56112fb1431d7ad40b076559a2688438ac565c36dc74268f2  ./evidence/exp4_backup_sha256.txt
+0d1939ce338dba6cf02379be19601e05883f6db0370282ff51cfa0c094c224d7  ./evidence/exp4_recover.txt
+de9064eccca870987d58b8f6b87eb82a74d9425e6863281871ca7cdd617e335f  ./evidence/exp4_restore_sha256.txt
+6f8585140c1231e18f35a52cb1f57a0530f46aaf6ed6afb0a91dbac0f96b1698  ./evidence/manifest.txt
+caf426795932165e05b7326d4c6a60c3209aab56b4322ffd274d25ad9d7f4b15  ./exp1/state.yaml
+819a48d79e78b25db1fe928f26d912eebc7c5bd1fe6b6860cffe12a0736a05eb  ./exp2/work.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  ./exp3/state.yaml
+dfa3b850f4c44a1dba282e851bb506b60e8e787b1dc98b4b61a655e5af77fbfa  ./exp3/work.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  ./exp4/backup.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  ./exp4/state.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  ./exp4/work.yaml
+b51f397d467755de7646fbde645a43e6b62291fa89abe786997ad4d7947828a6  ./scripts/dump.js
+f1cb66afdb336a4eba79f5abdc0c7bb5d2eb8265eebf037b9e526f33423bd563  ./scripts/extract_comments.js
+e62ec9a7af5c85f6aa8a722c91ee483f482928f5065dc19d68311909e5ca0952  ./scripts/pathdiff.js
+f722c7858cd7732cf6cd9face2adcb355e9f0cb979d04527cd0eab302cffc212  ./scripts/validate2.js
+705b89029bd2e4aefb93b1ed4c28ce82b2a5babc45f4593b92ae2d438325c171  ./scripts/validate.js
+
+=== 目录结构 ===
+./evidence/env.txt
+./evidence/exp1_l2_crosscheck.txt
+./evidence/exp2_baseline_sha256.txt
+./evidence/exp2_comments_after.txt
+./evidence/exp2_comments_before.txt
+./evidence/exp2_pathdiff.txt
+./evidence/exp2_unified.diff
+./evidence/exp2_verify.txt
+./evidence/exp3_baseline.txt
+./evidence/exp3_comments_after.txt
+./evidence/exp3_comments_before.txt
+./evidence/exp3_pathdiff.txt
+./evidence/exp3_sha256.txt
+./evidence/exp3_unified.diff
+./evidence/exp3_unknown_before.txt
+./evidence/exp3_verify.txt
+./evidence/exp4_backup_sha256.txt
+./evidence/exp4_recover.txt
+./evidence/exp4_restore_sha256.txt
+./evidence/manifest.txt
+./exp1/state.yaml
+./exp2/work.yaml
+./exp3/state.yaml
+./exp3/work.yaml
+./exp4/backup.yaml
+./exp4/state.yaml
+./exp4/work.yaml
+./scripts/dump.js
+./scripts/extract_comments.js
+./scripts/pathdiff.js
+./scripts/validate2.js
+./scripts/validate.js

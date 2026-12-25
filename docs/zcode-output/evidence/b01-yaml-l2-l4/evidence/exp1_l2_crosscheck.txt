@@ -1,0 +1,90 @@
+=== 解析器① js-yaml ===
+YAML_OK (js-yaml 4.3.3)
+=== 解析器② yaml@1.10.3 ===
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+=== 全量标量路径转储（解析器①）===
+schema_version = "1.0"
+task.id = "b01-yaml-l2-l4-verify"
+task.name = "ZCode YAML L2~L4 实际能力验证"
+task.contract_version = "1.0"
+task.plan_version = "1.0"
+task.status = "PLANNING"
+task.risk_level = "R2"
+task.source_branch = "feat/b01-yaml-l2-l4-verify"
+task.target_branch = "main"
+task.current_batch = "B01"
+task.blockers = []
+task.next_action = "等待方案定稿后开工"
+task.x_experiment_meta.sample_id = "B01-SIM-001"
+task.x_experiment_meta.note = "扩展字段应被读取者识别并原样保留"
+batches.B01.name = "ZCode YAML 能力实验"
+batches.B01.status = "MERGED"
+batches.B01.dependencies = []
+batches.B01.git.baseline_commit = "7ef14c4a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+batches.B01.git.implementation_head = "5a8fb30b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f"
+batches.B01.git.validated_commit = "61f891c0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+batches.B01.git.reviewed_commit = "61f891c0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+batches.B01.git.merge_commit = "7ef14c4d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b"
+batches.B01.reports.implementation = []
+batches.B01.reports.verification[0] = "plans/.verify/b01-yaml-l2-l4/report-v1.md"
+batches.B01.reports.review = []
+batches.B01.quality_gates.implementation = "PASSED"
+batches.B01.quality_gates.verification = "PASSED"
+batches.B01.quality_gates.review = "PENDING"
+batches.B01.quality_gates.merge_approval = "PENDING"
+batches.B01.quality_gates.post_merge = "PENDING"
+batches.B01.blockers = []
+batches.B01.outstanding_issues = []
+batches.B02.name = "五条命令最小改造"
+batches.B02.status = "PENDING"
+batches.B02.dependencies[0] = "B01"
+batches.B02.git.baseline_commit = null
+batches.B02.git.implementation_head = null
+batches.B02.git.validated_commit = null
+batches.B02.git.reviewed_commit = null
+batches.B02.git.merge_commit = null
+batches.B02.reports.implementation = []
+batches.B02.reports.verification = []
+batches.B02.reports.review = []
+batches.B02.quality_gates.implementation = "PENDING"
+batches.B02.quality_gates.verification = "PENDING"
+batches.B02.quality_gates.review = "PENDING"
+batches.B02.quality_gates.merge_approval = "PENDING"
+batches.B02.quality_gates.post_merge = "PENDING"
+batches.B02.blockers = []
+batches.B02.outstanding_issues = []
+history[0].timestamp = "2026-12-25T10:00:00+08:00"
+history[0].actor = "zcode-command"
+history[0].action = "INITIALIZED"
+history[0].description = "初始化任务状态文件（实验样本）"
+history[0].evidence[0] = "task-contract.md"
+history[0].evidence[1] = "batch-plan.md"
+history[1].timestamp = "2026-12-25T10:05:00+08:00"
+history[1].actor = "zcode-command"
+history[1].action = "UPDATED"
+history[1].description = "登记 B01 批次信息 #值内含井号"
+history[1].evidence = []
+x_extension.review_channel = "ChatGPT 独立复审"
+x_extension.special_chars = "含双引号\"与反斜杠\\的样本"
+x_extension.colon_and_hash = "值里带冒号: 与井号# 的字符串"
+x_extension.tags[0] = "alpha"
+x_extension.tags[1] = "beta: γ"
+x_extension.tags[2] = "单引'转义"
+x_extension.multi_line = "多行文本第一行（中文）。\n多行文本第二行，缩进保持。\n"
+=== 注释提取（独立＋行内）===
+1: # ============================================================
+2: # state.yaml —— 工作流状态文件（B01 实验一/二样本）
+3: # 依据模板：docs/zcode-output/templates/zcode-workflow-templates-v1.0/state.yaml v1.0
+4: # 本文件为阶段三 B01 能力验证专用样本，存放于系统临时目录，
+5: # 不属于任何正式仓库内容；模板字段之外另加两类未知扩展字段。
+6: # ============================================================
+14: # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+15: # R1 | R2 | R3
+20: # 下一步动作（实验二将定点更新本字段）
+21: # 未知扩展字段①：模板 task 节不含此键
+28: # 批次状态机：PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+43: # ← 实验一定位目标③
+84: # 行内注释样本
+87: # 未知扩展字段②：模板顶层不含此键
+=== SHA256 ===
+caf426795932165e05b7326d4c6a60c3209aab56b4322ffd274d25ad9d7f4b15  exp1/state.yaml

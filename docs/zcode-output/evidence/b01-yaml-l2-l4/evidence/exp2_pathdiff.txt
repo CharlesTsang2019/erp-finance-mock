@@ -1,0 +1,22 @@
+CHANGE history[2].action
+  before: "<absent>"
+  after : "UPDATED"
+CHANGE history[2].actor
+  before: "<absent>"
+  after : "zcode-command"
+CHANGE history[2].description
+  before: "<absent>"
+  after : "实验二定点更新：task.status PLANNING→READY；task.next_action 变更"
+CHANGE history[2].evidence[0]
+  before: "<absent>"
+  after : "evidence/exp2_unified.diff"
+CHANGE history[2].timestamp
+  before: "<absent>"
+  after : "2026-12-25T10:30:00+08:00"
+CHANGE task.next_action
+  before: "等待方案定稿后开工"
+  after : "开始 B02：五条命令最小改造"
+CHANGE task.status
+  before: "PLANNING"
+  after : "READY"
+CHANGED_PATHS = 7

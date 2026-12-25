@@ -1,0 +1,66 @@
+=== 统一差异（原件 vs 修改后）===
+--- exp1/state.yaml	2026-12-25 15:42:28.725172939 +0800
++++ exp2/work.yaml	2026-12-25 15:43:24.034146068 +0800
+@@ -11,13 +11,13 @@
+   name: "ZCode YAML L2~L4 实际能力验证"
+   contract_version: "1.0"
+   plan_version: "1.0"
+-  status: PLANNING # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
++  status: READY # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+   risk_level: "R2" # R1 | R2 | R3
+   source_branch: "feat/b01-yaml-l2-l4-verify"
+   target_branch: "main"
+   current_batch: "B01"
+   blockers: []
+-  next_action: "等待方案定稿后开工" # 下一步动作（实验二将定点更新本字段）
++  next_action: "开始 B02：五条命令最小改造" # 下一步动作（实验二将定点更新本字段）
+   x_experiment_meta: # 未知扩展字段①：模板 task 节不含此键
+     sample_id: "B01-SIM-001"
+     note: "扩展字段应被读取者识别并原样保留"
+@@ -83,6 +83,12 @@
+     action: "UPDATED"
+     description: "登记 B01 批次信息 #值内含井号" # 行内注释样本
+     evidence: []
++  - timestamp: "2026-12-25T10:30:00+08:00"
++    actor: "zcode-command"
++    action: "UPDATED"
++    description: "实验二定点更新：task.status PLANNING→READY；task.next_action 变更"
++    evidence:
++      - "evidence/exp2_unified.diff"
+ 
+ x_extension: # 未知扩展字段②：模板顶层不含此键
+   review_channel: "ChatGPT 独立复审"
+=== 解析级路径差异（期望恰好 3 条：task.status / task.next_action / history[2] 新增）===
+CHANGE history[2].action
+  before: "<absent>"
+  after : "UPDATED"
+CHANGE history[2].actor
+  before: "<absent>"
+  after : "zcode-command"
+CHANGE history[2].description
+  before: "<absent>"
+  after : "实验二定点更新：task.status PLANNING→READY；task.next_action 变更"
+CHANGE history[2].evidence[0]
+  before: "<absent>"
+  after : "evidence/exp2_unified.diff"
+CHANGE history[2].timestamp
+  before: "<absent>"
+  after : "2026-12-25T10:30:00+08:00"
+CHANGE task.next_action
+  before: "等待方案定稿后开工"
+  after : "开始 B02：五条命令最小改造"
+CHANGE task.status
+  before: "PLANNING"
+  after : "READY"
+CHANGED_PATHS = 7
+=== 修改后双解析器校验 ===
+YAML_OK (js-yaml 4.3.3)
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+=== 注释保留核对（原件注释 vs 修改后注释，期望无差异）===
+14c14
+< 87: # 未知扩展字段②：模板顶层不含此键
+---
+> 93: # 未知扩展字段②：模板顶层不含此键
+=== SHA256 ===
+caf426795932165e05b7326d4c6a60c3209aab56b4322ffd274d25ad9d7f4b15  exp1/state.yaml
+819a48d79e78b25db1fe928f26d912eebc7c5bd1fe6b6860cffe12a0736a05eb  exp2/work.yaml

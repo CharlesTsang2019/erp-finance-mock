@@ -1,0 +1,44 @@
+# parser-recheck —— 补测记录（2026-12-25）
+补测原因：原始日志留存了校验输出与解析器版本，但 exp1～exp3 校验退出码未随日志单独留存（仅 exp4_recover.txt 显式记录过 exit=2 与恢复后校验）。
+按复审要求「保留两个解析器的实际输出、退出码及版本信息」，对发布副本重新执行格式校验并显式记录退出码。
+对象＝发布副本（与 /tmp 原件字节级一致，见 publish-sha256-compare.txt 全 MATCH）；本文件为唯一补测内容，四项实验本身未重跑。
+
+── 解析器版本 ──
+js-yaml 4.3.3
+yaml 1.10.3
+
+── exp1/state.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0
+── exp2/work.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0
+── exp3/state.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0
+── exp3/work.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0
+── exp4/state.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0
+── exp4/backup.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0
+── exp4/work.yaml ──
+YAML_OK (js-yaml 4.3.3)
+js-yaml exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+yaml exit=0

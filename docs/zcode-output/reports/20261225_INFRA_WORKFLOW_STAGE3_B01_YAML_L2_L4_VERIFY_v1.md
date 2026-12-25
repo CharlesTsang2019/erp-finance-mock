@@ -5,6 +5,7 @@
 - 实验目录：`/tmp/b01-yaml-l2l4/`（系统临时目录，位于本项目 Git 工作区之外；全部原始文件、修改后文件与验证证据已保留）
 - 本地验证记录：`plans/.verify/b01-yaml-l2-l4/`（本地目录，不入库）
 - 发布状态：v1（待独立复审）；本文件为发布副本，随任务分支推送，PR 目标 main 保持 OPEN，合并须另行授权
+- 修订：v1.1（2026-12-25）——按独立复审意见补齐原始证据至 `docs/zcode-output/evidence/b01-yaml-l2-l4/`，并新增「附录：证据索引」；实验内容与结论未改动
 
 ## 结论速览
 
@@ -345,7 +346,7 @@ x_extension:                         # ← 未知扩展字段②（顶层映射�
 
 ---
 
-## 附录：证据文件清单（`/tmp/b01-yaml-l2l4/`，验证期间保留）
+## 附录：证据文件清单（原始目录 `/tmp/b01-yaml-l2l4/`；v1.1 起已逐字节镜像发布至 `docs/zcode-output/evidence/b01-yaml-l2-l4/`）
 
 ```
 evidence/env.txt                     环境探查（版本、解析器可用性）
@@ -372,7 +373,42 @@ exp4/{state,backup,work}.yaml        失败恢复实验件
 scripts/validate.js 等 5 个          校验/比对脚本（仅验证用途）
 ```
 
+## 附录：证据索引（v1.1 新增，2026-12-25）
+
+原始证据已逐字节镜像发布至 `docs/zcode-output/evidence/b01-yaml-l2-l4/`（32/32 MATCH，见该目录 `publish-sha256-compare.txt`）；本节为「测试 → 原始文件 → 日志」对应关系，路径均相对该证据目录。
+
+### 测试与证据对应表
+
+| 测试 | 原始 YAML 文件 | 执行日志 | 报告章节 |
+|---|---|---|---|
+| 实验一 L2 结构理解 | `exp1/state.yaml` | `evidence/exp1_l2_crosscheck.txt`（双解析器校验＋45 条路径转储＋注释提取）、`evidence/env.txt`（环境与解析器版本） | §4 |
+| 实验二 L3 定点更新 | `exp1/state.yaml`（原件）＋`exp2/work.yaml`（修改后） | `evidence/exp2_baseline_sha256.txt`、`exp2_unified.diff`、`exp2_pathdiff.txt`、`exp2_comments_before/after.txt`、`exp2_verify.txt`（含注释比对实际输出） | §5 |
+| 实验三 L4 可靠写回 | `exp3/state.yaml`（原件）＋`exp3/work.yaml`（修改后） | `evidence/exp3_baseline.txt`（基线：校验/尺寸/注释/未知字段快照）、`exp3_unified.diff`、`exp3_pathdiff.txt`、`exp3_comments_before/after.txt`、`exp3_unknown_before.txt`、`exp3_sha256.txt`、`exp3_verify.txt`（含注释与未知字段比对实际输出） | §6 |
+| 实验四 失败恢复 | `exp4/state.yaml`（原件）＋`exp4/backup.yaml`（备份）＋`exp4/work.yaml`（坏写→恢复后） | `evidence/exp4_backup_sha256.txt`、`exp4_recover.txt`（坏写/检测/恢复全记录，含显式退出码）、`exp4_restore_sha256.txt` | §7 |
+| 校验/比对方法 | —（方法件） | `scripts/validate.js`、`validate2.js`、`dump.js`、`pathdiff.js`、`extract_comments.js`（原件） | §2 |
+
+### SHA256 对应关系
+
+- `evidence/manifest.txt`＝原始记录（生成于实验收尾，原样发布，一字未改）。
+- `manifest-recheck.txt`＝复审阶段重算对账：32 文件中 31 条与原记录逐字节相等；唯一差异是 manifest.txt 自身哈希条目（生成瞬间 tee 尚未写完、对它算得的是半成品哈希的自引用现象），manifest.txt 当前稳定值＝`ae986ac355111de443b71f3de5d55661a04aff00405b9c50ae2eefbe8ff629e9`。
+- `publish-sha256-compare.txt`＝发布副本 vs /tmp 原件逐文件对照：32/32 MATCH（发布副本＝原始证据的字节级拷贝）。
+- 报告 §8 各文件 SHA256 与上述记录一一对应。
+
+### 补齐与缺失
+
+**已补齐（均为新增记录文件，不改动任何原始记录）：**
+
+1. `parser-recheck.txt`（**补测**）：原始日志留存了校验输出与解析器版本，但 exp1～exp3 的校验退出码未随日志单独留存；现对发布副本重跑双解析器校验，显式留存输出、退出码（7 文件×2 解析器，14/14 exit=0）与版本（js-yaml 4.3.3／yaml 1.10.3）。这是唯一补测内容——四项实验本身未重跑。
+2. `manifest-recheck.txt`、`publish-sha256-compare.txt`、`README.md`：对账记录、发布对照与目录说明。
+
+**无法恢复或仍缺失：**
+
+1. ZCode Read 工具在实验一的原始回显未作为文件落盘（属会话内证据）；以报告 §4.3 引用的行号＋`exp1_l2_crosscheck.txt` 的解析器路径转储交叉佐证。
+2. `evidence/exp3_unknown_before.txt` 的快照 grep 模式（`^x_`）未覆盖 `task.x_stress_meta` 子路径；该缺口已由 `exp3_verify.txt` 中的全量 `x_` 路径集合比对补足（「未知字段全部原样保留」结论不受影响），快照文件按原样保留、未补写。
+3. 其余无缺失。
+
 ## 附录：仓库状态与发布声明
 
 - 验证对话全程未改动任何正式项目文件、未创建提交：实验全部在系统临时目录 `/tmp/b01-yaml-l2l4/` 进行。
 - 本文件为验证报告的发布副本（docs-only）：经用户授权后随任务分支提交并推送、建 OPEN PR（目标 main）交独立复审；合并须另行授权，未批准前不得进入 main。
+- v1.1（2026-12-25）：按独立复审意见，于同一任务分支新增证据目录 `docs/zcode-output/evidence/b01-yaml-l2-l4/`（32 文件逐字节镜像＋3 份新记录＋README）并新增「附录：证据索引」；本批仅增证据与索引，实验内容、结论与既有记录未改动。唯一补测＝`parser-recheck.txt`（留存校验退出码与版本），四项实验未重跑。

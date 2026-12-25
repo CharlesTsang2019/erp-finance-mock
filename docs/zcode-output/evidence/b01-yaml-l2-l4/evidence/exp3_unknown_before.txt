@@ -1,0 +1,14 @@
+x_writer_config.writer.unique_writer = "impl"
+x_writer_config.writer.strategy = "点编辑＋写后解析校验"
+x_writer_config.writer.retry.max_attempts = 3
+x_writer_config.writer.retry.backoff_seconds = 2
+x_writer_config.writer.channels = []
+x_writer_config.writer.template = "默认模板：{task} / {batch}"
+x_items[0].id = "ITEM-001"
+x_items[0].label = "带冒号: 与井号# 的标签"
+x_items[0].note = "单引号样本：它'含转义引号"
+x_items[0].payload.deep.deeper.deepest = "四层嵌套值（中文）"
+x_items[1].id = "ITEM-002"
+x_items[1].label = "多行折标量"
+x_items[1].note = "折叠标量第一行 折叠标量第二行\n"
+x_items[1].payload = {}

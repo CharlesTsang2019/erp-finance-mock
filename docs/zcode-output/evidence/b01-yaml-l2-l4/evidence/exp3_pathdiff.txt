@@ -1,0 +1,19 @@
+CHANGE history[3].action
+  before: "<absent>"
+  after : "UPDATED"
+CHANGE history[3].actor
+  before: "<absent>"
+  after : "zcode-command"
+CHANGE history[3].description
+  before: "<absent>"
+  after : "L4 实验三：task.next_action 定点更新完成"
+CHANGE history[3].evidence[0]
+  before: "<absent>"
+  after : "evidence/exp3_unified.diff"
+CHANGE history[3].timestamp
+  before: "<absent>"
+  after : "2026-12-25T09:30:00+08:00"
+CHANGE task.next_action
+  before: "执行 L4 可靠写回验证"
+  after : "L4 写回已完成，等待结果核对"
+CHANGED_PATHS = 6

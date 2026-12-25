@@ -1,0 +1,100 @@
+# ============================================================
+# state.yaml —— 工作流状态文件（B01 实验一/二样本）
+# 依据模板：docs/zcode-output/templates/zcode-workflow-templates-v1.0/state.yaml v1.0
+# 本文件为阶段三 B01 能力验证专用样本，存放于系统临时目录，
+# 不属于任何正式仓库内容；模板字段之外另加两类未知扩展字段。
+# ============================================================
+schema_version: "1.0"
+
+task:
+  id: "b01-yaml-l2-l4-verify"
+  name: "ZCode YAML L2~L4 实际能力验证"
+  contract_version: "1.0"
+  plan_version: "1.0"
+  status: READY # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+  risk_level: "R2" # R1 | R2 | R3
+  source_branch: "feat/b01-yaml-l2-l4-verify"
+  target_branch: "main"
+  current_batch: "B01"
+  blockers: []
+  next_action: "开始 B02：五条命令最小改造" # 下一步动作（实验二将定点更新本字段）
+  x_experiment_meta: # 未知扩展字段①：模板 task 节不含此键
+    sample_id: "B01-SIM-001"
+    note: "扩展字段应被读取者识别并原样保留"
+
+batches:
+  B01:
+    name: "ZCode YAML 能力实验"
+    status: "MERGED" # 批次状态机：PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+    dependencies: []
+    git:
+      baseline_commit: "7ef14c4a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+      implementation_head: "5a8fb30b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f"
+      validated_commit: "61f891c0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+      reviewed_commit: "61f891c0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+      merge_commit: "7ef14c4d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b"
+    reports:
+      implementation: []
+      verification:
+        - "plans/.verify/b01-yaml-l2-l4/report-v1.md"
+      review: []
+    quality_gates:
+      implementation: "PASSED"
+      verification: "PASSED" # ← 实验一定位目标③
+      review: "PENDING"
+      merge_approval: "PENDING"
+      post_merge: "PENDING"
+    blockers: []
+    outstanding_issues: []
+  B02:
+    name: "五条命令最小改造"
+    status: "PENDING"
+    dependencies:
+      - "B01"
+    git:
+      baseline_commit: null
+      implementation_head: null
+      validated_commit: null
+      reviewed_commit: null
+      merge_commit: null
+    reports:
+      implementation: []
+      verification: []
+      review: []
+    quality_gates:
+      implementation: "PENDING"
+      verification: "PENDING"
+      review: "PENDING"
+      merge_approval: "PENDING"
+      post_merge: "PENDING"
+    blockers: []
+    outstanding_issues: []
+
+history:
+  - timestamp: "2026-12-25T10:00:00+08:00"
+    actor: "zcode-command"
+    action: "INITIALIZED"
+    description: "初始化任务状态文件（实验样本）"
+    evidence:
+      - "task-contract.md"
+      - "batch-plan.md"
+  - timestamp: "2026-12-25T10:05:00+08:00"
+    actor: "zcode-command"
+    action: "UPDATED"
+    description: "登记 B01 批次信息 #值内含井号" # 行内注释样本
+    evidence: []
+  - timestamp: "2026-12-25T10:30:00+08:00"
+    actor: "zcode-command"
+    action: "UPDATED"
+    description: "实验二定点更新：task.status PLANNING→READY；task.next_action 变更"
+    evidence:
+      - "evidence/exp2_unified.diff"
+
+x_extension: # 未知扩展字段②：模板顶层不含此键
+  review_channel: "ChatGPT 独立复审"
+  special_chars: "含双引号\"与反斜杠\\的样本"
+  colon_and_hash: "值里带冒号: 与井号# 的字符串"
+  tags: [alpha, "beta: γ", '单引''转义']
+  multi_line: |
+    多行文本第一行（中文）。
+    多行文本第二行，缩进保持。
