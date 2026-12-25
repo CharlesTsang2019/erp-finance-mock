@@ -144,7 +144,7 @@ r3 报告与 r3 演示原件按历史版保留不改，以下表述以本报告�
 | `docs/zcode-output/evidence/b02-command-retrofit/self-check-r4-reverse.txt` | 新增：同一套断言指向 r3 态快照的输出，r4 段 26 项 FAIL，exit=1 | P1-02 |
 | `docs/zcode-output/evidence/b02-command-retrofit/demo4/run-log-r4.txt`、`demo4/r-5-remote-refresh.md` | 新增：四场景临时仓演示实录与判定记录 | P1-02 |
 | `docs/zcode-output/evidence/b02-command-retrofit/README.md` | 修订：r4 条目；demo4 与 r4 核验的口径说明 | P1-02 |
-| `docs/zcode-output/evidence/b02-command-retrofit/publish-blob-id-compare-r4.txt` | 新增：r4 发布一致性核验（Git blob 对象 ID 比对；由紧随的登记提交补入） | 发布登记 |
+| `docs/zcode-output/evidence/b02-command-retrofit/publish-blob-id-compare-r4.txt` | 新增：r4 发布一致性核验（Git blob 对象 ID 比对，66/66 一致；由紧随的登记提交补入） | 发布登记 |
 | `docs/zcode-output/reports/20261226_INFRA_WORKFLOW_STAGE3_B02_PR20_R4_REVISION_REPORT_v1.md` | 新增：本报告 | 全部 |
 | PR 描述（不产生提交） | 同步为 r4 现状 | 发布登记 |
 
@@ -154,8 +154,9 @@ r3 报告与 r3 演示原件按历史版保留不改，以下表述以本报告�
 | --- | --- |
 | 仓库／分支 | CharlesTsang2019/erp-finance-mock ／ `feat/b02-command-minimal-retrofit`（docs-only） |
 | 修订基线 | `a847e9b842a2cb60894e3f972892dee644554b6d`（第四轮复审对象 HEAD） |
-| r4 内容提交 | 见本节回填（本报告入库于该提交；泄露闸通过后推送） |
-| 一致性核验 | `publish-blob-id-compare-r4.txt`：Git blob 对象 ID 比对，绑定 r4 内容提交（范围＝该时点证据目录全部已入库文件＋v1/v1.1/r2/r3/r4 报告）；核验之后的提交＝登记提交（新增该核验记录＋README 回填＋本节回填），不在核验覆盖内，以 GitHub commit diff 逐笔可查 |
+| r4 内容提交 | `b244841`（完整号 `b244841f9b3050abd68d7d3a54e366ac44b40984`；11 文件 +828/−3，本报告入库于该提交；2026-12-26 泄露闸通过后推送，远端分支尖回读一致） |
+| 泄露闸 | §4.1 四条 grep 与全历史扫描在既有文件（lockfile 与两份既有报告）有已登记误报命中，本轮新增文件 0 命中，边界 lint 0 行；§4.2 tree／history／dist 三项均 exit 0、未登记命中 0（dist 扫描前 `pnpm build` exit 0） |
+| 一致性核验 | `publish-blob-id-compare-r4.txt`：Git blob 对象 ID 比对，66/66 一致，绑定 `b244841`（范围＝该时点证据目录全部已入库文件＋v1/v1.1/r2/r3/r4 报告）；核验之后的提交＝登记提交（新增该核验记录＋README 回填＋本节回填），不在核验覆盖内，以 GitHub commit diff 逐笔可查 |
 | PR | PR #20（目标 `main`，OPEN 不合并；等待下一轮独立复审，合并须另行授权） |
 
 ## 七、下一轮复核建议入口
