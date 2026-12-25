@@ -1,0 +1,43 @@
+== 步骤 0：基线提交 A（模拟某任务批次的代码提交）==
+$ git rev-parse HEAD
+SHA_A=f3fbd59acce57a3aa1146f1546ef77243fb7259f
+== 步骤 1：第 1 轮页面验证（按改造后 /verify 规则），绑定 target_commit=SHA_A ==
+$ 记录 target_commit = git rev-parse HEAD
+落盘 page-B1.md（首轮命名，无轮次后缀）
+== 步骤 2：纯文档提交 B（README）→ 演示 D-003 白名单豁免＋留痕 ==
+SHA_B=d42f66d06c6152fbbd44361d3e8211b2401c7df3
+SHA_A..SHA_B 涉及文件：
+task/README.md
+== 步骤 3：代码提交 C（app.txt 变更）→ 旧证据 STALE 判定 ==
+SHA_C=63436d5d0782ee3ac38e34ec7d0fcfe24fc92bdd
+SHA_A..SHA_C 涉及文件：
+task/README.md
+task/app.txt
+task/plans/.verify/demo-task/page-B1.md
+落盘 stale-mark-B1-r1.md（原 page-B1.md 未回改）
+== 步骤 4：第 2 轮验证（复验），另存 page-B1-r2.md，绑定 target_commit=SHA_C ==
+落盘 page-B1-r2.md（r2 命名，未覆盖首轮）
+== 步骤 5：第 1 轮审查（按改造后 /review 规则），落盘 review-B1-r1.md，绑定 target_commit=SHA_C ==
+落盘 review-B1-r1.md
+== 步骤 6：按审查意见返工（提交 D），第 2 轮审查落盘 review-B1-r2.md，绑定 target_commit=SHA_D ==
+SHA_D=e4a29c30b269f9e1c433a213a1ff033a24c2e947
+落盘 review-B1-r2.md（r2 命名，未覆盖 r1）
+== 步骤 7：纯文档提交 E → 终态「当前有效 vs 历史失效」判定表 ==
+SHA_E=a1173f8170160bcdc1b710d92c89896525e8582c（最终 HEAD）
+== 落盘清单 ==
+总计 24
+drwxrwxr-x 2 syn syn  160 12月25日 16:45 .
+drwxrwxr-x 3 syn syn   60 12月25日 16:45 ..
+-rw-rw-r-- 1 syn syn  423 12月25日 16:45 page-B1.md
+-rw-rw-r-- 1 syn syn  550 12月25日 16:45 page-B1-r2.md
+-rw-rw-r-- 1 syn syn  596 12月25日 16:45 review-B1-r1.md
+-rw-rw-r-- 1 syn syn  820 12月25日 16:45 review-B1-r2.md
+-rw-rw-r-- 1 syn syn  546 12月25日 16:45 stale-mark-B1-r1.md
+-rw-rw-r-- 1 syn syn 1154 12月25日 16:45 validity-final.md
+== 完整提交历史 ==
+a1173f8 docs: notes
+e4a29c3 fix: rework per review
+63436d5 feat: change code v2
+d42f66d docs: readme
+f3fbd59 chore: base code v1
+DEMO DONE

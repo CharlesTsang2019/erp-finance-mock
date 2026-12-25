@@ -1,0 +1,17 @@
+# B02 证据目录 SHA256 清单（生成于提交前，2026-12-25）
+# 用途：发布后与 GitHub 侧逐字节核验（sha256sum 对照）
+7de6724f1faa52cccb9b29f3c3743443910a325fc4e1d7608b12e911b8e4b39c  ./demo/page-B1.md
+add2dbe33833670cf9bc206439d9bdc23aca308c11dce2c0e77a363517a8f189  ./demo/page-B1-r2.md
+2ca54e3e81a8ac0b6600fc52800af1c8302b7bafd9ed14f1ce8798ac739a54a6  ./demo/review-B1-r1.md
+6bce94cb2d89aeb85b8cb0176432d3061c15154a9c01a78bc5f35b094b4a50eb  ./demo/review-B1-r2.md
+51d75c339c7c225b9f2698faa1f35b66a19aea5fb3f3b2b11b21270c40024298  ./demo/run-log.txt
+39d2ab8c11f910a1573d25d673496a0bc26bd90f0462582b5437fa83db99c699  ./demo/stale-mark-B1-r1.md
+2adc25e602c2047261bd2a1bcd02f40a9207df3cef97b665289d574d3c399f74  ./demo/validity-final.md
+190d88730902653b95bfe746f523218b0512e552b3c4041e5ccf2e34a586224a  ./demo/whitelist-exempt-B.md
+8ee561e107b4648436b84280861a0552e6d0b888e109760aa3d4060d405e42aa  ./diffs/dispatch.after.diff
+3bb10a114fd9dd440b77644bf5656d6f24ab6ebdd7734bb5505929e141dd666c  ./diffs/impl.after.diff
+f412f922650395d49965aa984f0e28f4d264f3bbe3ae5759c6afe8efc18f5ae8  ./diffs/review.after.diff
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./diffs/survey.after.diff
+79b135b2eff7711392c98c3335a2e9e0c27786c39ee67d0c082b6a13a3424450  ./diffs/verify.after.diff
+db957824060150049a2790b9e21af1def510fa47b5022b0015382c0cacdb4ff7  ./README.md
+a1dd966bc4bfc621c00dca9c6e36c6c935d0884a2450f42b7cad0abc114d38ec  ./self-check.txt
