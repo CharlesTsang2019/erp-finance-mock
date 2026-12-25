@@ -129,7 +129,7 @@
 ## 七、自动检查与人工检查结果
 
 - **自动检查**：36 项断言全部 PASS，exit=0（逐项清单见证据 `self-check.txt`；脚本为本地 `plans/b02-command-minimal-retrofit/self-check.sh`）。覆盖：四文件各新规则的标志性文本、survey 与改造前 cmp 逐字节一致、命令数量＝5、五文件 frontmatter 未动。
-- **泄露闸（自动，绑定提交 6fa2759）**：§4.1 四条原始 grep＋全历史 grep＋作者身份＋边界 lint——命中全部为已登记误报（lockfile FP-01～03、D3 报告自述行 FP-06～08、F1 报告 FP-05、G2 系列），无未登记命中；§4.2 三扫描 exit 全 0（tree 9 命中全登记／history 165 全登记／dist 6 全登记）。首跑曾有 1 处未登记命中＝本报告 §一 落的 40 位完整基线 SHA 内含 11 位连续数字段（`17251584204`），误中 fm-scan P1 手机号规则——已把该处改为短号 `4dbbab3` 并 amend（无登记、不改登记文件）。
+- **泄露闸（自动）**：§4.1 四条原始 grep＋全历史 grep＋作者身份＋边界 lint——命中全部为已登记误报（lockfile FP-01～03、D3 报告自述行 FP-06～08、F1 报告 FP-05、G2 系列），无未登记命中；§4.2 扫描经三轮迭代：①首跑 1 处未登记 P1＝本报告 §一 落的 40 位完整基线 SHA 内含 11 位连续数字段（形态同手机号，原串此处不落），改短号 `4dbbab3` 后 amend；②登记提交首版又添 2 处未登记（G2＝§十 的 PR 完整链接，归属＝本仓自身；P1＝上一条描述误报时落的 11 位原串）——改 PR 为相对写法、数字段断开表述；③终态：tree 与 history 扫描 untriaged=0 全绿（绑定本提交）。②所述已推历史的 2 处命中经用户裁定登记为误报 FP-09（G2＝本仓 PR 链接，豁免串取扫描器 group(1)＝owner/repo）与 FP-10（P1＝公开提交号十六进制子段），豁免范围均精确到「该文件×该串」；相关文档的统一清理待工作流项目完成后一并安排。
 - **人工检查**：四份 diff 逐块复核（§二表）；五文件全文复读一遍确认上下文通顺、无自相矛盾；演示产物逐份核对 SHA 与判定逻辑。
 - **代码闸说明**：本批无代码改动（命令文件不入库，docs-only 分支只含报告与证据），`pnpm tsc`／lint／单测基线不受影响，未重跑；docs md 不跑 prettier（仓库既有约定）。
 
@@ -158,5 +158,5 @@
 | 分支 | feat/b02-command-minimal-retrofit（docs-only，自基线 4dbbab3 切出；报告＋证据发布提交＝`6fa2759`） |
 | 报告 | docs/zcode-output/reports/20261225_INFRA_WORKFLOW_STAGE3_B02_COMMAND_MINIMAL_RETROFIT_v1.md（v1，DRAFT） |
 | 证据 | docs/zcode-output/evidence/b02-command-retrofit/（diffs×5＋demo×8＋self-check.txt＋manifest.txt＋publish-sha256-compare.txt，清单与 SHA256 见该目录 README/manifest） |
-| PR | [#20](https://github.com/CharlesTsang2019/erp-finance-mock/pull/20)（目标 main，OPEN 不合并；等待 ChatGPT 独立复审，合并须另行授权） |
+| PR | PR #20（目标 main，OPEN 不合并；等待 ChatGPT 独立复审，合并须另行授权） |
 | 一致性核验 | 已完成：17/17 文件本地 blob ↔ origin 分支 blob 全部一致（逐文件记录见证据 `publish-sha256-compare.txt`） |
