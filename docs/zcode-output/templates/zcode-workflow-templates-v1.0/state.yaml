@@ -1,0 +1,50 @@
+# 唯一权威运行状态文件
+# 修改规则：单写入者；每次变更追加 history；不得凭计划推断执行结果。
+
+schema_version: "1.0"
+
+task:
+  id: "<TASK-ID>"
+  name: "<任务名称>"
+  contract_version: "1.0"
+  plan_version: "1.0"
+  status: "PLANNING" # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+  risk_level: "R2" # R1 | R2 | R3
+  source_branch: "<source-branch>"
+  target_branch: "<target-branch>"
+  current_batch: "B01"
+  blockers: []
+  next_action: "完成任务契约与批次计划评审"
+
+batches:
+  B01:
+    name: "<批次名称>"
+    status: "PENDING" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+    dependencies: []
+    git:
+      baseline_commit: null
+      implementation_head: null
+      validated_commit: null
+      reviewed_commit: null
+      merge_commit: null
+    reports:
+      implementation: []
+      verification: []
+      review: []
+    quality_gates:
+      implementation: "PENDING" # NOT_REQUIRED | PENDING | RUNNING | PASSED | FAILED | BLOCKED | STALE
+      verification: "PENDING"
+      review: "PENDING"
+      merge_approval: "PENDING" # PENDING | APPROVED | REJECTED | NOT_REQUIRED
+      post_merge: "PENDING"
+    blockers: []
+    outstanding_issues: []
+
+history:
+  - timestamp: "<ISO-8601>"
+    actor: "<user|zcode-command|human>"
+    action: "INITIALIZED"
+    description: "初始化任务状态文件"
+    evidence:
+      - "task-contract.md"
+      - "batch-plan.md"
