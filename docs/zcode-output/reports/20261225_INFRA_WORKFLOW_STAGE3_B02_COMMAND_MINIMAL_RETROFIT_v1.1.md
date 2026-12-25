@@ -137,6 +137,6 @@
 | 分支 | feat/b02-command-minimal-retrofit（docs-only；修订基线＝PR #20 原尖 `b0c1f32`） |
 | 报告 | docs/zcode-output/reports/20261225_INFRA_WORKFLOW_STAGE3_B02_COMMAND_MINIMAL_RETROFIT_v1.1.md（v1.1，DRAFT；v1 全文保留不改） |
 | 证据新增 | docs/zcode-output/evidence/b02-command-retrofit/ 下 diffs/r1/（5 份增量 diff）＋demo2/（run-log-r1.txt＋7 份判定记录）＋self-check-r1.txt＋manifest-r1.txt |
-| 修订提交 | （见本节提交行，推送后回填） |
+| 修订提交 | `d74b55c`（16 个新增文件，零个既有文件改动；泄露闸 tree/history 双扫描 untriaged=0 全绿后推送） |
 | PR | PR #20（目标 main，OPEN 不合并；等待 ChatGPT 第二轮独立复审，合并须另行授权） |
-| 一致性核验 | （推送后核验回填） |
+| 一致性核验 | 已完成：34/34 文件（证据目录全部＋v1/v1.1 报告）本地 blob ↔ `origin/feat/b02-command-minimal-retrofit@ d74b55c` blob 一致（逐文件记录见证据 `publish-sha256-compare-r1.txt`） |
