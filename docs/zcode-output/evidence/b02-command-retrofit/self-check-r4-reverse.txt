@@ -1,0 +1,140 @@
+# self-check 生成时间：2026-12-26 00:14:33 +0800｜被检对象：快照目录 r3
+== P-01/P-03 /verify（verify.md）==
+PASS | verify:target_commit 必填字段 | 命中 6 次（要求 ≥3）| 「target_commit」
+PASS | verify:开工记录 git rev-parse HEAD | 命中 2 次（要求 ≥1）| 「git rev-parse HEAD」
+PASS | verify:复验轮次命名 | 命中 1 次（要求 ≥1）| 「page-<批号>-r<N>.md」
+PASS | verify:防覆盖 | 命中 1 次（要求 ≥1）| 「绝不覆盖已有文件」
+PASS | verify:历史保留 | 命中 1 次（要求 ≥1）| 「不删不改」
+PASS | verify:STALE 标记 | 命中 1 次（要求 ≥1）| 「STALE」
+PASS | verify:D-003 白名单 | 命中 1 次（要求 ≥1）| 「D-003」
+PASS | verify:豁免留痕三要素 | 命中 1 次（要求 ≥1）| 「批准者」
+== P-02 /review（review.md）==
+PASS | review:target_commit 必填字段 | 命中 4 次（要求 ≥3）| 「target_commit」
+PASS | review:落盘命名 | 命中 1 次（要求 ≥1）| 「review-<批号>-r<N>.md」
+PASS | review:防覆盖 | 命中 1 次（要求 ≥1）| 「绝不覆盖上一轮」
+PASS | review:复审轮次持久化 | 命中 2 次（要求 ≥1）| 「复审轮次」
+PASS | review:复审读上轮报告 | 命中 1 次（要求 ≥1）| 「先读上一轮报告文件」
+PASS | review:D-005 归档分流 | 命中 1 次（要求 ≥1）| 「D-005」
+PASS | review:正式报告入库目录 | 命中 1 次（要求 ≥1）| 「review-records」
+PASS | review:发布流程引用 | 命中 1 次（要求 ≥1）| 「§2.4」
+PASS | review:开工记录分支尖 | 命中 2 次（要求 ≥1）| 「git rev-parse <分支>」
+== YAML 护栏 /impl（impl.md）==
+PASS | impl:D-001 唯一写入者 | 命中 1 次（要求 ≥1）| 「D-001」
+PASS | impl:写前完整读取 | 命中 1 次（要求 ≥1）| 「完整 Read 全文」
+PASS | impl:锚点唯一 | 命中 1 次（要求 ≥1）| 「锚点在全文唯一」
+PASS | impl:备份与 SHA256 | 命中 2 次（要求 ≥2）| 「sha256sum」
+PASS | impl:Edit 定点修改 | 命中 1 次（要求 ≥1）| 「只用 Edit 定点修改」
+PASS | impl:禁整文件序列化回写 | 命中 1 次（要求 ≥1）| 「整文件序列化回写」
+PASS | impl:双解析器校验 | 命中 1 次（要求 ≥1）| 「双解析器」
+PASS | impl:YAML_OK 判据 | 命中 1 次（要求 ≥1）| 「YAML_OK」
+PASS | impl:解析级路径差异 | 命中 1 次（要求 ≥1）| 「路径差异比对」
+PASS | impl:Unified Diff 人工复核 | 命中 1 次（要求 ≥1）| 「Unified Diff」
+PASS | impl:失败恢复 cmp 字节级 | 命中 1 次（要求 ≥1）| 「cmp」
+PASS | impl:未过校验不得报成功 | 命中 1 次（要求 ≥1）| 「不得在任何报告或对话里声称」
+PASS | impl:B01 证据索引引用 | 命中 2 次（要求 ≥1）| 「docs/zcode-output/evidence/b01-yaml-l2-l4/」
+== 证据有效性 /dispatch（dispatch.md）==
+PASS | dispatch:target_commit 核对 | 命中 1 次（要求 ≥1）| 「target_commit」
+PASS | dispatch:STALE 处置 | 命中 1 次（要求 ≥1）| 「STALE」
+PASS | dispatch:D-003 白名单 | 命中 1 次（要求 ≥1）| 「D-003」
+PASS | dispatch:豁免留痕 | 命中 1 次（要求 ≥1）| 「留痕」
+== /survey 不改（survey.md）==
+PASS | survey:与改造前逐字节一致（cmp）
+== r1 定向修订 /verify P-01a（verify.md）==
+PASS | r1 verify:开工/报告/收尾均用 porcelain 检查 | 命中 3 次（要求 ≥3）| 「git status --porcelain」
+PASS | r1 verify:P-01a 编号出现（开工/报告/收尾） | 命中 3 次（要求 ≥3）| 「P-01a」
+PASS | r1 verify:脏工作区不自行清理 | 命中 1 次（要求 ≥1）| 「不自行 stash／reset／checkout／clean／提交」
+PASS | r1 verify:分支摘要不算干净证明 | 命中 1 次（要求 ≥1）| 「分支摘要不算干净证明」
+PASS | r1 verify:记录完整 SHA | 命中 1 次（要求 ≥1）| 「取完整 SHA」
+PASS | r1 verify:验证全程不动被验工作树 | 命中 1 次（要求 ≥1）| 「验证全程不切分支、不改代码、不动被验工作树」
+PASS | r1 verify:SHA 与工作区一致性字段（报告＋收尾） | 命中 2 次（要求 ≥2）| 「SHA 与工作区一致性」
+PASS | r1 verify:HEAD 变化不给当前有效通过 | 命中 1 次（要求 ≥1）| 「不得标记为针对当前 HEAD 的有效通过结果」
+PASS | r1 verify:不得用宽泛忽略规则掩盖真实改动 | 命中 1 次（要求 ≥1）| 「不得用宽泛忽略规则掩盖真实源码改动」
+== r1 定向修订 /review P-01b（review.md）==
+PASS | r1 review:P-01b 编号出现（核对＋报告字段） | 命中 3 次（要求 ≥2）| 「P-01b」
+PASS | r1 review:开工记录完整 SHA | 命中 1 次（要求 ≥1）| 「取完整 SHA」
+PASS | r1 review:已合并范围不得用前进 main 尖替换 | 命中 1 次（要求 ≥1）| 「不得用审查过程中前进的 main 尖替换原定审查范围」
+PASS | r1 review:出报告前结束核对 | 命中 1 次（要求 ≥1）| 「出报告前先做结束核对」
+PASS | r1 review:目标 SHA 稳定性字段 | 命中 2 次（要求 ≥2）| 「目标 SHA 稳定性」
+PASS | r1 review:目标变化不描述为新 SHA 的有效审查 | 命中 1 次（要求 ≥1）| 「不得描述为新 SHA 的有效审查」
+PASS | r1 review:增量复审建议（范围可识别时） | 命中 1 次（要求 ≥1）| 「增量复审建议」
+PASS | r1 review:历史结论永久对应原止提交 | 命中 1 次（要求 ≥1）| 「历史审查结论永久对应原止提交」
+PASS | r1 review:两口径不得混谈 | 命中 1 次（要求 ≥1）| 「两种口径不得混谈」
+== r1 全局：未动文件与 v1 态逐字节一致 ==
+PASS | r1 impl:与 v1 态逐字节一致（本轮未改）
+PASS | r1 dispatch:与 v1 态逐字节一致（本轮未改）
+PASS | r1 survey:与 v1 态逐字节一致（本轮未改）
+== r2 定向修订 /review P-01b 远端引用刷新（review.md）==
+PASS | r2 review:远端分支尖 ref 形态（开工＋结束核对） | 命中 2 次（要求 ≥2）| 「git rev-parse origin/<分支>」
+PASS | r2 review:结束核对先刷新远端引用 | 命中 1 次（要求 ≥1）| 「再次 `git fetch` 刷新远端引用」
+PASS | r2 review:本地 ref 未变不得表述为远端未变 | 命中 1 次（要求 ≥1）| 「不得把「本地 ref 未变」表述为「GitHub 远端目标未变」」
+PASS | r2 review:记录实际比较的 ref 名称与始末 SHA | 命中 1 次（要求 ≥1）| 「实际比较的 ref 名称」
+PASS | r2 review:一致判定带实际比较 ref | 命中 1 次（要求 ≥1）| 「一致（实际比较 ref＝」
+PASS | r2 review:目标 ref 名称与 SHA 一起写进报告 | 命中 1 次（要求 ≥1）| 「目标 ref 名称与 SHA 一起写进报告」
+PASS | r2 review:diff 与结束核对对同一目标 ref | 命中 1 次（要求 ≥1）| 「同一目标 ref」
+== r2 全局：未动文件与 r1 态逐字节一致 ==
+PASS | r2 verify:与 r1 态逐字节一致（本轮未改）
+PASS | r2 impl:与 r1 态逐字节一致（本轮未改）
+PASS | r2 dispatch:与 r1 态逐字节一致（本轮未改）
+PASS | r2 survey:与 r1 态逐字节一致（本轮未改）
+== r3 定向修订 /review 目标全程绑定开始 SHA（review.md；原 22 项中 4 项被 r4 取代，接替断言见 r4 段）==
+PASS | r3 review:开始 SHA 定义（第 1 条记录的完整 SHA） | 命中 1 次（要求 ≥1）| 「下称开始 SHA」
+PASS | r3 review:全程取审查目标一律用开始 SHA | 命中 1 次（要求 ≥1）| 「凡取审查目标之处一律用它」
+PASS | r3 review:不再用裸分支读方案 | 命中 0 次（要求 ＝0）| 「git show <分支>:<方案路径>」
+PASS | r3 review:读方案用开始 SHA | 命中 1 次（要求 ≥1）| 「git show <开始 SHA>:<方案路径>」
+PASS | r3 review:读 diff 前先做目标绑定核对（未合并分支目标） | 命中 1 次（要求 ≥1）| 「读 diff 前先做目标绑定核对（P-01b，未合并分支目标）」
+PASS | r3 review:开始记录/实际 diff/结束核对三者同一提交 | 命中 1 次（要求 ≥1）| 「三者必须是同一个提交」
+PASS | r3 review:绑定核对重跑第 1 条记录的目标 ref | 命中 1 次（要求 ≥1）| 「git rev-parse <目标 ref>」
+PASS | r3 review:绑定不等＝目标已变、不读 diff | 命中 1 次（要求 ≥1）| 「不等＝目标在开工后已变，不读 diff」
+PASS | r3 review:绑定不等不自行改记新 SHA | 命中 1 次（要求 ≥1）| 「不自行改记新 SHA」
+PASS | r3 review:不再用裸分支读 diff | 命中 0 次（要求 ＝0）| 「git diff origin/main...<分支>」
+PASS | r3 review:diff 右端不写 ref 名 | 命中 1 次（要求 ≥1）| 「不写 ref 名」
+PASS | r3 review:已合并范围两端显式提交号、无需绑定核对 | 命中 1 次（要求 ≥1）| 「无需绑定核对」
+PASS | r3 review:基点计算用开始 SHA | 命中 1 次（要求 ≥1）| 「git merge-base origin/main <开始 SHA>」
+PASS | r3 review:不再用裸分支算基点 | 命中 0 次（要求 ＝0）| 「git merge-base origin/main <分支>」
+== r3 全局：未动文件与 r2 态逐字节一致 ==
+PASS | r3 verify:与 r2 态逐字节一致（本轮未改）
+PASS | r3 impl:与 r2 态逐字节一致（本轮未改）
+PASS | r3 dispatch:与 r2 态逐字节一致（本轮未改）
+PASS | r3 survey:与 r2 态逐字节一致（本轮未改）
+== r4 定向修订 /review 读 diff 前刷新远端引用＋diff 两端固定提交（review.md）==
+FAIL | r4 review:开始 SHA 记作 START_SHA | 命中 0 次（要求 ≥1）| 「下称开始 SHA、记作 START_SHA」
+FAIL | r4 review:开工记录开始基点 SHA（START_BASE_SHA） | 命中 0 次（要求 ≥1）| 「开始基点 SHA（START_BASE_SHA」
+FAIL | r4 review:开始基点＝开工时 merge-base 的取值 | 命中 0 次（要求 ≥1）| 「`git merge-base origin/main <开始 SHA>` 的取值」
+FAIL | r4 review:已合并范围基点＝起提交号 | 命中 0 次（要求 ≥1）| 「已合并范围＝起提交号」
+FAIL | r4 review:diff 两个固定端点一并写进报告 | 命中 0 次（要求 ≥1）| 「两个固定端点，一并写进报告」
+FAIL | r4 review:此后 diff 两端不用 ref 现值重算 | 命中 0 次（要求 ≥1）| 「不用可能变化的 ref 现值重算」
+FAIL | r4 review:读 diff 前先刷新远端引用再比对 | 命中 0 次（要求 ≥1）| 「先刷新远端引用、再比对」
+FAIL | r4 review:刷新命令 git fetch origin | 命中 0 次（要求 ≥1）| 「`git fetch origin`」
+FAIL | r4 review:直接问远端 git ls-remote origin refs/heads/<分支> | 命中 0 次（要求 ≥1）| 「`git ls-remote origin refs/heads/<分支>`」
+FAIL | r4 review:刷新后重跑目标 ref 须等于开始 SHA | 命中 0 次（要求 ≥1）| 「随后重跑 `git rev-parse <目标 ref>`」
+FAIL | r4 review:刷新或查询失败＝远端查询失败 | 命中 0 次（要求 ≥1）| 「＝远端查询失败」
+FAIL | r4 review:查询失败同样失败关闭 | 命中 0 次（要求 ≥1）| 「同样失败关闭」
+FAIL | r4 review:查询失败在读取 diff 前停下问用户 | 命中 0 次（要求 ≥1）| 「在读取 diff 前停下问用户」
+FAIL | r4 review:不得拿本地旧引用顶替核对、不得继续读 diff | 命中 0 次（要求 ≥1）| 「不得拿本地旧引用顶替核对、不得继续读 diff」
+FAIL | r4 review:本地分支目标无远端引用可刷新 | 命中 0 次（要求 ≥1）| 「没有远端引用可刷新」
+FAIL | r4 review:不再用三点写法读未合并分支 diff（r3 断言接替） | 命中 1 次（要求 ＝0）| 「git diff origin/main...<开始 SHA>」
+FAIL | r4 review:全文不再出现 origin/main... 动态左端 | 命中 1 次（要求 ＝0）| 「origin/main...」
+FAIL | r4 review:diff 两端写固定提交号 | 命中 0 次（要求 ≥1）| 「`git diff <开始基点 SHA>..<开始 SHA>`」
+FAIL | r4 review:diff 左端不写 origin/main、右端不写本地分支名 | 命中 0 次（要求 ≥1）| 「左端不写 `origin/main`、右端不写本地分支名」
+FAIL | r4 review:类型检查基点取开工记录的开始基点 SHA | 命中 0 次（要求 ≥1）| 「未合并分支取开工记录的开始基点 SHA」
+FAIL | r4 review:基点不随 origin/main 后续前进重算 | 命中 0 次（要求 ≥1）| 「不随 origin/main 后续前进重算」
+FAIL | r4 review:结束核对得结束 SHA（END_SHA）须等于开始 SHA | 命中 0 次（要求 ≥1）| 「得结束 SHA（END_SHA），须等于开始 SHA」
+FAIL | r4 review:报告稳定性字段记 diff 两端提交号 | 命中 0 次（要求 ≥1）| 「diff 两端＝开始基点 SHA→开始 SHA」
+FAIL | r4 review:<分支> 全文恰 5 处（r3 断言接替，新增 refs/heads/<分支>） | 命中 4 次（要求 ＝5）| 「<分支>」
+PASS | r4 review:<分支> 5 处全为合法用法（origin/<分支>／本地目标的 git rev-parse <分支>／ls-remote 的 refs/heads/<分支>）| 裸分支残留 0
+FAIL | r4 review:第 4 条结束核对段出现 END_SHA 命名以外的改动，或未补 END_SHA
+FAIL | r4 review:改动面超出第 8/9/16/19/20 行，或五行未全部改动，或行数变化
+== r4 全局：未动文件与 r3 态逐字节一致 ==
+PASS | r4 verify:与 r3 态逐字节一致（本轮未改）
+PASS | r4 impl:与 r3 态逐字节一致（本轮未改）
+PASS | r4 dispatch:与 r3 态逐字节一致（本轮未改）
+PASS | r4 survey:与 r3 态逐字节一致（本轮未改）
+== 全局 ==
+PASS | 命令数量＝5（未新增第六条）
+PASS | verify:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 页面验证：新开会话用调试 Chrome」
+PASS | review:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 代码审查：只读」
+PASS | impl:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 按方案实施一批」
+PASS | dispatch:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 多批任务的调度」
+PASS | survey:frontmatter 未动 | 命中 1 次（要求 ≥1）| 「description: 调研并出方案」
+
+RESULT: HAS FAIL
