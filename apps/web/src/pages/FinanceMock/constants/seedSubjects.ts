@@ -1,29 +1,63 @@
-import type { MockSubject } from '../services/types';
+import type {
+  MockAuxDimension,
+  MockDirection,
+  MockSubject,
+  MockSubjectCategory,
+} from '../services/types';
 
 /**
  * 科目种子：小企业会计准则常用科目（一级 4 位为主，个别二级演示级次）。
- * id 即科目编码。
+ * id 即科目编码；类别按编码首位归类；已使用科目不能删除、只能封存（删除校验在 subjectApi）。
+ * 用紧凑元数据表＋装配函数生成，避免逐条对象字面量的结构性重复（PR #17 重复率门禁）。
+ * level 由 4-2-2-2 级次规则按编码长度推导（4 位一级，每 +2 位升一级）。
  */
-export const SEED_SUBJECTS: MockSubject[] = [
-  { id: '1001', code: '1001', name: '库存现金', level: 1 },
-  { id: '1002', code: '1002', name: '银行存款', level: 1 },
-  { id: '100201', code: '100201', name: '工行', level: 2, parentCode: '1002' },
-  { id: '100202', code: '100202', name: '建行', level: 2, parentCode: '1002' },
-  { id: '1122', code: '1122', name: '应收账款', level: 1 },
-  { id: '1123', code: '1123', name: '预付账款', level: 1 },
-  { id: '1403', code: '1403', name: '原材料', level: 1 },
-  { id: '1405', code: '1405', name: '库存商品', level: 1 },
-  { id: '1601', code: '1601', name: '固定资产', level: 1 },
-  { id: '1602', code: '1602', name: '累计折旧', level: 1 },
-  { id: '2202', code: '2202', name: '应付账款', level: 1 },
-  { id: '2211', code: '2211', name: '应付职工薪酬', level: 1 },
-  { id: '2221', code: '2221', name: '应交税费', level: 1 },
-  { id: '4001', code: '4001', name: '实收资本', level: 1 },
-  { id: '5001', code: '5001', name: '生产成本', level: 1 },
-  { id: '5101', code: '5101', name: '制造费用', level: 1 },
-  { id: '6001', code: '6001', name: '主营业务收入', level: 1 },
-  { id: '6401', code: '6401', name: '主营业务成本', level: 1 },
-  { id: '6601', code: '6601', name: '销售费用', level: 1 },
-  { id: '6602', code: '6602', name: '管理费用', level: 1 },
-  { id: '6603', code: '6603', name: '财务费用', level: 1 },
+type SubjectSeedRow = [
+  code: string,
+  name: string,
+  parentCode: string | undefined,
+  category: MockSubjectCategory,
+  direction: MockDirection,
+  isCash: boolean,
+  isProfitLoss: boolean,
+  auxDimensions: MockAuxDimension[],
 ];
+
+const SUBJECT_SEED_ROWS: SubjectSeedRow[] = [
+  ['1001', '库存现金', undefined, 'ASSET', 'DEBIT', true, false, []],
+  ['1002', '银行存款', undefined, 'ASSET', 'DEBIT', true, false, []],
+  ['100201', '工行', '1002', 'ASSET', 'DEBIT', true, false, []],
+  ['100202', '建行', '1002', 'ASSET', 'DEBIT', true, false, []],
+  ['1122', '应收账款', undefined, 'ASSET', 'DEBIT', false, false, ['CUSTOMER']],
+  ['1123', '预付账款', undefined, 'ASSET', 'DEBIT', false, false, ['SUPPLIER']],
+  ['1403', '原材料', undefined, 'ASSET', 'DEBIT', false, false, []],
+  ['1405', '库存商品', undefined, 'ASSET', 'DEBIT', false, false, []],
+  ['1601', '固定资产', undefined, 'ASSET', 'DEBIT', false, false, []],
+  ['1602', '累计折旧', undefined, 'ASSET', 'CREDIT', false, false, []],
+  ['2202', '应付账款', undefined, 'LIABILITY', 'CREDIT', false, false, ['SUPPLIER']],
+  ['2211', '应付职工薪酬', undefined, 'LIABILITY', 'CREDIT', false, false, ['EMPLOYEE']],
+  ['2221', '应交税费', undefined, 'LIABILITY', 'CREDIT', false, false, []],
+  ['4001', '实收资本', undefined, 'EQUITY', 'CREDIT', false, false, []],
+  ['5001', '生产成本', undefined, 'COST', 'DEBIT', false, false, []],
+  ['5101', '制造费用', undefined, 'COST', 'DEBIT', false, false, ['DEPARTMENT']],
+  ['6001', '主营业务收入', undefined, 'PROFIT_LOSS', 'CREDIT', false, true, []],
+  ['6401', '主营业务成本', undefined, 'PROFIT_LOSS', 'DEBIT', false, true, []],
+  ['6601', '销售费用', undefined, 'PROFIT_LOSS', 'DEBIT', false, true, ['DEPARTMENT']],
+  ['6602', '管理费用', undefined, 'PROFIT_LOSS', 'DEBIT', false, true, ['DEPARTMENT']],
+  ['6603', '财务费用', undefined, 'PROFIT_LOSS', 'DEBIT', false, true, []],
+];
+
+export const SEED_SUBJECTS: MockSubject[] = SUBJECT_SEED_ROWS.map(
+  ([code, name, parentCode, category, direction, isCash, isProfitLoss, auxDimensions]) => ({
+    id: code,
+    code,
+    name,
+    level: (code.length - 4) / 2 + 1,
+    parentCode,
+    category,
+    direction,
+    isCash,
+    isProfitLoss,
+    auxDimensions,
+    sealed: false,
+  }),
+);

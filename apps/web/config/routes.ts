@@ -1,3 +1,39 @@
+/** 基础设置子页（数据化装配，避免逐条路由对象的同构重复——PR #17 重复率门禁） */
+const SETTINGS_PAGES = [
+  { path: '/op4/settings/book', name: '账套参数', component: './FinanceMock/Settings/Book' },
+  { path: '/op4/settings/periods', name: '会计期间', component: './FinanceMock/Settings/Periods' },
+  {
+    path: '/op4/settings/subjects',
+    name: '会计科目',
+    component: './FinanceMock/Settings/Subjects',
+  },
+  {
+    path: '/op4/settings/aux-dims',
+    name: '辅助核算档案',
+    component: './FinanceMock/Settings/AuxDims',
+  },
+  {
+    path: '/op4/settings/partner-mappings',
+    name: '往来单位对照',
+    component: './FinanceMock/Settings/PartnerMappings',
+  },
+  {
+    path: '/op4/settings/pay-accounts',
+    name: '付款方式与银行账户',
+    component: './FinanceMock/Settings/PayAccounts',
+  },
+  {
+    path: '/op4/settings/cash-flow-items',
+    name: '现金流量项目',
+    component: './FinanceMock/Settings/CashFlowItems',
+  },
+  {
+    path: '/op4/settings/voucher-templates',
+    name: '凭证模板',
+    component: './FinanceMock/Settings/VoucherTemplates',
+  },
+];
+
 export default [
   {
     path: '/user',
@@ -10,6 +46,7 @@ export default [
     routes: [
       { path: '/op4', redirect: '/op4/workbench', exact: true },
       { path: '/op4/workbench', name: '财务工作台', component: './FinanceMock/Workbench' },
+      { path: '/op4/settings', name: '基础设置', routes: SETTINGS_PAGES },
       { path: '/op4/vouchers', name: '凭证管理', component: './FinanceMock/Vouchers' },
     ],
   },

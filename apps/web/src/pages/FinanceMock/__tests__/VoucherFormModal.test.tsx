@@ -177,7 +177,7 @@ beforeEach(() => {
   SEED_SUBJECTS.splice(
     0,
     SEED_SUBJECTS.length,
-    fullSubjects[subjectIndex('1002')],
+    fullSubjects[subjectIndex('1001')],
     fullSubjects[subjectIndex('6001')],
   );
   finMockReset();
@@ -266,7 +266,7 @@ describe('VoucherFormModal 组件测试', () => {
     await settle();
     setInputValue(inputByPlaceholder('如：收到客户货款')!, '测试收款');
     fillRow(entryRows()[0], '收银行', '100');
-    await pickSubject(entryRows()[0], '1002 银行存款');
+    await pickSubject(entryRows()[0], '1001 库存现金');
     click(creatorButton()!);
     await settle();
     setInputValue(inputByPlaceholder('贷方金额', entryRows()[1])!, '100');
@@ -281,7 +281,7 @@ describe('VoucherFormModal 组件测试', () => {
     expect(created).toBeTruthy();
     expect(created?.status).toBe('DRAFT');
     expect(created?.entries).toHaveLength(2);
-    expect(created?.entries[0].subjectCode).toBe('1002');
+    expect(created?.entries[0].subjectCode).toBe('1001');
     expect(created?.entries[0].debit).toBe(100);
     expect(created?.entries[1].subjectCode).toBe('6001');
     expect(created?.entries[1].credit).toBe(100);
@@ -295,8 +295,8 @@ describe('VoucherFormModal 组件测试', () => {
       entries: [
         {
           id: 'e1',
-          subjectCode: '1002',
-          subjectName: '银行存款',
+          subjectCode: '1001',
+          subjectName: '库存现金',
           summary: '收银行',
           debit: 100,
           credit: 0,
