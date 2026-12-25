@@ -1,0 +1,106 @@
+# ============================================================
+# state.yaml —— 工作流状态文件（B01 实验三样本：L4 可靠写回压力样本）
+# 特征清单：中文内容／YAML 注释／未知扩展字段／多层嵌套／空数组／
+#           多条 history／带特殊字符的字符串／带冒号与井号的字符串
+# 依据模板：docs/zcode-output/templates/zcode-workflow-templates-v1.0/state.yaml v1.0
+# 本文件为实验专用样本，仅存于系统临时目录，不属于任何正式仓库。
+# ============================================================
+schema_version: "1.0"
+
+task:
+  id: "b01-yaml-l4-stress"
+  name: "L4 可靠写回压力样本"
+  contract_version: "1.0"
+  plan_version: "1.0"
+  status: "IN_PROGRESS" # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+  risk_level: "R1" # R1 | R2 | R3
+  source_branch: "feat/b01-yaml-l4-stress"
+  target_branch: "main"
+  current_batch: "B01"
+  blockers: []
+  next_action: "L4 写回已完成，等待结果核对" # 实验三将定点更新本字段
+  x_stress_meta: # 未知扩展字段①：嵌套对象，含特殊类型值
+    flag: true
+    ratio: 0.75
+    count: 3
+    tags: [alpha, "beta: γ", '单引''转义']
+    empty_map: {}
+    note: "值内含双引号\"、反斜杠\\、冒号: 与井号#"
+
+batches:
+  B01:
+    name: "L4 写回实验"
+    status: "IMPLEMENTED" # 批次状态机：PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+    dependencies: []
+    git:
+      baseline_commit: "7ef14c4a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+      implementation_head: "d3783670a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e"
+      validated_commit: null
+      reviewed_commit: null
+      merge_commit: null
+    reports:
+      implementation: []
+      verification: []
+      review: []
+    quality_gates:
+      implementation: "PASSED"
+      verification: "PENDING"
+      review: "PENDING"
+      merge_approval: "PENDING"
+      post_merge: "PENDING"
+    blockers: []
+    outstanding_issues:
+      - id: "OI-001"
+        desc: "遗留问题样例：值含冒号: 与井号#"
+        owner: "impl"
+
+history:
+  - timestamp: "2026-12-25T09:00:00+08:00"
+    actor: "zcode-command"
+    action: "INITIALIZED"
+    description: "创建压力样本状态文件"
+    evidence:
+      - "task-contract.md"
+  - timestamp: "2026-12-25T09:10:00+08:00"
+    actor: "zcode-command"
+    action: "UPDATED"
+    description: "写入 x_writer_config 写回策略 #值内含井号" # 行内注释样本①
+    evidence: []
+  - timestamp: "2026-12-25T09:20:00+08:00"
+    actor: "zcode-command"
+    action: "UPDATED"
+    description: "登记 outstanding_issues 一条"
+    evidence: []
+  - timestamp: "2026-12-25T09:30:00+08:00"
+    actor: "zcode-command"
+    action: "UPDATED"
+    description: "L4 实验三：task.next_action 定点更新完成"
+    evidence:
+      - "evidence/exp3_unified.diff"
+
+x_writer_config: # 未知扩展字段②：顶层小节
+  writer:
+    unique_writer: "impl" # D-001：唯一写入者
+    strategy: "点编辑＋写后解析校验"
+    retry:
+      max_attempts: 3
+      backoff_seconds: 2
+    channels: [] # 空数组样本①
+    template: "默认模板：{task} / {batch}"
+
+x_items: # 未知扩展字段③：对象数组，多层嵌套
+  - id: "ITEM-001"
+    label: "带冒号: 与井号# 的标签"
+    note: '单引号样本：它''含转义引号'
+    payload:
+      deep:
+        deeper:
+          deepest: "四层嵌套值（中文）"
+  - id: "ITEM-002"
+    label: "多行折标量"
+    note: >
+      折叠标量第一行
+      折叠标量第二行
+    payload: {} # 空映射样本②
+
+# 文件以注释结束（末尾注释样本）

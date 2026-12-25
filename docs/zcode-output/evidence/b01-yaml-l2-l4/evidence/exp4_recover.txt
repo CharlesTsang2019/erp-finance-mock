@@ -1,0 +1,28 @@
+=== 步骤1：原始文件与备份 ===
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp4/state.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp4/backup.yaml
+=== 步骤2：制造格式错误版本（模拟坏写：行首两空格缩进被替换为 Tab）===
+--- 坏写后的第 21 行（cat -A 显示控制字符，^I=Tab）---
+^I next_action: "M-fM-^IM-'M-hM-!M-^L L4 M-eM-^OM-/M-iM-^]M- M-eM-^FM-^YM-eM-^[M-^^M-iM-*M-^LM-hM-/M-^A" # M-eM-.M-^^M-iM-*M-^LM-dM-8M-^IM-eM-0M-^FM-eM-.M-^ZM-gM-^BM-9M-fM-^[M-4M-fM-^VM-0M-fM-^\M-,M-eM--M-^WM-fM-.M-5$
+=== 步骤3：解析器检测（期望报 YAML_ERROR＋精确定位，exit=2）===
+YAML_ERROR: YAMLException
+tab characters must not be used in indentation (21:1)
+
+ 18 |   target_branch: "main"
+ 19 |   current_batch: "B01"
+ 20 |   blockers: []
+ 21 | → next_action: "执行 L4 可靠写回验证" # ...
+------^
+ 22 |   x_stress_meta: # 未知扩展字段①：嵌套对象 ...
+ 23 |     flag: true
+位置: line=21 column=1
+validate.js exit=2
+YAML_ERROR (yaml pkg): All collection items must start at the same column
+validate2.js exit=2
+=== 步骤4：恢复 ===
+=== 步骤5：恢复核验（SHA256＋cmp 字节级比对）===
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp4/state.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp4/backup.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp4/work.yaml
+cmp: 恢复文件与原始文件逐字节一致
+YAML_OK (js-yaml 4.3.3)

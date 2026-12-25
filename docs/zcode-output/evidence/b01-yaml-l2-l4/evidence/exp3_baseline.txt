@@ -1,0 +1,42 @@
+=== 原始样本双解析器校验 ===
+YAML_OK (js-yaml 4.3.3)
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+=== 原始样本基线（字节/行数/SHA256）===
+ 100 3553 exp3/state.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp3/state.yaml
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp3/work.yaml
+=== 原始注释清单 ===
+1: # ============================================================
+2: # state.yaml —— 工作流状态文件（B01 实验三样本：L4 可靠写回压力样本）
+3: # 特征清单：中文内容／YAML 注释／未知扩展字段／多层嵌套／空数组／
+4: #           多条 history／带特殊字符的字符串／带冒号与井号的字符串
+5: # 依据模板：docs/zcode-output/templates/zcode-workflow-templates-v1.0/state.yaml v1.0
+6: # 本文件为实验专用样本，仅存于系统临时目录，不属于任何正式仓库。
+7: # ============================================================
+15: # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+16: # R1 | R2 | R3
+21: # 实验三将定点更新本字段
+22: # 未知扩展字段①：嵌套对象，含特殊类型值
+33: # 批次状态机：PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+67: # 行内注释样本①
+75: # 未知扩展字段②：顶层小节
+77: # D-001：唯一写入者
+82: # 空数组样本①
+85: # 未知扩展字段③：对象数组，多层嵌套
+98: # 空映射样本②
+100: # 文件以注释结束（末尾注释样本）
+=== 原始路径快照（x_ 开头未知字段）===
+x_writer_config.writer.unique_writer = "impl"
+x_writer_config.writer.strategy = "点编辑＋写后解析校验"
+x_writer_config.writer.retry.max_attempts = 3
+x_writer_config.writer.retry.backoff_seconds = 2
+x_writer_config.writer.channels = []
+x_writer_config.writer.template = "默认模板：{task} / {batch}"
+x_items[0].id = "ITEM-001"
+x_items[0].label = "带冒号: 与井号# 的标签"
+x_items[0].note = "单引号样本：它'含转义引号"
+x_items[0].payload.deep.deeper.deepest = "四层嵌套值（中文）"
+x_items[1].id = "ITEM-002"
+x_items[1].label = "多行折标量"
+x_items[1].note = "折叠标量第一行 折叠标量第二行\n"
+x_items[1].payload = {}

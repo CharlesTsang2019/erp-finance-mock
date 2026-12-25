@@ -1,0 +1,19 @@
+1: # ============================================================
+2: # state.yaml —— 工作流状态文件（B01 实验三样本：L4 可靠写回压力样本）
+3: # 特征清单：中文内容／YAML 注释／未知扩展字段／多层嵌套／空数组／
+4: #           多条 history／带特殊字符的字符串／带冒号与井号的字符串
+5: # 依据模板：docs/zcode-output/templates/zcode-workflow-templates-v1.0/state.yaml v1.0
+6: # 本文件为实验专用样本，仅存于系统临时目录，不属于任何正式仓库。
+7: # ============================================================
+15: # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+16: # R1 | R2 | R3
+21: # 实验三将定点更新本字段
+22: # 未知扩展字段①：嵌套对象，含特殊类型值
+33: # 批次状态机：PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+67: # 行内注释样本①
+81: # 未知扩展字段②：顶层小节
+83: # D-001：唯一写入者
+88: # 空数组样本①
+91: # 未知扩展字段③：对象数组，多层嵌套
+104: # 空映射样本②
+106: # 文件以注释结束（末尾注释样本）

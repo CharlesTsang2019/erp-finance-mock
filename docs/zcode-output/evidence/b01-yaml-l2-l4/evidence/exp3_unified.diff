@@ -1,0 +1,24 @@
+--- exp3/state.yaml	2026-12-25 15:44:07.114897881 +0800
++++ exp3/work.yaml	2026-12-25 15:44:25.863223522 +0800
+@@ -18,7 +18,7 @@
+   target_branch: "main"
+   current_batch: "B01"
+   blockers: []
+-  next_action: "执行 L4 可靠写回验证" # 实验三将定点更新本字段
++  next_action: "L4 写回已完成，等待结果核对" # 实验三将定点更新本字段
+   x_stress_meta: # 未知扩展字段①：嵌套对象，含特殊类型值
+     flag: true
+     ratio: 0.75
+@@ -71,6 +71,12 @@
+     action: "UPDATED"
+     description: "登记 outstanding_issues 一条"
+     evidence: []
++  - timestamp: "2026-12-25T09:30:00+08:00"
++    actor: "zcode-command"
++    action: "UPDATED"
++    description: "L4 实验三：task.next_action 定点更新完成"
++    evidence:
++      - "evidence/exp3_unified.diff"
+ 
+ x_writer_config: # 未知扩展字段②：顶层小节
+   writer:

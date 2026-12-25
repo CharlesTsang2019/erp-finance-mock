@@ -1,0 +1,14 @@
+1: # ============================================================
+2: # state.yaml —— 工作流状态文件（B01 实验一/二样本）
+3: # 依据模板：docs/zcode-output/templates/zcode-workflow-templates-v1.0/state.yaml v1.0
+4: # 本文件为阶段三 B01 能力验证专用样本，存放于系统临时目录，
+5: # 不属于任何正式仓库内容；模板字段之外另加两类未知扩展字段。
+6: # ============================================================
+14: # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+15: # R1 | R2 | R3
+20: # 下一步动作（实验二将定点更新本字段）
+21: # 未知扩展字段①：模板 task 节不含此键
+28: # 批次状态机：PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+43: # ← 实验一定位目标③
+84: # 行内注释样本
+93: # 未知扩展字段②：模板顶层不含此键

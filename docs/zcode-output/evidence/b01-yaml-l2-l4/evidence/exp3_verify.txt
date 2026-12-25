@@ -1,0 +1,62 @@
+=== ①③④ 解析级路径差异（期望：仅 task.next_action ＋ history[3] 新增叶子，其余含全部未知字段零变化）===
+CHANGE history[3].action
+  before: "<absent>"
+  after : "UPDATED"
+CHANGE history[3].actor
+  before: "<absent>"
+  after : "zcode-command"
+CHANGE history[3].description
+  before: "<absent>"
+  after : "L4 实验三：task.next_action 定点更新完成"
+CHANGE history[3].evidence[0]
+  before: "<absent>"
+  after : "evidence/exp3_unified.diff"
+CHANGE history[3].timestamp
+  before: "<absent>"
+  after : "2026-12-25T09:30:00+08:00"
+CHANGE task.next_action
+  before: "执行 L4 可靠写回验证"
+  after : "L4 写回已完成，等待结果核对"
+CHANGED_PATHS = 6
+=== ⑤ 双解析器格式校验（修改后）===
+YAML_OK (js-yaml 4.3.3)
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+=== ② 注释保留核对（去掉行号后逐条比对，期望完全一致）===
+17 条注释文本全部保留、逐字一致（行号偏移属插入 4 行的正常位移）
+=== ② 补充：未知字段路径集合比对（期望无差异）===
+未知字段（含 task.x_stress_meta）全部原样保留
+=== ⑥ 统一差异 ===
+--- exp3/state.yaml	2026-12-25 15:44:07.114897881 +0800
++++ exp3/work.yaml	2026-12-25 15:44:25.863223522 +0800
+@@ -18,7 +18,7 @@
+   target_branch: "main"
+   current_batch: "B01"
+   blockers: []
+-  next_action: "执行 L4 可靠写回验证" # 实验三将定点更新本字段
++  next_action: "L4 写回已完成，等待结果核对" # 实验三将定点更新本字段
+   x_stress_meta: # 未知扩展字段①：嵌套对象，含特殊类型值
+     flag: true
+     ratio: 0.75
+@@ -71,6 +71,12 @@
+     action: "UPDATED"
+     description: "登记 outstanding_issues 一条"
+     evidence: []
++  - timestamp: "2026-12-25T09:30:00+08:00"
++    actor: "zcode-command"
++    action: "UPDATED"
++    description: "L4 实验三：task.next_action 定点更新完成"
++    evidence:
++      - "evidence/exp3_unified.diff"
+ 
+ x_writer_config: # 未知扩展字段②：顶层小节
+   writer:
+=== ⑦ 截断/损坏检查：行数·字节数·末尾 3 行·SHA256 ===
+ 100 3553 exp3/state.yaml
+ 106 3777 exp3/work.yaml
+ 206 7330 总计
+--- 修改后文件末尾 3 行 ---
+    payload: {} # 空映射样本②
+
+# 文件以注释结束（末尾注释样本）
+81085fe0172fdc1aedc1de1cbcf6250312f0923e0fcdc084f8736107be62cf15  exp3/state.yaml
+dfa3b850f4c44a1dba282e851bb506b60e8e787b1dc98b4b61a655e5af77fbfa  exp3/work.yaml
