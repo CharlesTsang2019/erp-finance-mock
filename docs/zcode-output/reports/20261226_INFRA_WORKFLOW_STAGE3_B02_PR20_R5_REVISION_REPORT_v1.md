@@ -189,9 +189,9 @@ r4 报告与 r4 演示原件按历史版保留不改，以下表述以本报告�
 | --- | --- |
 | 仓库／分支 | CharlesTsang2019/erp-finance-mock ／ `feat/b02-command-minimal-retrofit`（docs-only） |
 | 修订基线 | `3d8d06da3b7e45b43aa86546711cef68fe669fc1`（第五轮复审对象 HEAD） |
-| r5 内容提交 | （本报告入库于该提交，提交号无法写进自身——由紧随的登记提交回填） |
-| 泄露闸 | （本报告入库后对 HEAD 实跑 §4.1 与 §4.2，结果由紧随的登记提交回填；通过后才推送） |
-| 一致性核验 | `publish-blob-id-compare-r5.txt`（推送并 fetch 后生成，由登记提交补入；结果与绑定提交由登记提交回填） |
+| r5 内容提交 | `a96c7dd`（完整号 `a96c7dd2abcf202187bd20fc451716e1c42ce3b7`；11 文件 +1251/−3，本报告入库于该提交；2026-12-26 泄露闸通过后推送，`git ls-remote --exit-code origin refs/heads/feat/b02-command-minimal-retrofit` 回读的远端分支尖与之一致） |
+| 泄露闸 | §4.1 四条 grep：内网 IP、口令类 0 命中；邮箱与公司标识两条的命中全部落在既有文件（`pnpm-lock.yaml` 的已登记误报＋两份既有交付报告的已登记误报），本轮新增文件 0 命中；全历史扫描命中数与基线 `3d8d06d` 相同（本轮提交补丁 0 命中）；作者／提交者身份无变化；边界 lint 0 行。§4.2 tree／history／dist 三项均 exit 0、未登记命中 0（dist 扫描沿用 2026-12-26 00:18 的 build 产物——本轮无源码改动，最近一次非文档提交早于该次 build，未重建） |
+| 一致性核验 | `publish-blob-id-compare-r5.txt`：Git blob 对象 ID 比对，77/77 一致，绑定 `a96c7dd`（范围＝该时点证据目录全部已入库文件＋v1/v1.1/r2/r3/r4/r5 报告）；核验之后的提交＝登记提交（新增该核验记录＋README 回填＋本节回填），不在核验覆盖内，以 GitHub commit diff 逐笔可查 |
 | PR | PR #20（目标 `main`，OPEN 不合并；等待下一轮独立复审，合并须另行授权） |
 
 ## 七、下一轮复核建议入口

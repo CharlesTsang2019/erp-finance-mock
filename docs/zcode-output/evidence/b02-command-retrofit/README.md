@@ -56,7 +56,7 @@
 | `impl-sha-evidence-r3.md` | 第三轮复审 P1-03：实例证据结论等级修订——三类证据分开（公开报告记载的历史执行记录／Git 对象库提交关系／本轮独立执行），结论降为「可追溯，未达原始证据完整、可独立复验」 |
 | `publish-blob-id-compare-r3.txt` | r3 发布一致性核验（Git blob 对象 ID 比对，55/55 一致；绑定 r3 内容提交 `e8bb623`＝C2，算法与两侧取值见文件头注） |
 | `publish-blob-id-compare-r4.txt` | r4 发布一致性核验（Git blob 对象 ID 比对，66/66 一致；绑定 r4 内容提交 `b244841`，完整 SHA 与两侧取值见文件头注） |
-| `publish-blob-id-compare-r5.txt` | r5 发布一致性核验（Git blob 对象 ID 比对；绑定 r5 内容提交，完整 SHA、文件数与两侧取值见文件头注） |
+| `publish-blob-id-compare-r5.txt` | r5 发布一致性核验（Git blob 对象 ID 比对，77/77 一致；绑定 r5 内容提交 `a96c7dd`，完整 SHA 与两侧取值见文件头注） |
 
 ## 演示可复现性口径（R2-05 修正）
 
