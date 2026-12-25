@@ -73,8 +73,8 @@
 | --- | --- |
 | 仓库／分支 | CharlesTsang2019/erp-finance-mock ／ `feat/b02-command-minimal-retrofit`（docs-only） |
 | 修订基线 | `22f1d22`（第二轮复审对象 HEAD） |
-| r2 内容提交 | 待回填（本报告入库于该提交；推送后由下一笔提交回填完整 SHA） |
-| 一致性核验 | `publish-sha256-compare-r2.txt` 绑定 r2 内容提交尖，核验范围＝该时点全部入库文件（除 compare 文件自身）；核验提交之后的提交（compare 入库＋本节回填＋ README 补一行）以 GitHub commit diff 逐笔可查 |
+| r2 内容提交 | `94aaaf3`（完整号 `94aaaf3e4cc55f92075a7aab9df5de61087019e0`；10 文件 +342/-19，本报告入库于该提交；2026-12-25 推送，泄露闸 §4.1 ＋§4.2 全绿后推送） |
+| 一致性核验 | `publish-sha256-compare-r2.txt`：44/44 一致，绑定 `94aaaf3` 尖（范围＝该时点证据目录全部已入库文件除 compare 自身＋ v1/v1.1/r2 报告）；核验之后的提交＝本文件入库提交（新增 compare ＋ README 两处补行＋本节回填）以 GitHub commit diff 逐笔可查 |
 | PR | PR #20（目标 `main`，OPEN 不合并；等待 ChatGPT 第三轮定向复核，合并须另行授权） |
 
 ## 六、第三轮复核建议入口
