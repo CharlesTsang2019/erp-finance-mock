@@ -64,7 +64,7 @@
 | `publish-blob-id-compare-r3.txt` | r3 发布一致性核验（Git blob 对象 ID 比对，55/55 一致；绑定 r3 内容提交 `e8bb623`＝C2，算法与两侧取值见文件头注） |
 | `publish-blob-id-compare-r4.txt` | r4 发布一致性核验（Git blob 对象 ID 比对，66/66 一致；绑定 r4 内容提交 `b244841`，完整 SHA 与两侧取值见文件头注） |
 | `publish-blob-id-compare-r5.txt` | r5 发布一致性核验（Git blob 对象 ID 比对，77/77 一致；绑定 r5 内容提交 `a96c7dd`，完整 SHA 与两侧取值见文件头注） |
-| `publish-blob-id-compare-r6.txt` | r6 发布一致性核验（Git blob 对象 ID 比对；绑定 r6 内容提交，完整 SHA、文件数与两侧取值见文件头注） |
+| `publish-blob-id-compare-r6.txt` | r6 发布一致性核验（Git blob 对象 ID 比对，88/88 一致；绑定 r6 内容提交 `95c28e4`，完整 SHA 与两侧取值见文件头注） |
 
 ## 演示可复现性口径（R2-05 修正）
 
