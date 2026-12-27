@@ -3,6 +3,7 @@
 > 任务：工作流试点接入（`/survey` 衔接任务资料，`/impl` 与 `/dispatch` 接入 state.yaml 运行机制）
 > 报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md`（实施与测试）
 > 修订报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_P1_REVISION_REPORT_v1.md`（PR #22 两项 P1 的定向修订）
+> Q-105 修订报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_Q105_REVISION_REPORT_v1.md`（`/verify`、`/review` 白名单括注同步与 AC-004 定向例外）
 > 状态：DRAFT，待独立复审；PR 保持 OPEN，不合并
 
 ## 说明
@@ -15,7 +16,7 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh
 bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
 ```
 
-- **哪些记录属于哪一轮**：`scripts/` 与 `tests/` 下是**当前版本**（已含 P1 修订）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；修订轮的全部记录在 `p1-revision/`。
+- **哪些记录属于哪一轮**：`scripts/` 与 `tests/` 下是**当前版本**（已含 P1 修订）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`。
 
 ## 文件清单（实施轮，修订前）
 
@@ -37,7 +38,7 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
 | `scripts/fm-state.js` | state.yaml 只读校验工具（lint／diff-check／check-git），已含 P1 修订：`check-git` 的 `--ref` 必填、不回退历史提交号；纯文档白名单只认 `*.md` |
 | `tests/state-lifecycle-test.sh` | 生命周期测试：合成任务＋临时 git 仓库，正向写入点全过、反向用例全拦（55 条） |
 | `tests/p1-regression-test.sh` | P1 反向测试：T01～T19 及补充、对照用例（28 条），全部走 `check-git` 端到端 |
-| `tests/self-check.sh`、`tests/kept.py` | 命令文本自检（35 条）：以修订前命令文本为基线，改动只落在证据时效句 |
+| `tests/self-check.sh`、`tests/kept.py` | 命令文本自检（35 条）：以 Q-105 修订前的命令文本为基线，`/verify`、`/review` 各恰好改一行且只有白名单括注，其余三条命令零变化（P1 轮的断言与日志见 `p1-revision/`） |
 | `tests/state-write-check.sh` | state.yaml 写入后的统一核对（lint、diff-check 意图路径、check-git 对账） |
 
 ## `p1-revision/`（修订轮记录）
@@ -56,6 +57,17 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
 | `leak-gate.txt` | 推送前泄露闸记录 |
 | `state-write.txt`、`state.yaml.snapshot` | 修订轮在本任务 state.yaml 上的三次写入记录与收尾快照（随收尾登记提交追加） |
 | `git-state.txt` | 修订实施提交的完整 SHA 与本地／远端状态（随收尾登记提交追加） |
+
+## `q105/`（Q-105 修订轮记录）
+
+| 文件 | 内容 |
+|---|---|
+| `diffs/verify.q105.diff`、`diffs/review.q105.diff` | `/verify` 第 25 行、`/review` 第 17 行的白名单括注：修订前→修订后（各只有 1 行改写） |
+| `diffs/survey.q105.diff`、`diffs/impl.q105.diff`、`diffs/dispatch.q105.diff` | 0 字节＝本轮未改证明 |
+| `self-check.txt` | 命令文本自检日志（35/35） |
+| `p1-regression-test.txt`、`lifecycle-test.txt` | 本轮重跑的 P1 回归（28/28）与生命周期测试（55/55）；校验脚本本轮未改 |
+| `sha-binding-check.txt` | 对本任务真实 state.yaml 的 SHA 绑定检查 |
+| `unchanged-check.txt` | 未修改内容核验：其余命令、校验脚本、模板、业务代码与改前一致 |
 
 ## 未入库、只在本地的东西
 

@@ -1,46 +1,52 @@
 #!/usr/bin/env bash
-# 命令文本自检（P1 修订版）：证明本轮修订的改动面——
-#   /survey、/verify、/review 零变化；/impl、/dispatch 被改的旧行全部是证据时效句（含关键词），没有一条改到别的条文；
+# 命令文本自检（Q-105 修订版）：证明本轮修订的改动面——
+#   /survey、/impl、/dispatch 零变化；/verify、/review 各恰好改一行，且改的只有纯文档白名单括注（旧行＝旧口径、新行＝仅 *.md 口径），其余行逐字节一致；
 #   frontmatter 未动；B02 护栏句原样；条文含必需关键词；AGENTS.md §1~8 本体零变化、改动只在 §9；发布用的 diff 与工具副本不含本机路径。
-# 用法：bash self-check.sh <改前快照目录> <仓库根> [diff 输出目录] [diff 文件标签，默认 p1]
-# 改前快照目录＝修订前的命令文本与规则文件（本任务存 plans/<任务名>/before-p1/，不入库）。
+# 用法：bash self-check.sh <改前快照目录> <仓库根> [diff 输出目录] [diff 文件标签，默认 q105]
+# 改前快照目录＝本轮修订前的命令文本与规则文件（本任务存 plans/<任务名>/before-q105/，不入库）。
 # 红线模式不写在本脚本里（写进来等于把内部标识放进公开仓）：由环境变量 FM_REDLINE_PATTERN_FILE 指向本地模式文件（首行＝ERE）；未提供时该节跳过。
 set -u
-B=$1; R=$(cd "$2" && pwd); D=${3:-$(mktemp -d)}; X=${4:-p1}; C=$R/.zcode/commands
+B=$1; R=$(cd "$2" && pwd); D=${3:-$(mktemp -d)}; X=${4:-q105}; C=$R/.zcode/commands
 PASS=0; FAIL=0
 ok() { PASS=$((PASS + 1)); echo "PASS $1"; }
 ng() { FAIL=$((FAIL + 1)); echo "FAIL $1 :: $2"; }
 t() { local label=$1; shift; if "$@" >/dev/null 2>&1; then ok "$label"; else ng "$label" "$*"; fi; }
-between() { [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]; }
 mkdir -p "$D"
 # 标签用仓库相对路径＋版本括注（B02 证据目录的约定）：diff 头不带本机绝对路径；未改的命令 diff 为 0 字节＝未改证明
 dels() { grep -E '^-' "$1" | grep -v -E '^--- '; }
 adds() { grep -E '^\+' "$1" | grep -v -E '^\+\+\+ '; }
 for c in survey impl dispatch verify review; do diff -u --label ".zcode/commands/$c.md	(修订前)" --label ".zcode/commands/$c.md	(修订后)" "$B/$c.md" "$C/$c.md" >"$D/$c.$X.diff"; done
-# 只有证据时效句允许被改：每条被改的旧行必须含这些关键词之一
-KW='check-git|WHITELIST|纯文档|白名单|D-003|STALE|CURRENT'
-echo "== 1 改动面（基线＝修订前的命令文本）"
+# 只有纯文档白名单括注允许被改：/verify、/review 各恰好一行；旧行须含旧口径字样，新行须是「仅 *.md」口径且旧口径字样已移除
+OLD='[*]\.md／plans／docs'
+NEW='仅匹配 \*\.md 文件'
+rule() { local c=$1; adds "$D/$c.$X.diff" | sed -nE 's/.*（(D-003 白名单[^；]*)；.*/\1/p'; }
+echo "== 1 改动面（基线＝本轮修订前的命令文本）"
 t "命令数量仍为 5" test "$(ls "$C"/*.md | wc -l)" = 5
-t "/survey 与修订前逐字节一致" cmp -s "$B/survey.md" "$C/survey.md"
-for c in survey verify review; do
+for c in survey impl dispatch; do
   t "/$c：diff 为 0 字节（未改证明）" test "$(wc -c <"$D/$c.$X.diff")" = 0
 done
-t "/verify 与修订前逐字节一致（B02 已复审条文不动）" cmp -s "$B/verify.md" "$C/verify.md"
-t "/review 与修订前逐字节一致（B02 已复审条文不动）" cmp -s "$B/review.md" "$C/review.md"
-for c in impl dispatch; do
-  t "/$c：删除行 1～3 行" between "$(dels "$D/$c.$X.diff" | wc -l)" 1 3
-  t "/$c：新增行数＝删除行数（逐行改写，不增删条文）" test "$(adds "$D/$c.$X.diff" | wc -l)" = "$(dels "$D/$c.$X.diff" | wc -l)"
-  t "/$c：被改的旧行全部是证据时效句（含关键词）" test "$(dels "$D/$c.$X.diff" | grep -c -v -E "$KW")" = 0
+for c in verify review; do
+  t "/$c：恰好改 1 行（只有白名单括注）" test "$(dels "$D/$c.$X.diff" | wc -l):$(adds "$D/$c.$X.diff" | wc -l)" = 1:1
+  t "/$c：被改的旧行含旧口径「*.md／plans／docs」" test "$(dels "$D/$c.$X.diff" | grep -c -E "$OLD")" = 1
+  t "/$c：新行是「仅 *.md」口径，旧口径字样已移除" test "$(adds "$D/$c.$X.diff" | grep -c -E "$NEW")$(adds "$D/$c.$X.diff" | grep -c -E "$OLD")" = 10
+  # 被改的行号取自普通 diff 的首行（「旧行号c新行号」）；形态不是单行替换时不做按行排除，直接判失败，避免空行号把两边清空后假通过
+  hdr=$(diff "$B/$c.md" "$C/$c.md" | sed -n 1p)
+  if [[ "$hdr" =~ ^([0-9]+)c([0-9]+)$ ]]; then
+    t "/$c：除第 ${BASH_REMATCH[1]} 行外逐行一致（行数不变，其余行逐字节相同）" diff -q <(sed "${BASH_REMATCH[1]}d" "$B/$c.md") <(sed "${BASH_REMATCH[2]}d" "$C/$c.md")
+  else
+    ng "/$c：改动不是单行替换，无法按行排除" "$hdr"
+  fi
 done
+t "/verify 与 /review 的白名单规则文字相同（两处口径一致）" test "$(rule verify)" = "$(rule review)"
 for c in survey impl dispatch verify review; do
   t "/$c：frontmatter（前 4 行）未动" diff -q <(head -4 "$B/$c.md") <(head -4 "$C/$c.md")
 done
-# kept（配合 kept.py，沿用原自检的规则）：diff 里每条删除行须原样保留在现行文件中（行尾追加或拆行，不改写）。本轮 /impl、/dispatch 是逐行改写证据时效句，由上面的关键词断言把关；这里只对零变化的 /survey 断言
+# kept（配合 kept.py，沿用原自检的规则）：diff 里每条删除行须原样保留在现行文件中（行尾追加或拆行，不改写）。本轮 /survey、/impl、/dispatch 零变化，/verify、/review 是括注逐行改写（由上面的断言把关）；这里只对零变化的 /survey 断言
 kept() { python3 -I "$(dirname "$0")/kept.py" "$1" "$D/$1.$X.diff" "$C/$1.md" && ok "/$1：被改旧行原样保留（行尾追加或拆行，无改写）" || ng "/$1：被改旧行" "有改写"; }
 kept survey
-# 反例：被改的旧行不含关键词（＝改到了别的条文）必须被上面的关键词断言判为越界
-CF=$(mktemp); printf -- '--- a\n+++ b\n@@ -1 +1 @@\n-无关的旧条文\n+无关的新条文\n' >"$CF"
-t "反例：不含关键词的被改旧行会被「证据时效句」断言判为越界" test "$(dels "$CF" | grep -c -v -E "$KW")" = 1
+# 反例：改了两行的 diff，删除行数计 2（≠1），上面的「恰好改 1 行」断言会把它判为越界——证明该断言能拦下扩大修改面
+CF=$(mktemp); printf -- '--- a\n+++ b\n@@ -1,2 +1,2 @@\n-旧1\n+新1\n-旧2\n+新2\n' >"$CF"
+t "反例：改了 2 行的 diff 删除行数计 2，会被「恰好改 1 行」断言判为越界" test "$(dels "$CF" | wc -l)" = 2
 rm -f "$CF"
 echo "== 2 B02 已复审条文原样（按 B02 证据目录的 r6 终态逐字节核对）"
 E=$R/docs/zcode-output/evidence/b02-command-retrofit

@@ -1,0 +1,143 @@
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
+# 时间：2026-12-27T22:19:38+08:00；Node v22.23.1；git 2.47.3；被测工具＝docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js（sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02，本轮未改）
+== 环境：临时目录 /tmp/b03-p1-CGsJKs；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）；Node v22.23.1、git 2.47.3
+提交：C0=2f3efd927c3c55986af168285a46eda492a5ba63 A=90f06dc081938828352f400efbf56cffd98d1001 B=c96f9c051ab5f737dfdd5bd1465cdf53ccd8cb15 Z=cb86ee4f6401886ef77bb0e114893d2ee7ed2675 M=d00da133b79b6beedc9bab3f957f8f382ce88fb3 B2=f3b68eecfe14fd55344f1d2b2530701fea4d6cbe D=706e9e4f9f3dc23ef906828a660657abc5d1ba92（Z 不在 A／B／M／B2 的历史内）
+== P1-01 当前目标只认 --ref，不回退到历史记录里的提交号
+PASS T01 缺 --ref：报错退出 2，提示要当前任务分支 HEAD，不给 CURRENT
+     fm-state: check-git 缺当前目标：请传 --ref <被验分支当前 HEAD 的提交号或分支名>（已合并批次传 origin/main）。不回退到 implementation_head／merge_comm
+PASS T01（补充）已登记 merge_commit 但缺 --ref：同样报错，不拿 merge_commit 顶替当前目标
+     fm-state: check-git 缺当前目标：请传 --ref <被验分支当前 HEAD 的提交号或分支名>（已合并批次传 origin/main）。不回退到 implementation_head／merge_comm
+PASS T02 实施 A，验证与审查都针对 A，当前 HEAD＝A：CURRENT
+     TARGET 90f06dc0（--ref 90f06dc081938828352f400efbf56cffd98d1001）
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+     EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0
+PASS T03 实施后又产生代码提交 B，验证与审查仍针对 A，当前 HEAD＝B：STALE
+     TARGET c96f9c05（--ref c96f9c051ab5f737dfdd5bd1465cdf53ccd8cb15）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：src.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：src.js）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T04 实施、验证、审查均针对 B，当前 HEAD＝B：CURRENT
+     TARGET c96f9c05（--ref c96f9c051ab5f737dfdd5bd1465cdf53ccd8cb15）
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+     EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0
+PASS T05① merge_commit＝M（证据也在 M），合并后又有新代码提交 B2，当前 HEAD＝B2：STALE，不得因 merge_commit 而 CURRENT
+     TARGET f3b68eec（--ref f3b68eecfe14fd55344f1d2b2530701fea4d6cbe）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：src.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：src.js）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T05② merge_commit＝A、证据＝A（修订说明字面场景），当前 HEAD＝B2：STALE
+     TARGET f3b68eec（--ref f3b68eecfe14fd55344f1d2b2530701fea4d6cbe）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：src.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：src.js）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T05（对照）同一状态、当前 HEAD＝M：CURRENT（目标随 --ref 变，结论跟着变）
+     TARGET d00da133（--ref d00da133b79b6beedc9bab3f957f8f382ce88fb3）
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+     EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0
+PASS T06 verification_head（validated_commit＝Z）不属于当前目标的历史：STALE 并写明原因
+     TARGET 90f06dc0（--ref 90f06dc081938828352f400efbf56cffd98d1001）
+     EVIDENCE B01.validated_commit STALE（证据提交 cb86ee4f 不在当前目标 90f06dc0 的历史内）
+     EVIDENCE B01.reviewed_commit CURRENT
+     EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=1 UNKNOWN=0
+PASS T07 review_head（reviewed_commit＝Z）不属于当前目标的历史：STALE 并写明原因
+     TARGET 90f06dc0（--ref 90f06dc081938828352f400efbf56cffd98d1001）
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit STALE（证据提交 cb86ee4f 不在当前目标 90f06dc0 的历史内）
+     EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=1 UNKNOWN=0
+PASS T08 implementation_head（Z）不属于当前目标的历史：核对失败（退出 1），证据只能 UNKNOWN
+     TARGET 90f06dc0（--ref 90f06dc081938828352f400efbf56cffd98d1001）
+     EVIDENCE B01.validated_commit UNKNOWN（implementation_head cb86ee4f 不在当前目标 90f06dc0 的历史内，无法确认证据对应的实施版本）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=1
+     GIT_FAIL B01.git.implementation_head: 不在当前目标 90f06dc0 的历史内
+     GIT_FAIL 1
+PASS T08（补充）--ref 取不到提交号：核对失败（退出 1），全部 UNKNOWN，不回退到 implementation_head
+     EVIDENCE B01.validated_commit UNKNOWN（--ref 取不到提交号，无法判断）
+     EVIDENCE B01.reviewed_commit UNKNOWN（--ref 取不到提交号，无法判断）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=2
+     GIT_FAIL --ref: 取不到提交号：refs/heads/no-such-branch
+     GIT_FAIL 1
+PASS T08（补充）证据早于实施提交（实施＝D、证据＝A，两者只差一个 .md）：按保守判 STALE，不给 WHITELIST
+     TARGET 706e9e4f（--ref 706e9e4f9f3dc23ef906828a660657abc5d1ba92）
+     EVIDENCE B01.validated_commit STALE（证据提交 90f06dc0 早于／不含 implementation_head 706e9e4f，不是针对当前实施版本）
+     EVIDENCE B01.reviewed_commit STALE（证据提交 90f06dc0 早于／不含 implementation_head 706e9e4f，不是针对当前实施版本）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+== P1-02 纯文档白名单只认 *.md 文件，不按目录放行
+PASS T09 README.md：WHITELIST（仍须用户批准）
+     TARGET 8315ad5a（--ref 8315ad5a8df257e52a9b3a051ea5384bf2b007de）
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0
+PASS T10 plans/example.md：WHITELIST
+     TARGET 10b4a27d（--ref 10b4a27d9e9448c59219d44945090bb56b3de1c5）
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0
+PASS T11 docs/example.md：WHITELIST
+     TARGET c6e1508c（--ref c6e1508c09e636c8dad5230e3dbca0aea8c7cf5b）
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0
+PASS T12 docs/example.js：不允许
+     TARGET ef92b261（--ref ef92b2619c4d3e1e0dd48e694a16b87c4918fda6）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.js）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T13 docs/example.sh：不允许
+     TARGET 1ba7a40e（--ref 1ba7a40e62e8d38acc61be11ae1ae9c58c5e1b38）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.sh）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.sh）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T14 docs/example.json：不允许
+     TARGET 5ccc272b（--ref 5ccc272b8b8c7a9f4475f27958d95bd0b47d8f2f）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.json）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.json）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T15 docs/example.yaml：不允许
+     TARGET dc676ae4（--ref dc676ae4d41baed018cbe34ca34af5bd17ab610b）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.yaml）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.yaml）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T15（补充）docs/example.yml：不允许
+     TARGET e4e7fb7d（--ref e4e7fb7d9ffd4545165b1d27c728f58bdf7ff23d）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.yml）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：docs/example.yml）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T16 plans/example.js：不允许
+     TARGET b1ac22e6（--ref b1ac22e62f01227f52cdd141c8789888c60191f6）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：plans/example.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：plans/example.js）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T17 plans/example.sh：不允许
+     TARGET cc928040（--ref cc9280406a3f53db677697377b7f441c93e0b8f0）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：plans/example.sh）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：plans/example.sh）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T18 plans/example.yaml：不允许
+     TARGET 0a931259（--ref 0a93125934d44f7784916266571bfd9cbf5268c4）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：plans/example.yaml）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非白名单改动：plans/example.yaml）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T19 README.md＋docs/check.js 混合差异：整体不允许 WHITELIST
+     TARGET 323b26f0（--ref 323b26f012e8e918f2a4823b76180cc84ac4c6d0）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 2 个文件，含非白名单改动：docs/check.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 2 个文件，含非白名单改动：docs/check.js）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T19（对照）README.md＋docs/example.md，多文件全 .md：WHITELIST
+     TARGET 02e6efce（--ref 02e6efce94c23ad7ff2402d6a9b7fee5598055a7）
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差 *.md 文件 2 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差 *.md 文件 2 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0
+PASS T19（补充）四个 .md 里只混一个 docs/run.sh：整体不允许 WHITELIST
+     TARGET bf4d7bef（--ref bf4d7befe77c0473755dbd471119efd4c2a70fde）
+     EVIDENCE B01.validated_commit STALE（与目标 differ 4 个文件，含非白名单改动：docs/run.sh）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 4 个文件，含非白名单改动：docs/run.sh）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0
+PASS T19（对照）证据在实施之后、其后只多 *.md 提交（实施 A、证据 D、目标＝D 之上再加 .md）：WHITELIST
+     TARGET 7ac1d95f（--ref 7ac1d95f788a03b4851a59cef5315955517ee29d）
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差 *.md 文件 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE_SUMMARY CURRENT=0 WHITELIST=1 STALE=0 UNKNOWN=0
+RESULT PASS=28 FAIL=0 TOTAL=28
+# p1-regression-test.sh exit=0
