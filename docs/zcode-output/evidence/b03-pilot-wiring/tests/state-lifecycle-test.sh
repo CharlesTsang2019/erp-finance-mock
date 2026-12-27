@@ -11,18 +11,21 @@ REPO=${2:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 T=$(mktemp -d /tmp/b03-state-XXXXXX)
 S=$T/state.yaml
 PASS=0; FAIL=0
+# 反复用作定点编辑锚点的串提成常量（内容＝state.yaml 里的原样文本）
+SEC_B01='  B01:'; SEC_B02='  B02:'
+ST_READY='status: "READY"'; ST_IN_PROGRESS='status: "IN_PROGRESS"'; ST_CLOSED='status: "CLOSED"'
 # 时间戳相对当前时钟（起点＝3 小时前，每 10 分钟一档），测试结果与何时运行无关
-NOW=$(date +%s); ts() { date -d "@$((NOW - 10800 + $1 * 60))" '+%Y-%m-%dT%H:%M:%S%:z'; }
+NOW=$(date +%s); ts() { local n=$1; date -d "@$((NOW - 10800 + n * 60))" '+%Y-%m-%dT%H:%M:%S%:z'; }
 ok() { PASS=$((PASS + 1)); echo "PASS $1"; }
 ng() { FAIL=$((FAIL + 1)); echo "FAIL $1 :: $2"; }
 # check <标签> <期望退出码> <命令…>：比对退出码，输出留 $T/out.txt
 check() {
   local label=$1 want=$2; shift 2
   "$@" >"$T/out.txt" 2>&1; local got=$?
-  if [ "$got" = "$want" ]; then ok "$label"; else ng "$label" "exit=$got want=$want :: $(tail -3 "$T/out.txt" | tr '\n' ' ')"; fi
+  if [[ "$got" = "$want" ]]; then ok "$label"; else ng "$label" "exit=$got want=$want :: $(tail -3 "$T/out.txt" | tr '\n' ' ')"; fi
 }
 # has <标签> <关键字>：上一次 check 的输出须含关键字
-has() { if grep -q -- "$2" "$T/out.txt"; then ok "$1"; else ng "$1" "输出不含 $2 :: $(tail -3 "$T/out.txt" | tr '\n' ' ')"; fi; }
+has() { local label=$1 needle=$2; if grep -q -- "$needle" "$T/out.txt"; then ok "$label"; else ng "$label" "输出不含 $needle :: $(tail -3 "$T/out.txt" | tr '\n' ' ')"; fi; }
 # 定点编辑器：模拟 Edit 工具——锚点必须唯一，否则退出 3（fail-fast，不绕过）
 cat >"$T/pe.py" <<'PY'
 import sys, re
@@ -47,22 +50,24 @@ PY
 pe() { python3 -I "$T/pe.py" "$@" || ng "定点编辑 $*" "exit=$?"; }
 # hist <时间> <action> <说明> <证据…>：history 只在末尾追加一条
 hist() {
-  { echo "  - timestamp: \"$1\""; echo "    actor: \"zcode-command\""; echo "    action: \"$2\""; echo "    description: \"$3\""
+  local at=$1 action=$2 desc=$3
+  { echo "  - timestamp: \"$at\""; echo "    actor: \"zcode-command\""; echo "    action: \"$action\""; echo "    description: \"$desc\""
     echo "    evidence:"; shift 3; for e in "$@"; do echo "      - \"$e\""; done; } >>"$S"
 }
 STEP=; EXP=
-step() { STEP=$1; cp "$S" "$S.bak"; EXP=; }
-exp() { EXP="$EXP${EXP:+,}$1"; }
+step() { local name=$1; STEP=$name; cp "$S" "$S.bak"; EXP=; }
+exp() { local path=$1; EXP="$EXP${EXP:+,}$path"; }
 wrote() {  # 一次写入完成：diff-check ＋ lint
   check "$STEP · diff-check" 0 node "$F" diff-check "$S.bak" "$S" --expect "$EXP" --repo "$REPO"
   check "$STEP · lint" 0 node "$F" lint "$S" --repo "$REPO"
 }
 batch() {  # <批号> <名称> <状态> <依赖>
+  local id=$1 title=$2 status=$3 deps=$4
   cat <<EOF
-  $1:
-    name: "$2"
-    status: "$3" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
-    dependencies: $4
+  $id:
+    name: "$title"
+    status: "$status" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+    dependencies: $deps
     git:
       baseline_commit: null
       implementation_head: null
@@ -141,28 +146,28 @@ check "W0 新建 · check-git（提交号全空；--ref 传当前目标＝基点
 
 # ---------- 定稿：/survey 的第二次（最后一次）写入 ----------
 step "定稿"
-pe sec "$S" "task:" 'status: "PENDING_APPROVAL"' 'status: "READY"'; exp task.status
+pe sec "$S" "task:" 'status: "PENDING_APPROVAL"' "$ST_READY"; exp task.status
 pe sec "$S" "task:" 'next_action: "等用户定稿"' 'next_action: "首批开工：建分支认领"'; exp task.next_action
-pe sec "$S" "  B01:" 'status: "PENDING"' 'status: "READY"'; exp batches.B01.status
+pe sec "$S" "$SEC_B01" 'status: "PENDING"' "$ST_READY"; exp batches.B01.status
 hist "$(ts 10)" APPROVED "用户定稿：批准任务契约、批次计划与状态初值" "plans/t001-test/task-contract.md#12" "plans/t001-test/t001-test-plan.md"
 wrote
 
 # ---------- W1 /impl 开工（建分支认领后） ----------
 step "W1 开工"
-pe sec "$S" "task:" 'status: "READY"' 'status: "IN_PROGRESS"'; exp task.status
+pe sec "$S" "task:" "$ST_READY" "$ST_IN_PROGRESS"; exp task.status
 pe sec "$S" "task:" 'next_action: "首批开工：建分支认领"' 'next_action: "首批实施中"'; exp task.next_action
-pe sec "$S" "  B01:" 'status: "READY"' 'status: "IMPLEMENTING"'; exp batches.B01.status
-pe sec "$S" "  B01:" 'baseline_commit: null' "baseline_commit: \"$A0\""; exp batches.B01.git.baseline_commit
+pe sec "$S" "$SEC_B01" "$ST_READY" 'status: "IMPLEMENTING"'; exp batches.B01.status
+pe sec "$S" "$SEC_B01" 'baseline_commit: null' "baseline_commit: \"$A0\""; exp batches.B01.git.baseline_commit
 hist "$(ts 20)" BATCH_IMPLEMENTING "首批开工：建分支 feat/x 并认领登记" "feat/x" "$A0"
 wrote
 check "W1 · check-git（基点存在）" 0 node "$F" check-git "$S" --repo "$G" --ref feat/x --parsers "$REPO"
 
 # ---------- W2 /impl 收尾（批次报告写完后） ----------
 step "W2 收尾"
-pe sec "$S" "  B01:" 'status: "IMPLEMENTING"' 'status: "IMPLEMENTED"'; exp batches.B01.status
-pe sec "$S" "  B01:" 'implementation_head: null' "implementation_head: \"$A1\""; exp batches.B01.git.implementation_head
-pe sec "$S" "  B01:" '      implementation: []' "      implementation: [ \"t001-test-plan.md#批次报告 @$A1\" ]"; exp 'batches.B01.reports.implementation*'
-pe sec "$S" "  B01:" '      implementation: "PENDING"' '      implementation: "PASSED"'; exp batches.B01.quality_gates.implementation
+pe sec "$S" "$SEC_B01" 'status: "IMPLEMENTING"' 'status: "IMPLEMENTED"'; exp batches.B01.status
+pe sec "$S" "$SEC_B01" 'implementation_head: null' "implementation_head: \"$A1\""; exp batches.B01.git.implementation_head
+pe sec "$S" "$SEC_B01" '      implementation: []' "      implementation: [ \"t001-test-plan.md#批次报告 @$A1\" ]"; exp 'batches.B01.reports.implementation*'
+pe sec "$S" "$SEC_B01" '      implementation: "PENDING"' '      implementation: "PASSED"'; exp batches.B01.quality_gates.implementation
 pe sec "$S" "task:" 'next_action: "首批实施中"' 'next_action: "等 /verify 与 /review"'; exp task.next_action
 hist "$(ts 40)" BATCH_IMPLEMENTED "首批实施完成，批次报告已写，闸全绿" "t001-test-plan.md#批次报告" "$A1"
 wrote
@@ -170,9 +175,9 @@ check "W2 · check-git（实施提交＝分支尖）" 0 node "$F" check-git "$S"
 
 # ---------- 证据时效（D-003）：验证报告绑定 A1，分支尖先后前进到纯文档提交、代码提交 ----------
 step "补记验证通过"
-pe sec "$S" "  B01:" 'validated_commit: null' "validated_commit: \"$A1\""; exp batches.B01.git.validated_commit
-pe sec "$S" "  B01:" '      verification: "PENDING"' '      verification: "PASSED"'; exp batches.B01.quality_gates.verification
-pe sec "$S" "  B01:" '      verification: []' "      verification: [ \".verify/t001-test/page-1.md @$A1 通过\" ]"; exp 'batches.B01.reports.verification*'
+pe sec "$S" "$SEC_B01" 'validated_commit: null' "validated_commit: \"$A1\""; exp batches.B01.git.validated_commit
+pe sec "$S" "$SEC_B01" '      verification: "PENDING"' '      verification: "PASSED"'; exp batches.B01.quality_gates.verification
+pe sec "$S" "$SEC_B01" '      verification: []' "      verification: [ \".verify/t001-test/page-1.md @$A1 通过\" ]"; exp 'batches.B01.reports.verification*'
 hist "$(ts 50)" BATCH_VALIDATED "页面验证通过（报告 target_commit 记入）" ".verify/t001-test/page-1.md" "$A1"
 wrote
 check "证据 · 分支尖＝A1" 0 node "$F" check-git "$S" --repo "$G" --ref "$A1" --parsers "$REPO"; has "证据 · A1 时 CURRENT" "validated_commit CURRENT"
@@ -181,65 +186,65 @@ check "证据 · 分支尖＝A3（代码）" 0 node "$F" check-git "$S" --repo "
 
 # ---------- 返工：审查打回 → 修复 → 复审通过；旧报告条目保留 ----------
 step "审查打回"
-pe sec "$S" "  B01:" 'reviewed_commit: null' "reviewed_commit: \"$A3\""; exp batches.B01.git.reviewed_commit
-pe sec "$S" "  B01:" 'status: "IMPLEMENTED"' 'status: "REWORK"'; exp batches.B01.status
-pe sec "$S" "  B01:" '      review: "PENDING"' '      review: "FAILED"'; exp batches.B01.quality_gates.review
-pe sec "$S" "  B01:" '      verification: "PASSED"' '      verification: "STALE"'; exp batches.B01.quality_gates.verification
-pe sec "$S" "  B01:" '      review: []' "      review: [ \".verify/t001-test/review-1-r1.md @$A3 打回\" ]"; exp 'batches.B01.reports.review*'
-pe sec "$S" "  B01:" '    outstanding_issues: []' '    outstanding_issues: [ "F-001 P1 src.js:1 边界未处理" ]'; exp 'batches.B01.outstanding_issues*'
+pe sec "$S" "$SEC_B01" 'reviewed_commit: null' "reviewed_commit: \"$A3\""; exp batches.B01.git.reviewed_commit
+pe sec "$S" "$SEC_B01" 'status: "IMPLEMENTED"' 'status: "REWORK"'; exp batches.B01.status
+pe sec "$S" "$SEC_B01" '      review: "PENDING"' '      review: "FAILED"'; exp batches.B01.quality_gates.review
+pe sec "$S" "$SEC_B01" '      verification: "PASSED"' '      verification: "STALE"'; exp batches.B01.quality_gates.verification
+pe sec "$S" "$SEC_B01" '      review: []' "      review: [ \".verify/t001-test/review-1-r1.md @$A3 打回\" ]"; exp 'batches.B01.reports.review*'
+pe sec "$S" "$SEC_B01" '    outstanding_issues: []' '    outstanding_issues: [ "F-001 P1 src.js:1 边界未处理" ]'; exp 'batches.B01.outstanding_issues*'
 pe sec "$S" "task:" 'next_action: "等 /verify 与 /review"' 'next_action: "返工：修 F-001 后复审、复验"'; exp task.next_action
 hist "$(ts 60)" BATCH_REWORK "审查打回（F-001）；分支尖已到 A3，旧验证结论按 STALE" ".verify/t001-test/review-1-r1.md" "$A3"
 wrote
 step "复审通过"
-pe sec "$S" "  B01:" "reviewed_commit: \"$A3\"" "reviewed_commit: \"$A4\""; exp batches.B01.git.reviewed_commit
-pe sec "$S" "  B01:" 'status: "REWORK"' 'status: "READY_TO_MERGE"'; exp batches.B01.status
-pe sec "$S" "  B01:" '      review: "FAILED"' '      review: "PASSED"'; exp batches.B01.quality_gates.review
-pe sec "$S" "  B01:" "@$A3 打回\" ]" "@$A3 打回\", \".verify/t001-test/review-1-r2.md @$A4 通过\" ]"; exp 'batches.B01.reports.review*'
-pe sec "$S" "  B01:" '    outstanding_issues: [ "F-001 P1 src.js:1 边界未处理" ]' '    outstanding_issues: []'; exp 'batches.B01.outstanding_issues*'
+pe sec "$S" "$SEC_B01" "reviewed_commit: \"$A3\"" "reviewed_commit: \"$A4\""; exp batches.B01.git.reviewed_commit
+pe sec "$S" "$SEC_B01" 'status: "REWORK"' 'status: "READY_TO_MERGE"'; exp batches.B01.status
+pe sec "$S" "$SEC_B01" '      review: "FAILED"' '      review: "PASSED"'; exp batches.B01.quality_gates.review
+pe sec "$S" "$SEC_B01" "@$A3 打回\" ]" "@$A3 打回\", \".verify/t001-test/review-1-r2.md @$A4 通过\" ]"; exp 'batches.B01.reports.review*'
+pe sec "$S" "$SEC_B01" '    outstanding_issues: [ "F-001 P1 src.js:1 边界未处理" ]' '    outstanding_issues: []'; exp 'batches.B01.outstanding_issues*'
 pe sec "$S" "task:" 'next_action: "返工：修 F-001 后复审、复验"' 'next_action: "复验通过后报合并"'; exp task.next_action
 hist "$(ts 70)" BATCH_REVIEWED "返工修复后复审通过（第 2 轮，第 1 轮报告保留）" ".verify/t001-test/review-1-r2.md" "$A4"
 wrote
 if grep -q 'review-1-r1.md @'"$A3"' 打回' "$S"; then ok "返工历史保留 · 第 1 轮打回报告仍在 reports.review"; else ng "返工历史保留 · 第 1 轮打回报告仍在 reports.review" "被覆盖"; fi
-[ "$(grep -c '^    action: "' "$S")" = 7 ] && ok "返工历史保留 · history 共 7 条（INITIALIZED／APPROVED／IMPLEMENTING／IMPLEMENTED／VALIDATED／REWORK／REVIEWED 全在）" || ng "history 条数" "$(grep -c '^    action: "' "$S")"
+if [[ "$(grep -c '^    action: "' "$S")" = 7 ]]; then ok "返工历史保留 · history 共 7 条（INITIALIZED／APPROVED／IMPLEMENTING／IMPLEMENTED／VALIDATED／REWORK／REVIEWED 全在）"; else ng "history 条数" "$(grep -c '^    action: "' "$S")"; fi
 step "复验通过"
-pe sec "$S" "  B01:" "validated_commit: \"$A1\"" "validated_commit: \"$A4\""; exp batches.B01.git.validated_commit
-pe sec "$S" "  B01:" '      verification: "STALE"' '      verification: "PASSED"'; exp batches.B01.quality_gates.verification
-pe sec "$S" "  B01:" "@$A1 通过\" ]" "@$A1 通过\", \".verify/t001-test/page-1-r2.md @$A4 通过\" ]"; exp 'batches.B01.reports.verification*'
+pe sec "$S" "$SEC_B01" "validated_commit: \"$A1\"" "validated_commit: \"$A4\""; exp batches.B01.git.validated_commit
+pe sec "$S" "$SEC_B01" '      verification: "STALE"' '      verification: "PASSED"'; exp batches.B01.quality_gates.verification
+pe sec "$S" "$SEC_B01" "@$A1 通过\" ]" "@$A1 通过\", \".verify/t001-test/page-1-r2.md @$A4 通过\" ]"; exp 'batches.B01.reports.verification*'
 hist "$(ts 80)" BATCH_VALIDATED "返工后复验通过（第 2 轮，第 1 轮报告保留）" ".verify/t001-test/page-1-r2.md" "$A4"
 wrote
 check "复验 · 证据＝分支尖 A4" 0 node "$F" check-git "$S" --repo "$G" --ref "$A4" --parsers "$REPO"; has "复验 · A4 时 CURRENT" "validated_commit CURRENT"
 
 # ---------- W4 合并终态登记（回读核验后） ----------
 step "W4 合并"
-pe sec "$S" "  B01:" 'status: "READY_TO_MERGE"' 'status: "MERGED"'; exp batches.B01.status
-pe sec "$S" "  B01:" 'merge_commit: null' "merge_commit: \"$M\""; exp batches.B01.git.merge_commit
-pe sec "$S" "  B01:" '      merge_approval: "PENDING"' '      merge_approval: "APPROVED"'; exp batches.B01.quality_gates.merge_approval
+pe sec "$S" "$SEC_B01" 'status: "READY_TO_MERGE"' 'status: "MERGED"'; exp batches.B01.status
+pe sec "$S" "$SEC_B01" 'merge_commit: null' "merge_commit: \"$M\""; exp batches.B01.git.merge_commit
+pe sec "$S" "$SEC_B01" '      merge_approval: "PENDING"' '      merge_approval: "APPROVED"'; exp batches.B01.quality_gates.merge_approval
 pe sec "$S" "task:" 'current_batch: "B01"' 'current_batch: "B02"'; exp task.current_batch
-pe sec "$S" "task:" 'status: "IN_PROGRESS"' 'status: "READY"'; exp task.status
+pe sec "$S" "task:" "$ST_IN_PROGRESS" "$ST_READY"; exp task.status
 pe sec "$S" "task:" 'next_action: "复验通过后报合并"' 'next_action: "次批开工"'; exp task.next_action
-pe sec "$S" "  B02:" 'status: "PENDING"' 'status: "READY"'; exp batches.B02.status
+pe sec "$S" "$SEC_B02" 'status: "PENDING"' "$ST_READY"; exp batches.B02.status
 hist "$(ts 90)" BATCH_MERGED "首批合并回读核验通过（state=MERGED，合并提交在 origin/main）" "pull request" "$M"
 wrote
 check "W4 · check-git（--ref 传合并提交 M；M 在 origin/main，验证证据对合并树仍 CURRENT）" 0 node "$F" check-git "$S" --repo "$G" --ref "$M" --parsers "$REPO"; has "W4 · 合并提交在 origin/main" "IN origin/main"; has "W4 · 验证证据 CURRENT" "validated_commit CURRENT"
 
 # ---------- 次批（纯文档批）：没有报告的闸记 NOT_REQUIRED 并写适用理由 ----------
 step "次批无报告闸"
-pe sec "$S" "task:" 'status: "READY"' 'status: "IN_PROGRESS"'; exp task.status
-pe sec "$S" "  B02:" 'status: "READY"' 'status: "IMPLEMENTING"'; exp batches.B02.status
-pe sec "$S" "  B02:" 'baseline_commit: null' "baseline_commit: \"$M\""; exp batches.B02.git.baseline_commit
-pe sec "$S" "  B02:" '      verification: "PENDING"' '      verification: "NOT_REQUIRED"'; exp batches.B02.quality_gates.verification
+pe sec "$S" "task:" "$ST_READY" "$ST_IN_PROGRESS"; exp task.status
+pe sec "$S" "$SEC_B02" "$ST_READY" 'status: "IMPLEMENTING"'; exp batches.B02.status
+pe sec "$S" "$SEC_B02" 'baseline_commit: null' "baseline_commit: \"$M\""; exp batches.B02.git.baseline_commit
+pe sec "$S" "$SEC_B02" '      verification: "PENDING"' '      verification: "NOT_REQUIRED"'; exp batches.B02.quality_gates.verification
 pe sec "$S" "task:" 'next_action: "次批开工"' 'next_action: "次批实施中"'; exp task.next_action
 hist "$(ts 100)" BATCH_IMPLEMENTING "次批开工；纯文档批次无页面，页面验证闸记 NOT_REQUIRED" "task-contract.md#8" "$M"
 wrote
 step "次批合并与任务关闭"
-pe sec "$S" "  B02:" 'status: "IMPLEMENTING"' 'status: "MERGED"'; exp batches.B02.status
-pe sec "$S" "  B02:" 'implementation_head: null' "implementation_head: \"$A5\""; exp batches.B02.git.implementation_head
-pe sec "$S" "  B02:" 'merge_commit: null' "merge_commit: \"$M2\""; exp batches.B02.git.merge_commit
-pe sec "$S" "  B02:" '      implementation: "PENDING"' '      implementation: "PASSED"'; exp batches.B02.quality_gates.implementation
-pe sec "$S" "  B02:" '      review: "PENDING"' '      review: "PASSED"'; exp batches.B02.quality_gates.review
-pe sec "$S" "  B02:" 'reviewed_commit: null' "reviewed_commit: \"$A5\""; exp batches.B02.git.reviewed_commit
-pe sec "$S" "  B02:" '      merge_approval: "PENDING"' '      merge_approval: "APPROVED"'; exp batches.B02.quality_gates.merge_approval
-pe sec "$S" "task:" 'status: "IN_PROGRESS"' 'status: "CLOSED"'; exp task.status
+pe sec "$S" "$SEC_B02" 'status: "IMPLEMENTING"' 'status: "MERGED"'; exp batches.B02.status
+pe sec "$S" "$SEC_B02" 'implementation_head: null' "implementation_head: \"$A5\""; exp batches.B02.git.implementation_head
+pe sec "$S" "$SEC_B02" 'merge_commit: null' "merge_commit: \"$M2\""; exp batches.B02.git.merge_commit
+pe sec "$S" "$SEC_B02" '      implementation: "PENDING"' '      implementation: "PASSED"'; exp batches.B02.quality_gates.implementation
+pe sec "$S" "$SEC_B02" '      review: "PENDING"' '      review: "PASSED"'; exp batches.B02.quality_gates.review
+pe sec "$S" "$SEC_B02" 'reviewed_commit: null' "reviewed_commit: \"$A5\""; exp batches.B02.git.reviewed_commit
+pe sec "$S" "$SEC_B02" '      merge_approval: "PENDING"' '      merge_approval: "APPROVED"'; exp batches.B02.quality_gates.merge_approval
+pe sec "$S" "task:" "$ST_IN_PROGRESS" "$ST_CLOSED"; exp task.status
 pe sec "$S" "task:" 'next_action: "次批实施中"' 'next_action: "任务关闭，无遗留"'; exp task.next_action
 hist "$(ts 120)" TASK_CLOSED "末批合并并经收口审查，任务关闭" "$M2"
 wrote
@@ -250,20 +255,20 @@ GOOD=$T/good.yaml; cp "$S" "$GOOD"
 neg() {  # <标签> <期望退出码> <命令…>
   local label=$1 want=$2; shift 2
   "$@" >"$T/out.txt" 2>&1; local got=$?
-  if [ "$got" = "$want" ]; then ok "反向 · $label"; else ng "反向 · $label" "exit=$got want=$want :: $(tail -2 "$T/out.txt" | tr '\n' ' ')"; fi
+  if [[ "$got" = "$want" ]]; then ok "反向 · $label"; else ng "反向 · $label" "exit=$got want=$want :: $(tail -2 "$T/out.txt" | tr '\n' ' ')"; fi
 }
 cp "$GOOD" "$S"
 pe all "$S" 'INITIALIZED' 'INITIALIZED_X'
 neg "改写旧 history 条目（diff-check 拦下）" 1 node "$F" diff-check "$GOOD" "$S" --expect "task.status" --repo "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "  B02:" 'status: "MERGED"' 'status: "CLOSED"'
+cp "$GOOD" "$S"; pe sec "$S" "$SEC_B02" 'status: "MERGED"' "$ST_CLOSED"
 neg "计划外路径变更（diff-check 拦下）" 1 node "$F" diff-check "$GOOD" "$S" --expect "task.status" --repo "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "task:" 'status: "CLOSED"' 'status: "IN-PROGRESS"'
+cp "$GOOD" "$S"; pe sec "$S" "task:" "$ST_CLOSED" 'status: "IN-PROGRESS"'
 neg "任务状态枚举写错（lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "  B02:" "merge_commit: \"$M2\"" "merge_commit: \"${M2:0:39}\""
+cp "$GOOD" "$S"; pe sec "$S" "$SEC_B02" "merge_commit: \"$M2\"" "merge_commit: \"${M2:0:39}\""
 neg "提交号少一位（lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
 cp "$GOOD" "$S"; python3 -I -c 'import sys;p=sys.argv[1];s=open(p,encoding="utf-8").read();s=s.replace("# 修改规则：单写入者；每次变更追加 history；不得凭计划推断执行结果。\n","",1);open(p,"w",encoding="utf-8").write(s)' "$S"
 neg "整行注释被删（diff-check 拦下）" 1 node "$F" diff-check "$GOOD" "$S" --expect "task.status" --repo "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "  B01:" "validated_commit: \"$A4\"" "validated_commit: null"
+cp "$GOOD" "$S"; pe sec "$S" "$SEC_B01" "validated_commit: \"$A4\"" "validated_commit: null"
 neg "验证闸 PASSED 但 validated_commit 为空（lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
 cp "$GOOD" "$S"; pe all "$S" "timestamp: \"$(ts 80)\"" "timestamp: \"$(ts -30)\""
 neg "history 时间倒序（lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
@@ -271,22 +276,21 @@ cp "$GOOD" "$S"; pe all "$S" "timestamp: \"$(ts 120)\"" "timestamp: \"$(date -d 
 neg "history 时间戳在未来（估写，lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
 cp "$GOOD" "$S"; pe all "$S" 'next_action: "任务关闭，无遗留"' 'next_action: "任务关闭，无遗留'
 neg "YAML 引号未闭合（解析失败，退出 2）" 2 node "$F" lint "$S" --repo "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "  B01:" "validated_commit: \"$A4\"" "validated_commit: \"0000000000000000000000000000000000000000\""
+cp "$GOOD" "$S"; pe sec "$S" "$SEC_B01" "validated_commit: \"$A4\"" "validated_commit: \"0000000000000000000000000000000000000000\""
 neg "提交号格式对但仓库里不存在（check-git 拦下）" 1 node "$F" check-git "$S" --repo "$G" --ref "$M2" --parsers "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "task:" 'status: "CLOSED"' 'status: "IN_PROGRESS"'; pe sec "$S" "task:" 'current_batch: "B02"' 'current_batch: "B01"'
+cp "$GOOD" "$S"; pe sec "$S" "task:" "$ST_CLOSED" "$ST_IN_PROGRESS"; pe sec "$S" "task:" 'current_batch: "B02"' 'current_batch: "B01"'
 neg "任务 IN_PROGRESS 而当前批次已 MERGED（lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
-neg "锚点在全文出现两次（定点编辑 fail-fast，退出 3）" 3 python3 -I "$T/pe.py" all "$S" 'status: "MERGED"' 'status: "CLOSED"'
+neg "锚点在全文出现两次（定点编辑 fail-fast，退出 3）" 3 python3 -I "$T/pe.py" all "$S" 'status: "MERGED"' "$ST_CLOSED"
 python3 -I -c 'import sys;p=sys.argv[1];s=open(p,encoding="utf-8").read();i=s.rindex("  - timestamp:");open(p,"w",encoding="utf-8").write(s[:i])' "$S"
 neg "history 条数减少（diff-check 拦下）" 1 node "$F" diff-check "$GOOD" "$S" --expect "task.status" --repo "$REPO"
 cp "$GOOD" "$S"
 neg "check-git 的 --ref 不存在" 1 node "$F" check-git "$S" --repo "$G" --ref refs/heads/no-such-branch --parsers "$REPO"
-cp "$GOOD" "$S"; pe sec "$S" "  B02:" "merge_commit: \"$M2\"" "merge_commit: \"$Z\""
+cp "$GOOD" "$S"; pe sec "$S" "$SEC_B02" "merge_commit: \"$M2\"" "merge_commit: \"$Z\""
 neg "合并提交不在 origin/main（check-git 拦下）" 1 node "$F" check-git "$S" --repo "$G" --ref "$M2" --parsers "$REPO"
 cp "$GOOD" "$S"
 neg "check-git 缺 --ref（不回退到 merge_commit／implementation_head，报错退出 2）" 2 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"
 if grep -q -E 'CURRENT|WHITELIST' "$T/out.txt"; then ng "反向 · 缺 --ref 时不得给出任何证据结论" "$(tail -2 "$T/out.txt" | tr '\n' ' ')"; else ok "反向 · 缺 --ref 时没有任何证据结论行"; fi
 
 echo "RESULT PASS=$PASS FAIL=$FAIL TOTAL=$((PASS + FAIL))"
-[ "$FAIL" = 0 ] || echo "（临时目录保留供排查：$T）"
-[ "$FAIL" = 0 ] && rm -rf "$T"
+if [[ "$FAIL" = 0 ]]; then rm -rf "$T"; else echo "（临时目录保留供排查：$T）"; fi
 exit "$FAIL"

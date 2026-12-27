@@ -4,6 +4,7 @@
 > 报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md`（实施与测试）
 > 修订报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_P1_REVISION_REPORT_v1.md`（PR #22 两项 P1 的定向修订）
 > Q-105 修订报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_Q105_REVISION_REPORT_v1.md`（`/verify`、`/review` 白名单括注同步与 AC-004 定向例外）
+> 门禁整改报告：`docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_SONARCLOUD_REMEDIATION_REPORT_v1.md`（PR #22 的 SonarCloud 质量门禁：问题分类、修复、差分与回归）
 > 状态：DRAFT，待独立复审；PR 保持 OPEN，不合并
 
 ## 说明
@@ -14,9 +15,10 @@
 ```bash
 bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh
 bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
+bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh
 ```
 
-- **哪些记录属于哪一轮**：`scripts/` 与 `tests/` 下是**当前版本**（已含 P1 修订）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`。
+- **哪些记录属于哪一轮**：`scripts/` 与 `tests/` 下是**当前版本**（已含 P1 修订与质量门禁整改）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`；质量门禁整改轮的记录在 `sonar/`。
 
 ## 文件清单（实施轮，修订前）
 
@@ -35,11 +37,12 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
 
 | 文件 | 内容 |
 |---|---|
-| `scripts/fm-state.js` | state.yaml 只读校验工具（lint／diff-check／check-git），已含 P1 修订：`check-git` 的 `--ref` 必填、不回退历史提交号；纯文档白名单只认 `*.md` |
+| `scripts/fm-state.js` | state.yaml 只读校验工具（lint／diff-check／check-git），已含 P1 修订：`check-git` 的 `--ref` 必填、不回退历史提交号；纯文档白名单只认 `*.md`。质量门禁整改轮做了小范围改写（行为不变，git 改为用解析出的绝对路径调用；差分证明见 `sonar/`） |
 | `tests/state-lifecycle-test.sh` | 生命周期测试：合成任务＋临时 git 仓库，正向写入点全过、反向用例全拦（55 条） |
 | `tests/p1-regression-test.sh` | P1 反向测试：T01～T19 及补充、对照用例（28 条），全部走 `check-git` 端到端 |
 | `tests/self-check.sh`、`tests/kept.py` | 命令文本自检（35 条）：以 Q-105 修订前的命令文本为基线，`/verify`、`/review` 各恰好改一行且只有白名单括注，其余三条命令零变化（P1 轮的断言与日志见 `p1-revision/`） |
 | `tests/state-write-check.sh` | state.yaml 写入后的统一核对（lint、diff-check 意图路径、check-git 对账） |
+| `tests/tool-hardening-test.sh` | 质量门禁整改轮新增：整改后的校验脚本对整改前入库副本（基线提交里的版本）的差分测试（68 份语料×7 组调用），外加 git 解析的新行为与边界（找不到 git、PATH 相对路径项、无执行权限的同名文件、同名目录） |
 
 ## `p1-revision/`（修订轮记录）
 
@@ -69,6 +72,18 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
 | `sha-binding-check.txt` | 对本任务真实 state.yaml 的 SHA 绑定检查 |
 | `unchanged-check.txt` | 未修改内容核验：其余命令、校验脚本、模板、业务代码与改前一致 |
 
+## `sonar/`（质量门禁整改轮记录）
+
+| 文件 | 内容 |
+|---|---|
+| `issues-before.txt` | 整改前的问题清单：66 条 OPEN 逐条列出（Issue Key、规则、类型、位置、平台说明、处理结论），另列 6 条已关闭；末尾有按规则的汇总 |
+| `quality-gate-before.txt` | 整改前的质量门禁状态（PR #22，头提交 `f24773d`） |
+| `fm-state.sonar.diff` | 校验脚本 Q-105 修订提交→质量门禁整改后的完整 diff |
+| `tool-hardening-test.txt` | 差分测试日志（476 组输出与退出码全部相同）与加固测试日志（11/11） |
+| `differential-detection-check.txt` | 反向对照：把整改后的工具故意改错两处，差分报出 3 组不同 |
+| `p1-regression-test.txt`、`state-lifecycle-test.txt`、`self-check.txt` | 整改后重跑的原有三套测试（28/28、55/55、35/35） |
+| `quality-gate-after.txt`、`git-state.txt` | 推送后平台复扫的质量门禁状态，以及整改提交的完整 SHA 与本地／远端状态（随收尾登记提交追加） |
+
 ## 未入库、只在本地的东西
 
-命令文件本体、本地规则文件及其 diff、改前快照（两轮各一份）、红线模式文件、本任务的 `plans/<任务名>/` 任务资料目录（含 state.yaml 正本、决策记录、契约与批次计划）。
+命令文件本体、本地规则文件及其 diff、改前快照（三轮各一份）、红线模式文件、本任务的 `plans/<任务名>/` 任务资料目录（含 state.yaml 正本、决策记录、契约与批次计划）。

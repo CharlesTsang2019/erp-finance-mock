@@ -19,7 +19,7 @@ ng() { FAIL=$((FAIL + 1)); echo "FAIL $1 :: $2"; }
 echo "== 环境：临时目录 $T；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）；Node $(node -v)、git $(git --version | cut -d' ' -f3)"
 # ---------- 临时 git 仓库 ----------
 G=$T/repo; git init -q -b main "$G"; git -C "$G" config user.name tester; git -C "$G" config user.email t@localhost
-cmt() { git -C "$G" add -A; git -C "$G" commit -q -m "$1"; git -C "$G" rev-parse HEAD; }
+cmt() { local msg=$1; git -C "$G" add -A; git -C "$G" commit -q -m "$msg"; git -C "$G" rev-parse HEAD; }
 # one <提交说明> <路径=内容>…：从 FROM（默认 A）切出一个提交，只写所列文件（保证「证据提交 → 目标」的差异恰为这些文件）
 one() {
   git -C "$G" switch -q --detach "${FROM:-$A}"
@@ -39,9 +39,10 @@ D=$(one "docs: 实施之后只加一个 Markdown" "docs/plan.md=doc")
 echo "提交：C0=$C0 A=$A B=$B Z=$Z M=$M B2=$B2 D=$D（Z 不在 A／B／M／B2 的历史内）"
 
 # mkstate <输出文件> <任务状态> <批次状态> <implementation_head> <validated_commit> <reviewed_commit> <merge_commit>（写 null 表示空）
-q() { [ "$1" = null ] && echo null || echo "\"$1\""; }
+q() { local v=$1; if [[ "$v" = null ]]; then echo null; else echo "\"$v\""; fi; }
 mkstate() {
-  cat >"$1" <<EOF
+  local out=$1 task_status=$2 batch_status=$3 impl=$4 validated=$5 reviewed=$6 merged=$7
+  cat >"$out" <<EOF
 # 唯一权威运行状态文件
 # 修改规则：单写入者；每次变更追加 history；不得凭计划推断执行结果。
 
@@ -52,7 +53,7 @@ task:
   name: "P1 定向修订反向测试"
   contract_version: "1.0"
   plan_version: "1.0"
-  status: "$2"
+  status: "$task_status"
   risk_level: "R1"
   source_branch: "feat/p"
   target_branch: "main"
@@ -63,14 +64,14 @@ task:
 batches:
   B01:
     name: "首批"
-    status: "$3"
+    status: "$batch_status"
     dependencies: []
     git:
       baseline_commit: "$C0"
-      implementation_head: $(q "$4")
-      validated_commit: $(q "$5")
-      reviewed_commit: $(q "$6")
-      merge_commit: $(q "$7")
+      implementation_head: $(q "$impl")
+      validated_commit: $(q "$validated")
+      reviewed_commit: $(q "$reviewed")
+      merge_commit: $(q "$merged")
     reports:
       implementation: []
       verification: []
@@ -94,19 +95,22 @@ history:
 EOF
 }
 S=$T/state.yaml
+# 汇总行的几种固定形态（T03、T05、T08 与下面 P1-02 各段共用）
+WL='EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0$'; SL='EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$'
+NOWL='WHITELIST（'
 
 # run <标签> <期望退出码> <须含（ERE）> <不得含（ERE，可空）> <state.yaml> <--ref 取值，- 表示不传> [更多须含（ERE）…]
 # 退出码、须含、不得含全对才算过；每条 PASS 行下面缩进打印实际的状态行，日志本身可复核
 run() {
   local label=$1 want=$2 must=$3 mustnot=$4 st=$5 ref=$6; shift 6
-  local args=(); [ "$ref" != "-" ] && args=(--ref "$ref")
+  local args=(); if [[ "$ref" != "-" ]]; then args=(--ref "$ref"); fi
   node "$F" check-git "$st" --repo "$G" ${args[@]+"${args[@]}"} --parsers "$REPO" >"$T/out.txt" 2>&1; local got=$?
   local why="" m
-  [ "$got" = "$want" ] || why="exit=$got want=$want"
+  if [[ "$got" != "$want" ]]; then why="exit=$got want=$want"; fi
   grep -q -E -- "$must" "$T/out.txt" || why="$why 缺[$must]"
-  [ -z "$mustnot" ] || ! grep -q -E -- "$mustnot" "$T/out.txt" || why="$why 不得出现[$mustnot]"
+  if [[ -n "$mustnot" ]] && grep -q -E -- "$mustnot" "$T/out.txt"; then why="$why 不得出现[$mustnot]"; fi
   for m in "$@"; do grep -q -E -- "$m" "$T/out.txt" || why="$why 缺[$m]"; done
-  if [ -z "$why" ]; then ok "$label"; else ng "$label" "$why"; fi
+  if [[ -z "$why" ]]; then ok "$label"; else ng "$label" "$why"; fi
   grep -E '^(TARGET|EVIDENCE|EVIDENCE_SUMMARY|GIT_FAIL|fm-state: )' "$T/out.txt" | sed -E -e 's/^TARGET ([0-9a-f]{8})[0-9a-f]{32}/     TARGET \1/' -e 's/^(EVIDENCE |EVIDENCE_SUMMARY |GIT_FAIL |fm-state: )/     \1/' -e 's/batches\.B01\./B01./g' | cut -c1-190
 }
 
@@ -118,13 +122,13 @@ mkstate "$S" MERGED MERGED "$A" "$M" "$M" "$M"
 run "T01（补充）已登记 merge_commit 但缺 --ref：同样报错，不拿 merge_commit 顶替当前目标" 2 "HEAD" "CURRENT|WHITELIST" "$S" -
 mkstate "$S" IN_PROGRESS IMPLEMENTED "$A" "$A" "$A" null
 run "T02 实施 A，验证与审查都针对 A，当前 HEAD＝A：CURRENT" 0 'EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0$' "WHITELIST（|STALE（" "$S" "$A" 'TARGET '"$A"
-run "T03 实施后又产生代码提交 B，验证与审查仍针对 A，当前 HEAD＝B：STALE" 0 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$' 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$B" 'validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：src\.js）'
+run "T03 实施后又产生代码提交 B，验证与审查仍针对 A，当前 HEAD＝B：STALE" 0 "$SL" 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$B" 'validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：src\.js）'
 mkstate "$S" IN_PROGRESS IMPLEMENTED "$B" "$B" "$B" null
 run "T04 实施、验证、审查均针对 B，当前 HEAD＝B：CURRENT" 0 'EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0$' "WHITELIST（|STALE（" "$S" "$B"
 mkstate "$S" MERGED MERGED "$A" "$M" "$M" "$M"
-run "T05① merge_commit＝M（证据也在 M），合并后又有新代码提交 B2，当前 HEAD＝B2：STALE，不得因 merge_commit 而 CURRENT" 0 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$' 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$B2" 'MERGE batches\.B01 '"${M:0:8}"' IN origin/main'
+run "T05① merge_commit＝M（证据也在 M），合并后又有新代码提交 B2，当前 HEAD＝B2：STALE，不得因 merge_commit 而 CURRENT" 0 "$SL" 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$B2" 'MERGE batches\.B01 '"${M:0:8}"' IN origin/main'
 mkstate "$S" MERGED MERGED "$A" "$A" "$A" "$A"
-run "T05② merge_commit＝A、证据＝A（修订说明字面场景），当前 HEAD＝B2：STALE" 0 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$' 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$B2"
+run "T05② merge_commit＝A、证据＝A（修订说明字面场景），当前 HEAD＝B2：STALE" 0 "$SL" 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$B2"
 mkstate "$S" MERGED MERGED "$A" "$M" "$M" "$M"
 run "T05（对照）同一状态、当前 HEAD＝M：CURRENT（目标随 --ref 变，结论跟着变）" 0 'EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0$' "WHITELIST（|STALE（" "$S" "$M"
 mkstate "$S" IN_PROGRESS IMPLEMENTED "$A" "$Z" "$A" null
@@ -136,15 +140,14 @@ run "T08 implementation_head（Z）不属于当前目标的历史：核对失败
 mkstate "$S" IN_PROGRESS IMPLEMENTED "$A" "$A" "$A" null
 run "T08（补充）--ref 取不到提交号：核对失败（退出 1），全部 UNKNOWN，不回退到 implementation_head" 1 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=2$' 'CURRENT$|CURRENT（|WHITELIST（|STALE（' "$S" refs/heads/no-such-branch
 mkstate "$S" IN_PROGRESS IMPLEMENTED "$D" "$A" "$A" null
-run "T08（补充）证据早于实施提交（实施＝D、证据＝A，两者只差一个 .md）：按保守判 STALE，不给 WHITELIST" 0 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$' 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$D" 'validated_commit STALE（证据提交 '"${A:0:8}"' 早于／不含 implementation_head '"${D:0:8}"
+run "T08（补充）证据早于实施提交（实施＝D、证据＝A，两者只差一个 .md）：按保守判 STALE，不给 WHITELIST" 0 "$SL" 'CURRENT$|CURRENT（|WHITELIST（' "$S" "$D" 'validated_commit STALE（证据提交 '"${A:0:8}"' 早于／不含 implementation_head '"${D:0:8}"
 
 # ---------- P1-02：纯文档白名单只认 *.md（T09～T19） ----------
 echo "== P1-02 纯文档白名单只认 *.md 文件，不按目录放行"
-WL='EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0$'; SL='EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$'
-NOWL='WHITELIST（'
 wl() {  # wl <标签> <目标提交>：实施 A、证据 A，目标＝只多出所列文件的那个提交
+  local label=$1 tgt=$2
   mkstate "$S" IN_PROGRESS IMPLEMENTED "$A" "$A" "$A" null
-  run "$1" 0 "$WL" 'STALE（' "$S" "$2" 'WHITELIST（与目标只差 \*\.md 文件 [0-9]+ 个；沿用须用户批准并在 history 留痕）'
+  run "$label" 0 "$WL" 'STALE（' "$S" "$tgt" 'WHITELIST（与目标只差 \*\.md 文件 [0-9]+ 个；沿用须用户批准并在 history 留痕）'
 }
 st() {  # st <标签> <目标提交> [须含（ERE）…]
   mkstate "$S" IN_PROGRESS IMPLEMENTED "$A" "$A" "$A" null
@@ -169,6 +172,5 @@ mkstate "$S" IN_PROGRESS IMPLEMENTED "$A" "$D" null null
 run "T19（对照）证据在实施之后、其后只多 *.md 提交（实施 A、证据 D、目标＝D 之上再加 .md）：WHITELIST" 0 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=1 STALE=0 UNKNOWN=0$' "STALE（" "$S" "$(FROM=$D one "docs: 证据之后再加 .md" "docs/after.md=doc")"
 
 echo "RESULT PASS=$PASS FAIL=$FAIL TOTAL=$((PASS + FAIL))"
-[ "$FAIL" = 0 ] || echo "（临时目录保留供排查：$T）"
-[ "$FAIL" = 0 ] && rm -rf "$T"
+if [[ "$FAIL" = 0 ]]; then rm -rf "$T"; else echo "（临时目录保留供排查：$T）"; fi
 exit "$FAIL"
