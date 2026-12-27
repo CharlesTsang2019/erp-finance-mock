@@ -35,6 +35,7 @@ pnpm dev
 | `pnpm tsc` | TypeScript 类型检查 |
 | `pnpm jest` | 运行全部单元测试 |
 | `pnpm jest src/pages/FinanceMock src/utils` | 只跑共享模块与契约文件的单测 |
+| `pnpm openapi` | 按接口契约 `apps/web/src/pages/FinanceMock/contract/finance-openapi.json` 重新生成 `apps/web/src/services/finance/`（生成物勿手改） |
 
 开发服务器和生产构建都是纯前端页面：**生产构建不自带任何 mock 服务或后端**，演示数据只存在于访问者自己的浏览器里，清掉浏览器数据即恢复种子数据。
 
@@ -51,6 +52,8 @@ erp-finance-mock/
     ├── config/                               Umi Max 配置与路由
     ├── src/
     │   ├── app.tsx                           演示会话、布局、antd <App>
+    │   ├── requestErrorConfig.ts             请求拦截器：业务信封成功判定＋统一失败提示
+    │   ├── services/finance/                 由接口契约生成的 Service（勿手改）
     │   ├── pages/User/Login/                 演示登录页
     │   ├── pages/404.tsx
     │   ├── pages/FinanceMock/                ★ 共享模块目录
