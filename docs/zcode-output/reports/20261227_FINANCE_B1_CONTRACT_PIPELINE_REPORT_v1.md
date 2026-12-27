@@ -56,6 +56,18 @@
 
 ## 8. 遗留事项
 
-- 页面验证 5 条（AI 2／手测 3）随合并并行走 `/verify`（§11 清单）。
+- 页面验证 5 条（AI 2／手测 3）：AI 项 2/2 过（2026-12-27 `/verify`，报告 `plans/.verify/finance-batch1-contract-pipeline/page-1.md`）；手测 3 项待用户过目。
 - R8/R9 两处偏离登记供审查确认；ChatGPT 第三轮复核意见若触及本批产物，另开返修小批（Q1 口径）。
 - 本批产物未被消费，批次2 调研须先复核契约形状与 §10 衔接面（mockApi 部分退役等）。
+
+## 9. 定点修复（2026-12-27，审查意见 F1～F3）
+
+**F1（信封判定收紧，必须修复）**：`ensureBizSuccess` 的「非对象放行」语义收窄——除明确二进制文件流（Blob／ArrayBuffer）外，JSON 响应必须是成功信封：null／undefined／字符串／数字／布尔／数组／缺 code／未知 code 一律抛 BizError（接口契约规定全部 JSON 响应为业务信封）。测试同步更新：原「文件流等非信封响应放行」拆为「二进制放行」与「八种非信封值全部拒绝」两用例。
+
+**F2（契约请求体校验）**：契约测试新增两用例——createVoucher／updateVoucher 的 requestBody 必填且 `$ref` 指向已定义的 `VoucherInput`；其余端点不携带请求体。
+
+**F3（请求运行时集成验证）**：新增 `src/utils/requestRuntime.integration.test.ts`（7 用例）。实现方式：经 `.umi-test` 插件管理器加载真实 umi request 运行时（axios 实例），响应拦截器与错误处理器来自 `src/app.tsx` 的 request 导出（真实接线，非测试自建管道）；网络层以 axios 自定义 adapter 承载。覆盖：200／201 信封放行且不提示；业务失败信封 reject BizError＋统一提示后端 message 恰一次；非信封 JSON（null／字符串体）经真实管道同样拒绝并默认提示（F1 语义）；HTTP 500 提示带状态码；二进制 blob 放行；无响应错误提示网络异常。**限制说明**：jsdom 下直连本地 HTTP 有 CORS 限制，网络层用 adapter 承载（HTTP 500 需按 axios 0.27 settle 语义以携带 response 的 reject 模拟）；真实网络链路由 dev 冒烟（本报告 §4）、`/verify` AI 项（2/2 过）与页面手测覆盖，批次2 页面切生成 Service 后在 dev 下持续端到端验证。
+
+**保留项**：R8 插件显式注册方案与 R9 本地类型兼容处理均未动，无无关重构。
+
+**修复后闸证据**：`pnpm tsc` exit=0；eslint 4 文件 0 问题；prettier 全过；全量 jest **127/127（12 套）**＝原 117＋信封净增 1＋契约 2＋运行时集成 7；`pnpm openapi` 二次生成 sha256 与批次1 一致（61a61a14…，生成物未动）；`pnpm build` exit=0。日志 `plans/.verify/finance-batch1-contract-pipeline/fm-b1f-*.log`。

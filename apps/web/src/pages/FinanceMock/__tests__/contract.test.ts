@@ -6,10 +6,16 @@ interface Parameter {
   required?: boolean;
 }
 
+interface RequestBody {
+  required?: boolean;
+  content?: { 'application/json'?: { schema?: { $ref?: string } } };
+}
+
 interface Operation {
   tags?: string[];
   operationId?: string;
   parameters?: Parameter[];
+  requestBody?: RequestBody;
   responses: {
     default?: unknown;
     '200'?: { content?: { 'application/json'?: { schema?: { $ref?: string } } } };
@@ -113,6 +119,27 @@ describe('接口契约 sanity（contract/finance-openapi.json）', () => {
       const pathParams = (operation.parameters ?? []).filter((p) => p.in === 'path');
       expect(pathParams.map((p) => p.name).sort()).toEqual([...placeholders].sort());
       pathParams.forEach((p) => expect(p.required).toBe(true));
+    });
+  });
+
+  it('创建／更新类端点（createVoucher／updateVoucher）有必填请求体，且引用已有 Schema', () => {
+    const byId = new Map(operations.map(({ operation }) => [operation.operationId, operation]));
+    ['createVoucher', 'updateVoucher'].forEach((id) => {
+      const body = byId.get(id)?.requestBody;
+      expect(body?.required).toBe(true);
+      const ref = body?.content?.['application/json']?.schema?.$ref;
+      expect(ref?.startsWith(SCHEMA_REF_PREFIX)).toBe(true);
+      expect(refName(ref ?? '')).toBe('VoucherInput');
+      expect(schemaOf(ref)).toBeDefined();
+    });
+  });
+
+  it('其余端点不携带请求体（凭证域仅创建／更新收 body）', () => {
+    operations.forEach(({ operation }) => {
+      if (['createVoucher', 'updateVoucher'].includes(operation.operationId ?? '')) {
+        return;
+      }
+      expect(operation.requestBody).toBeUndefined();
     });
   });
 

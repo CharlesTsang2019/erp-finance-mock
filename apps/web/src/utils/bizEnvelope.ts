@@ -35,22 +35,21 @@ export function isBizSuccess(res: unknown): boolean {
   return typeof code === 'number' && BIZ_SUCCESS_CODES.includes(code);
 }
 
-/** 文件流等非信封响应（Blob／ArrayBuffer／非对象）不参与业务判定 */
-function carriesEnvelope(data: unknown): boolean {
-  return (
-    typeof data === 'object' &&
-    data !== null &&
-    !(data instanceof Blob) &&
-    !(data instanceof ArrayBuffer)
-  );
+/** 明确的二进制响应（文件流）不参与业务判定 */
+function isBinaryData(data: unknown): boolean {
+  return data instanceof Blob || data instanceof ArrayBuffer;
 }
 
-/** 信封断言：失败即抛 BizError，交给请求错误处理器统一提示 */
+/**
+ * 信封断言：除明确二进制文件流外，响应必须是成功信封（code ∈ {200, 201, 0}），
+ * 否则一律抛 BizError 交给请求错误处理器统一提示——null、字符串、数字、
+ * 缺 code、未知 code 都不放行（接口契约规定全部 JSON 响应为业务信封）。
+ */
 export function ensureBizSuccess(data: unknown): void {
-  if (!carriesEnvelope(data) || isBizSuccess(data)) {
+  if (isBinaryData(data) || isBizSuccess(data)) {
     return;
   }
-  const envelope = data as BizEnvelope;
+  const envelope = (data ?? {}) as BizEnvelope;
   const text =
     typeof envelope.message === 'string' && envelope.message
       ? envelope.message

@@ -85,10 +85,17 @@ describe('业务信封判定（D2-01）', () => {
     });
   });
 
-  it('ensureBizSuccess：文件流等非信封响应放行', () => {
+  it('ensureBizSuccess：明确二进制文件流（Blob／ArrayBuffer）放行', () => {
     expect(() => ensureBizSuccess(new Blob(['x']))).not.toThrow();
-    expect(() => ensureBizSuccess(null)).not.toThrow();
-    expect(() => ensureBizSuccess('text')).not.toThrow();
+    expect(() => ensureBizSuccess(new ArrayBuffer(4))).not.toThrow();
+  });
+
+  it('ensureBizSuccess：null、字符串、数字等非信封 JSON 一律抛 BizError', () => {
+    [null, undefined, 'text', '200', 200, 123.45, true, []].forEach((bad) => {
+      const caught = catchFrom(() => ensureBizSuccess(bad));
+      expect(caught).toBeInstanceOf(BizError);
+      expect(caught).toMatchObject({ message: '操作失败，请稍后重试' });
+    });
   });
 });
 
