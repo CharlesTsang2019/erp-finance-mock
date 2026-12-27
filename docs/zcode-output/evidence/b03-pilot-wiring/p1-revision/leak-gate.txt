@@ -1,0 +1,26 @@
+# 推送前泄露闸记录（本地规则文件 §4.1＋§4.2）
+# 时间：2026-12-27T21:43:09+08:00；仓库 HEAD＝c1c81a1439c3fe59a509531083a3c30c68d2a8b4（修订实施提交）；扫描对象＝HEAD 的树
+# 记法：命中只列「文件:行号」，不印命中内容与提交者邮箱（印出来等于把标识写进公开文件）。下述命中全部落在 main 上已有的文件里，并已在本地误报登记文件登记；本轮新增文件 0 命中。
+
+== §4.1 原始四条 grep（整仓，对 HEAD）
+[1 内网/生产 IP 形态] 命中 0 行
+[2 凭证字面量] 命中 0 行
+[3 邮箱/手机号形态] 命中 4 行：
+  docs/zcode-output/reports/20261224_FINANCE_D3_DELIVERY_REPORT_v1.md:100  ×2
+  docs/zcode-output/reports/20261224_FINANCE_F1_V4_FIX_REPORT_v1.md:44  ×1
+  pnpm-lock.yaml:3727  ×1
+[4 内部标识] 命中 2 行：
+  docs/zcode-output/reports/20261224_FINANCE_D3_DELIVERY_REPORT_v1.md:100  ×1
+  pnpm-lock.yaml:579  ×1
+  其中 pnpm-lock.yaml 的两处是依赖元数据里的子串，两份报告里的几处是前序任务描述该项已知误报的行与提交区间写法
+== 全历史与作者身份
+全历史 grep 命中 3 行（上述已知行的历史版本）；本轮新增提交 c1c81a1439c3fe59a509531083a3c30c68d2a8b4 命中 0 行
+作者/提交者姓名：syn167、Willard Tsang（本地身份与公开仓自己的提交身份，无新增）
+== 边界 lint（共享前缀内的导入白名单，应为 0 行）
+命中 0 行
+== §4.2 结构化扫描（带误报登记；这里只列计数行，明细见本地运行）
+[tree @HEAD]  mode=tree files=300 hits=8 triaged=8 untriaged=0  exit=0
+[history]      mode=history files=423 hits=220 triaged=220 untriaged=0  exit=0
+[dist]         mode=dist files=36 hits=6 triaged=6 untriaged=0  exit=0（沿用现有构建产物：本轮未改 apps/web，未重新构建）
+
+结论：§4.1 四条原始 grep、全历史与作者身份、边界 lint 均无未登记命中；§4.2 三模式退出码都是 0。

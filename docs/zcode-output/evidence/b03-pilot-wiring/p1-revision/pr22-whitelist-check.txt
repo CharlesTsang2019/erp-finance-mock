@@ -34,3 +34,45 @@ check-git exit=0
 对照：实施完成提交到分支尖的差异文件
   docs/zcode-output/evidence/b03-pilot-wiring/state-write.txt
   docs/zcode-output/evidence/b03-pilot-wiring/state.yaml.snapshot
+
+## 档 2：修订实施提交 c1c81a1439c3fe59a509531083a3c30c68d2a8b4（相对 origin/main 8f2ebc9a799fd9173084fa97d5198fc9c6f74755）
+### （1）差异文件归类
+白名单内  docs/zcode-output/evidence/b03-pilot-wiring/README.md
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/diffs/dispatch.b03.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/diffs/impl.b03.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/diffs/review.b03.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/diffs/survey.b03.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/diffs/verify.b03.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/lifecycle-test.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/dispatch.p1.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/impl.p1.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/review.p1.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/survey.p1.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/verify.p1.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/fm-state.p1.diff
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/lifecycle-test.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/p1-regression-test.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/pr22-whitelist-check.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/self-check.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/sha-binding-check.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/tests-on-pre-revision-tool.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/self-check.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/state-write.txt
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/state.yaml.snapshot
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/tests/kept.py
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/tests/self-check.sh
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh
+白名单外  docs/zcode-output/evidence/b03-pilot-wiring/tests/state-write-check.sh
+白名单内  docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md
+白名单内  docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_P1_REVISION_REPORT_v1.md
+规则行：const DOC_WHITELIST = (p) => /\.md$/i.test(p);
+合计 30 个文件：白名单内 3 个、白名单外 27 个
+整体结论：含非白名单文件 → 不属于纯文档差异，不能判 WHITELIST
+### （2）check-git 端到端（临时 state.yaml 仍把 validated_commit 记为 ee9b9d3，--ref＝修订实施提交）
+TARGET c1c81a14（--ref c1c81a1439c3fe59a509531083a3c30c68d2a8b4）
+EVIDENCE batches.B01.validated_commit STALE（与目标 differ 21 个文件，含非白名单改动：docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/dispatch.p1.diff、docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/impl.p1.diff、docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs/review.p1.diff、docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/diffs
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+GIT_OK
+说明：白名单外文件数比档 1 多，是因为本轮新增与改动了脚本、测试与记录文件（.js／.sh／.txt／.diff）；两份 .md 报告与证据目录 README 在白名单内。
