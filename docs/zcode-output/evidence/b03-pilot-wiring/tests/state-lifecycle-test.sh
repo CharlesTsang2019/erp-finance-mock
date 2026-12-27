@@ -64,7 +64,7 @@ wrote() {  # 一次写入完成：diff-check ＋ lint
 batch() {  # <批号> <名称> <状态> <依赖>
   local id=$1 title=$2 status=$3 deps=$4
   cat <<EOF
-  $id:
+  ${id}:
     name: "$title"
     status: "$status" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
     dependencies: $deps
