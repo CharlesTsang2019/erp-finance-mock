@@ -1,0 +1,109 @@
+# state.yaml 写入护栏全程记录（P1 定向修订轮；本任务自己的状态文件，正本在本地任务资料目录，不入库）
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-write-check.sh <标签> <改前备份> <改后文件> <意图路径>    ＃ 每次写入一条记录；Node v22.23.1；git 2.47.3
+# 写前核对：开工时记下的 sha256 前值 e326721d8f8c666bab3463c7ce05ae44ffbec2b7bf8409ac9b349018328eefa3 与写前实测一致；备份 state.yaml.P1a.bak 与原件 cmp 一致；8 个锚点逐一计数，其中 3 个在文件里出现两次（validated_commit、review、outstanding_issues），改用带上下文的多行锚点定位
+== 写入① 补记独立审查结果（两项 P1 → 返工）（2026-12-27T21:30:34+08:00）
+写前备份：e326721d8f8c666bab3463c7ce05ae44ffbec2b7bf8409ac9b349018328eefa3  87 行
+写后文件：309226493e7780d037a994c459e32f3126a162cbc0cca120dde1885105b61756  94 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+CHANGED_PATHS = 15（history 新增 6 条，非 history 变更 9 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -14,31 +14,31 @@
+-  next_action: "B01 实施完成：等独立审查本 PR、用户追认契约草案（D-007～D-009）、用户选定 B02 试点任务；合并须另行授权"
++  next_action: "返工：按用户 2026-12-27 定向修订说明修 P1-01（check-git 目标 SHA 回退）与 P1-02（纯文档白名单过宽），补反向测试后等复审"
+-    status: "IMPLEMENTED" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
++    status: "REWORK" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+-      reviewed_commit: null
++      reviewed_commit: "1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb"
+-      review: []
++      review: [ "独立审查 PR #22（ChatGPT）：两项 P1，打回；修订依据＝用户 2026-12-27 提供的定向修订说明 @1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb 打回" ]
+-      review: "PENDING"
++      review: "FAILED"
+-    outstanding_issues: []
++    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit，旧证据可能被判 CURRENT", "P1-02 纯文档白名单按 plans／docs 目录放行" ]
+@@ -85,3 +85,10 @@
++  - timestamp: "2026-12-27T21:29:44+08:00"
++    actor: "zcode-command"
++    action: "BATCH_REWORK"
++    description: "补记独立审查：ChatGPT 审查 PR #22 提出两项 P1（P1-01 check-git 的当前目标回退到 implementation_head／merge_commit；P1-02 纯文档白名单按 plans／docs 目录放行），用
++    evidence:
++      - "用户 2026-12-27 定向修订任务书与《PR #22 两项 P1 问题定向修订说明》"
++      - "1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb"
+对账（--ref＝当前 HEAD 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb）：
+TARGET 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb（--ref 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb）
+BATCH batches.B01 status=REWORK implementation_head=ee9b9d301b0ca60968f00dd3bb300ba508a16c9c validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit CURRENT
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=0 UNKNOWN=0
+GIT_OK
+check-git exit=0
+== 写入② 登记审查裁定（D-007～D-010；只追加一条 history）（2026-12-27T21:31:04+08:00）
+写前备份：309226493e7780d037a994c459e32f3126a162cbc0cca120dde1885105b61756  94 行
+写后文件：e59d088ef2b70ec7c5bf35547dc8e51b76368ca7e24ae489e03f50efb18efca8  102 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+CHANGED_PATHS = 7（history 新增 7 条，非 history 变更 0 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -92,3 +92,11 @@
++  - timestamp: "2026-12-27T21:30:47+08:00"
++    actor: "zcode-command"
++    action: "APPROVED"
++    description: "登记审查裁定（依据＝用户 2026-12-27 提供的定向修订说明 §5）：D-007 规划期 state.yaml 写入＝/survey 新建＋定稿两次，批准；D-008 实施报告载体＝方案批次
++    evidence:
++      - "decisions.md"
++      - "task-contract.md"
++      - "batch-plan.md"
+对账（--ref＝当前 HEAD 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb）：
+TARGET 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb（--ref 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb）
+BATCH batches.B01 status=REWORK implementation_head=ee9b9d301b0ca60968f00dd3bb300ba508a16c9c validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit CURRENT
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=0 UNKNOWN=0
+GIT_OK
+check-git exit=0
+== 写入③ 返工完成（实施完成提交改记修订实施提交；审查闸回 PENDING 等复审）（2026-12-27T21:40:14+08:00）
+写前备份：e59d088ef2b70ec7c5bf35547dc8e51b76368ca7e24ae489e03f50efb18efca8  102 行
+写后文件：37e9def12191710563b5642c1e24b1192a91bead305abe94a98261cb6ae8735e  110 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+CHANGED_PATHS = 15（history 新增 7 条，非 history 变更 8 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -14,31 +14,31 @@
+-  next_action: "返工：按用户 2026-12-27 定向修订说明修 P1-01（check-git 目标 SHA 回退）与 P1-02（纯文档白名单过宽），补反向测试后等复审"
++  next_action: "等 ChatGPT 对修订后分支尖复审；用户裁定 Q-105（/verify、/review 的白名单括注是否同步收紧）；用户选定 B02 试点任务；合并须另行授权"
+-    status: "REWORK" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
++    status: "IMPLEMENTED" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+-      implementation_head: "ee9b9d301b0ca60968f00dd3bb300ba508a16c9c"
++      implementation_head: "c1c81a1439c3fe59a509531083a3c30c68d2a8b4"
+-      implementation: [ "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md @ee9b9d301b0ca60968f00dd3bb300ba508a16c9c" ]
++      implementation: [ "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md @ee9b9d301b0ca60968f00dd3bb300ba508a16c9c", "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_P
+-      review: "FAILED"
++      review: "PENDING"
+-    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit，旧证据可能被判 CURRENT", "P1-02 纯文档白名单按 plans／docs 目录放行" ]
++    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit：已修复（c1c81a1），待复审确认", "P1-02 纯文档白名单按 plans／docs 目录放行：已修复（c1
+@@ -100,3 +100,11 @@
++  - timestamp: "2026-12-27T21:39:55+08:00"
++    actor: "zcode-command"
++    action: "BATCH_IMPLEMENTED"
++    description: "返工完成：按定向修订说明修 P1-01（check-git 的 --ref 必填、不回退历史提交号，证据须在当前目标历史内并针对当前实施版本）与 P1-02（纯文档白名单只�
++    evidence:
++      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_P1_REVISION_REPORT_v1.md"
++      - "docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/"
++      - "c1c81a1439c3fe59a509531083a3c30c68d2a8b4"
+对账（--ref＝当前 HEAD c1c81a1439c3fe59a509531083a3c30c68d2a8b4）：
+TARGET c1c81a1439c3fe59a509531083a3c30c68d2a8b4（--ref c1c81a1439c3fe59a509531083a3c30c68d2a8b4）
+BATCH batches.B01 status=IMPLEMENTED implementation_head=c1c81a1439c3fe59a509531083a3c30c68d2a8b4 validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit STALE（证据提交 1bd5cef1 早于／不含 implementation_head c1c81a14，不是针对当前实施版本）
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+GIT_OK
+check-git exit=0

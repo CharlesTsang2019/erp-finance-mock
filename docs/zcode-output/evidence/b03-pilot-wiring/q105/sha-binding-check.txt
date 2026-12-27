@@ -1,0 +1,21 @@
+# Git SHA 绑定检查：对本任务真实 state.yaml 跑 check-git（Q-105 轮，工具未改）
+# 时间：2026-12-27T22:19:47+08:00；被测工具＝docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js（sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02）
+$ git rev-parse HEAD feat/b03-pilot-wiring origin/feat/b03-pilot-wiring
+f24773dc1dace249674ac4b8b08fc9af1e34e97d
+f24773dc1dace249674ac4b8b08fc9af1e34e97d
+f24773dc1dace249674ac4b8b08fc9af1e34e97d
+$ node fm-state.js check-git <state.yaml> --repo . --ref HEAD
+TARGET f24773dc1dace249674ac4b8b08fc9af1e34e97d（--ref HEAD）
+BATCH batches.B01 status=IMPLEMENTED implementation_head=c1c81a1439c3fe59a509531083a3c30c68d2a8b4 validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit STALE（证据提交 1bd5cef1 早于／不含 implementation_head c1c81a14，不是针对当前实施版本）
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+GIT_OK
+exit=0
+$ node fm-state.js check-git <state.yaml> --repo . --ref feat/b03-pilot-wiring
+TARGET f24773dc1dace249674ac4b8b08fc9af1e34e97d（--ref feat/b03-pilot-wiring）
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+exit=0
+$ node fm-state.js check-git <state.yaml> --repo .        # 缺 --ref
+fm-state: check-git 缺当前目标：请传 --ref <被验分支当前 HEAD 的提交号或分支名>（已合并批次传 origin/main）。不回退到 implementation_head／merge_commit 等历史记录，缺 --ref 时不给证据结论
+exit=2

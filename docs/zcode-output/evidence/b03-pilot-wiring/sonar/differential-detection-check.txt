@@ -1,0 +1,32 @@
+# 反向对照：把整改后的工具故意改错两处，当作「被测工具」跑差分，证明差分对这两类漂移有检出力
+#   ① git 取值改成可选链（git 为 null 时 null 会变成 undefined，多报几条「须为 null 或 40 位小写十六进制提交号」）
+#   ② 顶层缺键的文案由「缺少顶层键」改成「缺少键」
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8 <故意改错的工具副本>
+# 时间：2026-12-27T23:25:45+08:00；脚本自身 sha256 ae785158e691e387be54b36ff28886ad503ed4c63dfa4c11babf2267169534f0
+# 预期：差分报出不同——①在 22-git-null-observable 的 lint 与「基线→该文件」的 diff-check 上各 1 组；②在 02-top-missing-history 的 lint 上 1 组。
+#       其余调用看不到差异：check-git 在 lint 有 finding 时即停；「该文件→基线」方向的 diff-check 校验的是基线；02 作为改后文件时 diff-check 在打印 finding 之前就会因缺 history 崩溃（新旧相同）
+# 相对整改后工具的改动：
+<   for (const k of ['schema_version', 'task', 'batches', 'history']) if (!(k in doc)) bad('$', '缺少顶层键 ' + k);
+>   for (const k of ['schema_version', 'task', 'batches', 'history']) if (!(k in doc)) bad('$', '缺少键 ' + k);
+<     const v = b.git == null ? b.git : b.git[k];
+>     const v = b.git?.[k];
+== 环境：临时目录 /tmp/b03-harden-oLV5wS；Node v22.23.1；git 2.47.3
+基线提交 f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8：整改前工具 sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02
+整改后工具 sha256 d1c6101d9aca2e0391f5ab72eae40e4553f354ac79eb507a322bdd76e6c5c5bf
+提交：C0=96e3f09722d2eb12193b6b2e05d1afebe86d0264 A=06aff9ebdd9090750de90c4fc12558b1bbc198b2 B=b291527275fdbd05134bfe333215e8947ff14613 D=ad5329e5107dc28a087ee514c11afb9d8c3ba00e Z=920da22161d4e9ee2d7fffe0ad37b6eeb2263e6f
+语料：基线 1 份＋变体 62 份＋diff-check 用的改后文件 5 份
+== A 差分：每份语料 7 组（lint；diff-check 基线→文件、文件→基线；check-git 的 --ref＝A／D／不存在的分支／不传）
+FAIL 差分 · lint · 02-top-missing-history :: 2c2 < LINT_FAIL $: 缺少顶层键 history --- > LINT_FAIL $: 缺少键 history 
+FAIL 差分 · lint · 22-git-null-observable :: 7c7,12 < LINT_FAIL 5 --- > LINT_FAIL batches.B01.git.baseline_commit: 须为 null 或 40 位小写十六进制提交号 > LINT_FAIL batches.B01.git.implementation_head: 须为 null 或 40 位小写十六进制提交号 > LINT_FAIL batches.B01.git.validated_commit: 须为 null 或 40 位小写十六进制提交号 
+FAIL 差分 · diff-check · 基线→22-git-null-observable :: 7a8,12 > DIFF_FAIL batches.B01.git.baseline_commit: 须为 null 或 40 位小写十六进制提交号 > DIFF_FAIL batches.B01.git.implementation_head: 须为 null 或 40 位小写十六进制提交号 > DIFF_FAIL batches.B01.git.validated_commit: 须为 null 或 40 位小写十六进制提交号 > DIFF_FAIL batches.B01.git.reviewed_commit: 须为 null 或 40 位小写十六进制提交号 > DIFF_FAIL batches.B01.git.merge_commit: 须为 null 或 40 位小写十六进制提交号 
+差分比较 476 组，输出与退出码不同 3 组
+== B 新行为与边界（各条的 PATH 都以真 git 所在目录 /usr/bin 收尾）
+PASS PATH 里没有 git：报错退出 2，不给任何证据结论
+PASS 相对路径项「.」里有同名 git：被跳过，用后面目录里的真 git
+PASS 靠前目录里的 git 没有执行权限：被跳过
+PASS 靠前目录里的 git 是个目录：被跳过
+PASS 边界：PATH 靠前的绝对路径目录里放了可执行的同名 git，仍会被选用（加固不覆盖 PATH 目录本身的可信性）
+PASS 对照（整改前的工具）：同一 PATH 下会执行「.」里的同名 git——相对路径项的 PATH 劫持可复现
+RESULT PASS=11 FAIL=3 DIFF=476 DIFF_MISMATCH=3
+（临时目录保留供排查：/tmp/b03-harden-oLV5wS）
+# exit=1

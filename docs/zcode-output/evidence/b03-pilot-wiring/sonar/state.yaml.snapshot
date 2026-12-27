@@ -1,0 +1,128 @@
+# 唯一权威运行状态文件
+# 修改规则：单写入者；每次变更追加 history；不得凭计划推断执行结果。
+
+schema_version: "1.0"
+
+task:
+  id: "b03-pilot-wiring"
+  name: "工作流试点接入：/survey 衔接任务资料，/impl 与 /dispatch 接入 state.yaml 运行机制"
+  contract_version: "1.0"
+  plan_version: "1.0"
+  status: "IN_PROGRESS" # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+  risk_level: "R1" # R1 | R2 | R3
+  source_branch: "feat/b03-pilot-wiring"
+  target_branch: "main"
+  current_batch: "B01"
+  blockers: []
+  next_action: "等 ChatGPT 对新分支尖独立复审（Q-105 同步、SonarCloud 整改、两项 P1 的复核）；用户选定 B02 试点任务；合并须另行授权"
+
+batches:
+  B01:
+    name: "试点接线：命令条文、校验工具、机制测试、证据发布"
+    status: "IMPLEMENTED" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+    dependencies: []
+    git:
+      baseline_commit: "8f2ebc9a799fd9173084fa97d5198fc9c6f74755"
+      implementation_head: "8c1d75333a745e2566c94995dadd053b08a779c4"
+      validated_commit: null
+      reviewed_commit: "1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb"
+      merge_commit: null
+    reports:
+      implementation: [ "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md @ee9b9d301b0ca60968f00dd3bb300ba508a16c9c", "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_P1_REVISION_REPORT_v1.md @c1c81a1439c3fe59a509531083a3c30c68d2a8b4", "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_Q105_REVISION_REPORT_v1.md @f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8", "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_SONARCLOUD_REMEDIATION_REPORT_v1.md @6de07168c39d1c6d0ca30c9dd4e9176f78d60913" ]
+      verification: []
+      review: [ "独立审查 PR #22（ChatGPT）：两项 P1，打回；修订依据＝用户 2026-12-27 提供的定向修订说明 @1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb 打回" ]
+    quality_gates:
+      implementation: "PASSED" # NOT_REQUIRED | PENDING | RUNNING | PASSED | FAILED | BLOCKED | STALE
+      verification: "NOT_REQUIRED"
+      review: "PENDING"
+      merge_approval: "PENDING" # PENDING | APPROVED | REJECTED | NOT_REQUIRED
+      post_merge: "PENDING"
+    blockers: []
+    outstanding_issues: [ "P1-01、P1-02：已修复（c1c81a1），本轮在最终代码上复测仍过，待 ChatGPT 复审确认", "Q-105：/verify 第 25 行、/review 第 17 行已同步收紧，AC-004 定向例外 D-011 已登记（f05e784），待复审确认", "SonarCloud 质量门禁：原 66 条已按分类修复（6de0716），整改中新报的 1 条已修（8c1d753）；平台复扫质量门禁 OK、未解决 0 条，待复审确认", "main 分支自身分析的质量门禁仍为失败（本 PR 之外的代码），未处理，建议另立任务" ]
+  B02:
+    name: "真实任务闭环试点（FinanceMock 实际开发任务，待用户选定）"
+    status: "PENDING"
+    dependencies: [ "B01" ]
+    git:
+      baseline_commit: null
+      implementation_head: null
+      validated_commit: null
+      reviewed_commit: null
+      merge_commit: null
+    reports:
+      implementation: []
+      verification: []
+      review: []
+    quality_gates:
+      implementation: "PENDING"
+      verification: "PENDING"
+      review: "PENDING"
+      merge_approval: "PENDING"
+      post_merge: "PENDING"
+    blockers: []
+    outstanding_issues: []
+
+history:
+  - timestamp: "2026-12-27T20:10:00+08:00"
+    actor: "zcode-command"
+    action: "INITIALIZED"
+    description: "任务资料事后补建（试点接线任务自身）：用户任务书已授权直接实施，命令条文与校验工具已完成并通过机制测试；契约草案待用户追认，见 decisions.md D-009"
+    evidence:
+      - "task-contract.md"
+      - "batch-plan.md"
+      - "decisions.md"
+  - timestamp: "2026-12-27T20:11:00+08:00"
+    actor: "zcode-command"
+    action: "BATCH_IMPLEMENTING"
+    description: "首批开工：分支 feat/b03-pilot-wiring 已建（基点 main），引导词在途段认领登记；契约状态仍为 PENDING_APPROVAL，属用户任务书直接授权的例外（decisions.md D-009）"
+    evidence:
+      - "feat/b03-pilot-wiring"
+      - "8f2ebc9a799fd9173084fa97d5198fc9c6f74755"
+  - timestamp: "2026-12-27T20:19:45+08:00"
+    actor: "zcode-command"
+    action: "BATCH_IMPLEMENTED"
+    description: "首批实施完成：报告与证据已提交到任务分支；命令文本自检 29/29、生命周期测试 53/53、泄露闸全过；纯文档批次无页面验证，页面验证闸记 NOT_REQUIRED；独立审查闸待审。更正说明：上一条 history 的时间戳为估写值，实际写入发生在 20:10:11 至 20:10:45 之间（证据 state-write.txt），本条起时间戳取实测值"
+    evidence:
+      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md"
+      - "ee9b9d301b0ca60968f00dd3bb300ba508a16c9c"
+  - timestamp: "2026-12-27T21:29:44+08:00"
+    actor: "zcode-command"
+    action: "BATCH_REWORK"
+    description: "补记独立审查：ChatGPT 审查 PR #22 提出两项 P1（P1-01 check-git 的当前目标回退到 implementation_head／merge_commit；P1-02 纯文档白名单按 plans／docs 目录放行），用户 2026-12-27 下达定向修订说明；批次转入返工。审查对象按修订说明发布时的分支尖登记；审查原文未随任务书提供"
+    evidence:
+      - "用户 2026-12-27 定向修订任务书与《PR #22 两项 P1 问题定向修订说明》"
+      - "1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb"
+  - timestamp: "2026-12-27T21:30:47+08:00"
+    actor: "zcode-command"
+    action: "APPROVED"
+    description: "登记审查裁定（依据＝用户 2026-12-27 提供的定向修订说明 §5）：D-007 规划期 state.yaml 写入＝/survey 新建＋定稿两次，批准；D-008 实施报告载体＝方案批次报告节，批准；D-009 本任务契约事后补建，认可为历史例外 APPROVED_EXCEPTION，不构成通用规则。另登记 D-010：纯文档白名单只认 *.md 文件、不按目录放行（收紧 D-003 第 2 条）。契约与批次计划状态由 PENDING_APPROVAL 改记 APPROVED_EXCEPTION"
+    evidence:
+      - "decisions.md"
+      - "task-contract.md"
+      - "batch-plan.md"
+  - timestamp: "2026-12-27T21:39:55+08:00"
+    actor: "zcode-command"
+    action: "BATCH_IMPLEMENTED"
+    description: "返工完成：按定向修订说明修 P1-01（check-git 的 --ref 必填、不回退历史提交号，证据须在当前目标历史内并针对当前实施版本）与 P1-02（纯文档白名单只认 *.md），/dispatch、/impl 条文与本地规则文件 §9 同步；测试：T01～T19 及补充 28/28、生命周期 55/55、命令文本自检 35/35，同一套测试跑修订前工具为 0/28、53/55；泄露闸三模式退出码 0。修订实施提交 c1c81a1；原报告与原证据保留。审查闸回 PENDING 等复审；遗留：/verify、/review 的白名单括注未同步（Q-105）、PR #22 的 SonarCloud 质量门禁在修订前已失败且本轮未处理"
+    evidence:
+      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_P1_REVISION_REPORT_v1.md"
+      - "docs/zcode-output/evidence/b03-pilot-wiring/p1-revision/"
+      - "c1c81a1439c3fe59a509531083a3c30c68d2a8b4"
+  - timestamp: "2026-12-27T23:52:25+08:00"
+    actor: "zcode-command"
+    action: "APPROVED"
+    description: "补记用户裁定与新一轮定向修订的下达（依据＝用户 2026-12-27 提供的《PR #22 Q-105 与 SonarCloud 定向修订说明》）：Q-105 裁定＝同步收紧，/verify 第 25 行、/review 第 17 行的白名单括注统一为仅匹配 *.md 文件、不按目录放行；AC-004 的零变化要求对这两处记定向例外（decisions.md D-011，APPROVED_EXCEPTION，关联 Q-105、D-010、D-003）。同一份说明另下达 SonarCloud 质量门禁整改。本轮开工时未单独写入状态，本条补记"
+    evidence:
+      - "用户 2026-12-27 提供的《PR #22 Q-105 与 SonarCloud 定向修订说明》（对话附件，不入库）"
+      - "decisions.md"
+      - "task-contract.md"
+      - "f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8"
+  - timestamp: "2026-12-27T23:53:51+08:00"
+    actor: "zcode-command"
+    action: "BATCH_IMPLEMENTED"
+    description: "两阶段定向修订完成。Q-105：/verify 第 25 行、/review 第 17 行的白名单括注统一为仅匹配 *.md（提交 f05e784），其余三条命令与原记录零变化。SonarCloud 质量门禁：66 条 OPEN 问题按分类全部修复，无误报申请、未动门禁阈值（提交 6de0716）；推送后复扫质量门禁 OK，但新报 1 条（生命周期测试的局部变量 id 未被识别为使用），两次补充修复（b4cb916 无效、8c1d753 生效）后未解决问题 0 条。最终代码上实测：生命周期 55/55、P1 回归 28/28、命令自检 35/35、差分 476 组全同、加固 11/11；每次推送前泄露闸退出码 0。实施完成提交改记 8c1d753；审查闸保持 PENDING 等复审。遗留：main 分支自身分析的门禁失败未处理；收尾登记提交在其后追加，只含文档与证据"
+    evidence:
+      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_Q105_REVISION_REPORT_v1.md"
+      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_SONARCLOUD_REMEDIATION_REPORT_v1.md"
+      - "docs/zcode-output/evidence/b03-pilot-wiring/sonar/"
+      - "8c1d75333a745e2566c94995dadd053b08a779c4"

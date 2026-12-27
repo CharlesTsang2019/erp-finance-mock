@@ -1,0 +1,56 @@
+== 环境：临时目录 /tmp/b03-state-2r1JQq；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）
+提交：A0=33f3f2e15bb0a2d35dacc0c3bb39a95d0a5839bc A1=6c3b246ce2e151b933be526dcea07a06282e9b57 A2=9319d2a76e4e992d664c250a1cc117f471b7984a A3=7c7081d91e5350452963aac606e7b1e3331c05b1 A4=031708fcaaf9b2d5ede948a31e86cfd02dcbdfa9 M=55c4c3b569b35a6543334ac1964fc60e2b093905 A5=2e995d1b4c66c4982ae7a7ebe497818ab6b0a562 M2=c5419fecff3fde65f83095625e349799b7a726c5 Z=42ea979d5faf25cec3c5e2b470cf79dfaffe52db（Z 不在 origin/main 历史）
+PASS W0 新建 · lint
+PASS W0 新建 · check-git（提交号全空）
+PASS 定稿 · diff-check
+PASS 定稿 · lint
+PASS W1 开工 · diff-check
+PASS W1 开工 · lint
+PASS W1 · check-git（基点存在）
+PASS W2 收尾 · diff-check
+PASS W2 收尾 · lint
+PASS W2 · check-git（实施提交＝分支尖）
+PASS 补记验证通过 · diff-check
+PASS 补记验证通过 · lint
+PASS 证据 · 分支尖＝A1
+PASS 证据 · A1 时 CURRENT
+PASS 证据 · 分支尖＝A2（纯文档）
+PASS 证据 · A2 时 WHITELIST
+PASS 证据 · 分支尖＝A3（代码）
+PASS 证据 · A3 时 STALE
+PASS 审查打回 · diff-check
+PASS 审查打回 · lint
+PASS 复审通过 · diff-check
+PASS 复审通过 · lint
+PASS 返工历史保留 · 第 1 轮打回报告仍在 reports.review
+PASS 返工历史保留 · history 共 7 条（INITIALIZED／APPROVED／IMPLEMENTING／IMPLEMENTED／VALIDATED／REWORK／REVIEWED 全在）
+PASS 复验通过 · diff-check
+PASS 复验通过 · lint
+PASS 复验 · 证据＝分支尖 A4
+PASS 复验 · A4 时 CURRENT
+PASS W4 合并 · diff-check
+PASS W4 合并 · lint
+PASS W4 · check-git（合并提交在 origin/main，验证证据对合并树仍 CURRENT）
+PASS W4 · 合并提交在 origin/main
+PASS W4 · 验证证据 CURRENT
+PASS 次批无报告闸 · diff-check
+PASS 次批无报告闸 · lint
+PASS 次批合并与任务关闭 · diff-check
+PASS 次批合并与任务关闭 · lint
+PASS 关闭 · check-git（两批合并提交均在 origin/main）
+PASS 反向 · 改写旧 history 条目（diff-check 拦下）
+PASS 反向 · 计划外路径变更（diff-check 拦下）
+PASS 反向 · 任务状态枚举写错（lint 拦下）
+PASS 反向 · 提交号少一位（lint 拦下）
+PASS 反向 · 整行注释被删（diff-check 拦下）
+PASS 反向 · 验证闸 PASSED 但 validated_commit 为空（lint 拦下）
+PASS 反向 · history 时间倒序（lint 拦下）
+PASS 反向 · history 时间戳在未来（估写，lint 拦下）
+PASS 反向 · YAML 引号未闭合（解析失败，退出 2）
+PASS 反向 · 提交号格式对但仓库里不存在（check-git 拦下）
+PASS 反向 · 任务 IN_PROGRESS 而当前批次已 MERGED（lint 拦下）
+PASS 反向 · 锚点在全文出现两次（定点编辑 fail-fast，退出 3）
+PASS 反向 · history 条数减少（diff-check 拦下）
+PASS 反向 · check-git 的 --ref 不存在
+PASS 反向 · 合并提交不在 origin/main（check-git 拦下）
+RESULT PASS=53 FAIL=0 TOTAL=53

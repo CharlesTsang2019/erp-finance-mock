@@ -1,0 +1,103 @@
+# SonarCloud 问题清单（修复前）——PR #22，分析对象＝PR 头提交 f24773dc1dace249674ac4b8b08fc9af1e34e97d
+# 来源：SonarCloud 项目 CharlesTsang2019_erp-finance-mock 的 PR #22 分析，经 API 读取（2026-12-27 约 22:10 +08:00）；问题状态取读取时的值。
+# 字段：序号 | Issue Key | 规则 | 严重度 | 类型 | 影响的软件质量／级别 | 文件:行 | 平台给出的说明 | 处理结论
+#   严重度＝平台问题字段 severity（传统分级）；「影响的软件质量」取自规则元数据的 impacts（新代码评级按它算）。
+#   行号＝该文件在 f24773d 时的行号。文件简称：J＝scripts/fm-state.js；T1＝tests/p1-regression-test.sh；T2＝tests/self-check.sh；T3＝tests/state-lifecycle-test.sh。
+#   「是否属于新代码」：问题清单接口没有返回这一字段。四个文件都是本 PR 新增（git diff --diff-filter=A origin/main...HEAD 可证），因此 66 条都落在新代码上。
+#   处理结论＝本轮（质量门禁整改提交）做了什么；是否在平台上消失以复扫结果为准（quality-gate-after.txt）。
+
+## 合计：72 条记录＝OPEN 66 条＋CLOSED 6 条。OPEN 66 条全部处理，无误报申请、无「不予修复」申请。
+
+## OPEN 66 条
+
+### J＝scripts/fm-state.js（16 条）
+01 | AaK3c6A1TKX7ouLxfPsV | javascript:S7772 | MINOR | Code Smell | 可维护性／中 | J:25 | Prefer `node:fs` over `fs`. | 已修：改 require('node:fs')
+02 | AaK3c6A1TKX7ouLxfPsW | javascript:S7772 | MINOR | Code Smell | 可维护性／中 | J:26 | Prefer `node:path` over `path`. | 已修：改 require('node:path')
+03 | AaK3c6A1TKX7ouLxfPsX | javascript:S7772 | MINOR | Code Smell | 可维护性／中 | J:27 | Prefer `node:child_process` over `child_process`. | 已修：改 require('node:child_process')
+04 | AaK3c6A1TKX7ouLxfPsY | javascript:S7776 | MINOR | Code Smell | 可维护性／中 | J:29 | `TASK_STATUS` should be a `Set`, and use `TASK_STATUS.has()` | 已修：改 Set＋has()
+05 | AaK3c6A1TKX7ouLxfPsZ | javascript:S7776 | MINOR | Code Smell | 可维护性／中 | J:30 | `BATCH_STATUS` should be a `Set` | 已修
+06 | AaK3c6A1TKX7ouLxfPsa | javascript:S7776 | MINOR | Code Smell | 可维护性／中 | J:31 | `GATE_STATUS` should be a `Set` | 已修
+07 | AaK3c6A1TKX7ouLxfPsb | javascript:S7776 | MINOR | Code Smell | 可维护性／中 | J:32 | `MERGE_APPROVAL` should be a `Set` | 已修
+08 | AaK3c6A1TKX7ouLxfPsc | javascript:S7772 | MINOR | Code Smell | 可维护性／中 | J:82 | Prefer `node:module` over `module`. | 已修：改 require('node:module')
+09 | AaK3c6A1TKX7ouLxfPsd | javascript:S3776 | CRITICAL | Code Smell | 可维护性／高 | J:114 | Refactor this function to reduce its Cognitive Complexity from 28 to the 15 allowed.（lintState） | 已修：按节点拆成小函数
+10 | AaK3c6A1TKX7ouLxfPse | javascript:S6582 | MINOR | Code Smell | 可维护性／低 | J:128 | Prefer using an optional chain expression instead.（t.blockers && t.blockers.length） | 已修：改 t.blockers?.length
+11 | AaK3c6A1TKX7ouLxfPsf | javascript:S3776 | CRITICAL | Code Smell | 可维护性／高 | J:144 | Refactor this function to reduce its Cognitive Complexity from 43 to the 15 allowed.（lintState 内每批次的回调） | 已修：拆成 lintBatch／lintBatchGit／lintBatchGates
+12 | AaK3c6A1TKX7ouLxfPsg | javascript:S6582 | MINOR | Code Smell | 可维护性／低 | J:156 | Prefer using an optional chain expression instead.（b.git && b.git[k]） | 已处理：改成等价的三目表达式，未用可选链——可选链会把 git 为 null 时的取值由 null 变成 undefined、多报几条；差分测试与反向对照都覆盖了这一处
+13 | AaK3c6A1TKX7ouLxfPsh | javascript:S6582 | MINOR | Code Smell | 可维护性／低 | J:161 | Prefer using an optional chain expression instead.（b.reports && b.reports[k]） | 已修：改 b.reports?.[k]
+14 | AaK3c6A1TKX7ouLxfPsi | javascript:S2871 | CRITICAL | Bug | 可靠性／高 | J:210 | Provide a compare function that depends on "String.localeCompare", to reliably sort elements alphabetically. | 已修：给 sort 显式比较函数（按码元比较，与原默认排序同序）
+15 | AaK3c6A1TKX7ouLxfPsj | javascript:S2681 | MAJOR | Code Smell | 可维护性／中 | J:216 | This statement will not be executed conditionally; only the first statement will be. | 已修：展开为带花括号的多行
+16 | AaK3c6A1TKX7ouLxfPsk | javascript:S4036 | MINOR | Vulnerability | 安全／低 | J:228 | Make sure the "PATH" variable only contains fixed, unwriteable directories. | 已修（实质加固）：启动时解析出 git 可执行文件的绝对路径，调用时不再按名字交给系统查找；详见整改报告 §4.3
+
+### T1＝tests/p1-regression-test.sh（17 条）
+17 | AaK3v_1On1thht0T5kWo | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:22 | Assign this positional parameter to a local variable.（cmt） | 已修：函数内先把位置参数赋给局部变量
+18 | AaK3v_1On1thht0T5kWp | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:42 | Use '[[' instead of '[' for conditional tests.（q） | 已修：[ ] 改 [[ ]]（引号不变，语义等价）
+19 | AaK3v_1On1thht0T5kWq | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:42 | Assign this positional parameter to a local variable.（q） | 已修
+20 | AaK3v_1On1thht0T5kWr | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:42 | Assign this positional parameter to a local variable.（q） | 已修
+21 | AaK3v_1On1thht0T5kWs | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:70 | Assign this positional parameter to a local variable.（mkstate） | 已修
+22 | AaK3v_1On1thht0T5kWt | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:71 | Assign this positional parameter to a local variable.（mkstate） | 已修
+23 | AaK3v_1On1thht0T5kWu | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:72 | Assign this positional parameter to a local variable.（mkstate） | 已修
+24 | AaK3v_1On1thht0T5kWv | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:73 | Assign this positional parameter to a local variable.（mkstate） | 已修
+25 | AaK3v_1On1thht0T5kWw | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:102 | Use '[[' instead of '[' for conditional tests.（run） | 已修
+26 | AaK3v_1On1thht0T5kWx | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:105 | Use '[[' instead of '[' for conditional tests.（run） | 已修
+27 | AaK3v_1On1thht0T5kWy | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:107 | Use '[[' instead of '[' for conditional tests.（run） | 已修
+28 | AaK3v_1On1thht0T5kWz | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:109 | Use '[[' instead of '[' for conditional tests.（run） | 已修
+29 | AaK3v_1On1thht0T5kWn | shell:S1192 | MINOR | Code Smell | 可维护性／低 | T1:143 | Define a constant instead of using the literal 'EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$' 5 times. | 已修：提成常量 SL
+30 | AaK3v_1On1thht0T5kW0 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:147 | Assign this positional parameter to a local variable.（wl） | 已修
+31 | AaK3v_1On1thht0T5kW1 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T1:147 | Assign this positional parameter to a local variable.（wl） | 已修
+32 | AaK3v_1On1thht0T5kW2 | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:172 | Use '[[' instead of '[' for conditional tests.（文件尾） | 已修
+33 | AaK3v_1On1thht0T5kW3 | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T1:173 | Use '[[' instead of '[' for conditional tests.（文件尾） | 已修
+
+### T2＝tests/self-check.sh（18 条；行号是 P1 修订后那一版的）
+34 | AaK3c5_6TKX7ouLxfPr7 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:17 | Assign this positional parameter to a local variable.（dels） | 已修
+35 | AaK3c5_6TKX7ouLxfPsB | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:47 | Use '[[' instead of '[' for conditional tests. | 已修
+36 | AaK3c5_6TKX7ouLxfPsC | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:61 | Use '[[' instead of '[' for conditional tests. | 已修
+37 | AaK3c5_6TKX7ouLxfPsD | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:76 | Use '[[' instead of '[' for conditional tests. | 已修
+38 | AaK3c5_6TKX7ouLxfPsE | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:76 | Use '[[' instead of '[' for conditional tests. | 已修
+39 | AaK3v_2bn1thht0T5kW4 | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:14 | Use '[[' instead of '[' for conditional tests.（between） | 应随复扫消失：该函数已在 Q-105 修订提交里删除（与本整改同一批推送；复扫前平台状态仍是 OPEN）
+40 | AaK3v_2bn1thht0T5kW5 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:14 | Assign this positional parameter to a local variable.（between） | 应随复扫消失：同上
+41 | AaK3v_2bn1thht0T5kW6 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:14 | Assign this positional parameter to a local variable.（between） | 应随复扫消失：同上
+42 | AaK3v_2bn1thht0T5kW7 | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:14 | Use '[[' instead of '[' for conditional tests.（between） | 应随复扫消失：同上
+43 | AaK3v_2bn1thht0T5kW8 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:14 | Assign this positional parameter to a local variable.（between） | 应随复扫消失：同上
+44 | AaK3v_2bn1thht0T5kW9 | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:14 | Assign this positional parameter to a local variable.（between） | 应随复扫消失：同上
+45 | AaK3v_2bn1thht0T5kW- | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:18 | Assign this positional parameter to a local variable.（adds） | 已修
+46 | AaK3v_2bn1thht0T5kW_ | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:39 | Assign this positional parameter to a local variable.（kept） | 已修
+47 | AaK3v_2bn1thht0T5kXA | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:39 | Assign this positional parameter to a local variable.（kept） | 已修
+48 | AaK3v_2bn1thht0T5kXB | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:39 | Assign this positional parameter to a local variable.（kept） | 已修
+49 | AaK3v_2bn1thht0T5kXC | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:39 | Assign this positional parameter to a local variable.（kept） | 已修
+50 | AaK3v_2bn1thht0T5kXD | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T2:39 | Assign this positional parameter to a local variable.（kept） | 已修
+51 | AaK3v_2bn1thht0T5kXE | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T2:80 | Use '[[' instead of '[' for conditional tests. | 已修
+
+### T3＝tests/state-lifecycle-test.sh（15 条）
+52 | AaK3c6AzTKX7ouLxfPsL | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T3:15 | Assign this positional parameter to a local variable.（ts） | 已修
+53 | AaK3c6AzTKX7ouLxfPsM | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T3:22 | Use '[[' instead of '[' for conditional tests.（check） | 已修
+54 | AaK3c6AzTKX7ouLxfPsN | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T3:25 | Assign this positional parameter to a local variable.（has） | 已修
+55 | AaK3c6AzTKX7ouLxfPsO | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T3:25 | Assign this positional parameter to a local variable.（has） | 已修
+56 | AaK3c6AzTKX7ouLxfPsP | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T3:25 | Assign this positional parameter to a local variable.（has） | 已修
+57 | AaK3c6AzTKX7ouLxfPsQ | shell:S7679 | MAJOR | Code Smell | 可维护性／中 | T3:25 | Assign this positional parameter to a local variable.（has） | 已修
+58 | AaK3c6AzTKX7ouLxfPsR | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T3:203 | Use '[[' instead of '[' for conditional tests. | 已修
+59 | AaK3c6AzTKX7ouLxfPsG | shell:S1192 | MINOR | Code Smell | 可维护性／低 | T3:228 | Define a constant instead of using the literal 'status: "READY"' 8 times. | 已修：提成常量 ST_READY
+60 | AaK3c6AzTKX7ouLxfPsS | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T3:253 | Use '[[' instead of '[' for conditional tests.（neg） | 已修
+61 | AaK3c6AzTKX7ouLxfPsH | shell:S1192 | MINOR | Code Smell | 可维护性／低 | T3:274 | Define a constant instead of using the literal '  B01:' 29 times. | 已修：提成常量 SEC_B01
+62 | AaK3c6AzTKX7ouLxfPsI | shell:S1192 | MINOR | Code Smell | 可维护性／低 | T3:276 | Define a constant instead of using the literal 'status: "IN_PROGRESS"' 5 times. | 已修：提成常量 ST_IN_PROGRESS
+63 | AaK3c6AzTKX7ouLxfPsK | shell:S1192 | MINOR | Code Smell | 可维护性／低 | T3:278 | Define a constant instead of using the literal 'status: "CLOSED"' 5 times. | 已修：提成常量 ST_CLOSED
+64 | AaK3c6AzTKX7ouLxfPsJ | shell:S1192 | MINOR | Code Smell | 可维护性／低 | T3:283 | Define a constant instead of using the literal '  B02:' 14 times. | 已修：提成常量 SEC_B02
+65 | AaK3c6AzTKX7ouLxfPsT | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T3:290 | Use '[[' instead of '[' for conditional tests.（文件尾） | 已修
+66 | AaK3c6AzTKX7ouLxfPsU | shell:S7688 | MAJOR | Code Smell | 可靠性／高 | T3:291 | Use '[[' instead of '[' for conditional tests.（文件尾） | 已修
+
+## CLOSED 6 条（读取时已是已关闭；都在 tests/self-check.sh，由 P1 修订轮重写该脚本时关闭，不在本轮处理范围）
+- AaK3c5_6TKX7ouLxfPr-（shell:S7679，T2:30）｜AaK3c5_6TKX7ouLxfPr8（S7679，T2:30）｜AaK3c5_6TKX7ouLxfPr9（S7679，T2:30）｜AaK3c5_6TKX7ouLxfPr_（S7679，T2:30）｜AaK3c5_6TKX7ouLxfPsA（S7679，T2:30）
+- AaK3c5_6TKX7ouLxfPsF（shell:S7688，T2:67）
+
+## 按规则汇总（OPEN 66 条）
+规则 | 类型 | 影响的软件质量／级别 | 条数 | 文件分布 | 对质量门禁的影响
+javascript:S2871 | Bug | 可靠性／高 | 1 | J×1 | 计入「新代码可靠性评级」
+shell:S7688 | Code Smell | 可靠性／高 | 19 | T1×7、T2×7、T3×5 | 计入「新代码可靠性评级」
+javascript:S4036 | Vulnerability | 安全／低 | 1 | J×1 | 计入「新代码安全评级」
+javascript:S3776 | Code Smell | 可维护性／高 | 2 | J×2 | 计入「新代码可维护性评级」（本轮前已是 A，未触发门禁）
+shell:S7679 | Code Smell | 可维护性／中 | 25 | T1×9、T2×11、T3×5 | 同上
+javascript:S7772 | Code Smell | 可维护性／中 | 4 | J×4 | 同上
+javascript:S7776 | Code Smell | 可维护性／中 | 4 | J×4 | 同上
+javascript:S2681 | Code Smell | 可维护性／中 | 1 | J×1 | 同上
+shell:S1192 | Code Smell | 可维护性／低 | 6 | T1×1、T3×5 | 同上
+javascript:S6582 | Code Smell | 可维护性／低 | 3 | J×3 | 同上
+合计：可靠性 20 条（高）、安全 1 条（低）、可维护性 45 条（高 2、中 34、低 9）

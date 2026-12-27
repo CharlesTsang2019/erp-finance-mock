@@ -1,0 +1,119 @@
+== W0 新建后的校验（2026-12-27T20:10:11+08:00）
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+== W1 写前：备份与摘要（原件与备份必须一致）
+fa2518c802ef9f542219f4638f8809b0da38db26b3b7fedbda6bcf0476dc3263  state.yaml
+fa2518c802ef9f542219f4638f8809b0da38db26b3b7fedbda6bcf0476dc3263  state.yaml.W1.bak
+cmp 一致
+锚点唯一性（写前检查）:
+  1 处 <-   status: "PENDING_APPROVAL" # PLANNING
+  1 处 <-   next_action: "用户追认契约草案
+  1 处 <-     name: "试点接线：命令条文、校验工具、机制测试、证据发布"
+  1 处 <-     dependencies: []
+  1 处 <-       - "decisions.md"
+== W1 写后（2026-12-27T20:10:45+08:00）
+① 双解析器格式校验：
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+② 解析级路径差异与意图比对（意图＝task.status, task.next_action, batches.B01.status, batches.B01.git.baseline_commit）：
+CHANGED_PATHS = 10（history 新增 6 条，非 history 变更 4 处）
+DIFF_OK
+diff-check exit=0
+③ Unified Diff 人工复核：
+--- state.yaml (W0)
++++ state.yaml (W1)
+@@ -8,21 +8,21 @@
+   name: "工作流试点接入：/survey 衔接任务资料，/impl 与 /dispatch 接入 state.yaml 运行机制"
+   contract_version: "1.0"
+   plan_version: "1.0"
+-  status: "PENDING_APPROVAL" # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
++  status: "IN_PROGRESS" # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+   risk_level: "R1" # R1 | R2 | R3
+   source_branch: "feat/b03-pilot-wiring"
+   target_branch: "main"
+   current_batch: "B01"
+   blockers: []
+-  next_action: "用户追认契约草案；B01 已在用户任务书直接授权下进行中"
++  next_action: "B01 实施中：证据发布（泄露闸→提交→push→建 OPEN PR）"
+ 
+ batches:
+   B01:
+     name: "试点接线：命令条文、校验工具、机制测试、证据发布"
+-    status: "PENDING" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
++    status: "IMPLEMENTING" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+     dependencies: []
+     git:
+-      baseline_commit: null
++      baseline_commit: "8f2ebc9a799fd9173084fa97d5198fc9c6f74755"
+       implementation_head: null
+       validated_commit: null
+       reviewed_commit: null
+@@ -71,3 +71,10 @@
+       - "task-contract.md"
+       - "batch-plan.md"
+       - "decisions.md"
++  - timestamp: "2026-12-27T20:11:00+08:00"
++    actor: "zcode-command"
++    action: "BATCH_IMPLEMENTING"
++    description: "首批开工：分支 feat/b03-pilot-wiring 已建（基点 main），引导词在途段认领登记；契约状态仍为 PENDING_APPROVAL，属用户任务书直接授权的例外（decisions.md D-009）"
++    evidence:
++      - "feat/b03-pilot-wiring"
++      - "8f2ebc9a799fd9173084fa97d5198fc9c6f74755"
+④ 行数／字节数（无截断；只增不减）：
+  73 2563 state.yaml.W1.bak
+  80 3022 state.yaml
+ 153 5585 总计
+对账：
+GIT_OK
+check-git exit=0
+
+== W2 写前：备份与摘要（2026-12-27T20:19:45+08:00）
+15720d8f86284765c6aa388143df9222d435d8c5bb279ece1be17106f7e26f75  state.yaml
+15720d8f86284765c6aa388143df9222d435d8c5bb279ece1be17106f7e26f75  state.yaml.W2.bak
+cmp 一致
+锚点唯一性（写前检查）:
+  1 处 <-     status: "IMPLEMENTING"
+  2 处 <-       implementation_head: null
+  2 处 <-       implementation: []
+  2 处 <-       implementation: "PENDING"
+  2 处 <-       verification: "PENDING"
+  1 处 <-   next_action: "B01 实施中
+  1 处 <-       - "8f2ebc9a799fd9173084fa97d5198fc9c6f74755"
+== W2 写后（2026-12-27T20:20:34+08:00）
+① 双解析器格式校验：
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+② 解析级路径差异与意图比对（意图 6 条：B01 的 status、git.implementation_head、reports.implementation、quality_gates.implementation、quality_gates.verification，及 task.next_action）：
+CHANGED_PATHS = 13（history 新增 6 条，非 history 变更 7 处）
+DIFF_OK
+diff-check exit=0
+③ Unified Diff 人工复核：
+-  next_action: "B01 实施中：证据发布（泄露闸→提交→push→建 OPEN PR）"
++  next_action: "B01 实施完成：等独立审查本 PR、用户追认契约草案（D-007～D-009）、用户选定 B02 试点任务；合并须另行授权"
+-    status: "IMPLEMENTING" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
++    status: "IMPLEMENTED" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+-      implementation_head: null
++      implementation_head: "ee9b9d301b0ca60968f00dd3bb300ba508a16c9c"
+-      implementation: []
++      implementation: [ "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md @ee9b9d301b0ca60968f00dd3bb300ba508a16c9c" ]
+-      implementation: "PENDING" # NOT_REQUIRED | PENDING | RUNNING | PASSED | FAILED | BLOCKED | STALE
+-      verification: "PENDING"
++      implementation: "PASSED" # NOT_REQUIRED | PENDING | RUNNING | PASSED | FAILED | BLOCKED | STALE
++      verification: "NOT_REQUIRED"
++  - timestamp: "2026-12-27T20:19:45+08:00"
++    actor: "zcode-command"
++    action: "BATCH_IMPLEMENTED"
++    description: "首批实施完成：报告与证据已提交到任务分支；命令文本自检 29/29、生命周期测试 53/53、泄露闸全过；纯文档批次无页面验证，页面验证闸记 NOT_REQUIRED；独立审查闸待审。更正说明：上一条 history 的时间戳为估写值，实际写入发生在 20:10:11 至 20:10:45 之间（证据 state-write.txt），本条起时间戳取实测值"
++    evidence:
++      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md"
++      - "ee9b9d301b0ca60968f00dd3bb300ba508a16c9c"
+④ 行数／字节数（只增不减）：
+  80 3022 state.yaml.W2.bak
+  87 3945 state.yaml
+ 167 6967 总计
+对账（分支尖＝实施完成提交）：
+GIT_OK
+check-git exit=0

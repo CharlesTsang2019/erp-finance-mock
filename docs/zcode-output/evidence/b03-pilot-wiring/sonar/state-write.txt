@@ -1,0 +1,119 @@
+# state.yaml 写入护栏全程记录（Q-105 同步与 SonarCloud 质量门禁整改轮；本任务自己的状态文件，正本在本地任务资料目录，不入库）
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-write-check.sh <标签> <改前备份> <改后文件> <意图路径>    ＃ 每次写入一条记录；Node v22.23.1；git 2.47.3
+# 写前核对：本轮开工后没有写过状态文件；写前实测 sha256 37e9def12191710563b5642c1e24b1192a91bead305abe94a98261cb6ae8735e（110 行），与上一轮收尾快照 p1-revision/state.yaml.snapshot 逐字节一致；备份与原件 cmp 一致后才动笔。
+# 意图路径里的 history[*] 只作占位：history 的新增条目由 diff-check 自动放行，并核对旧条目未被改写。
+# 记录口径：核对脚本打印 unified diff 时按字节截断到 220，中文行尾会剩半个字符；本文件对脚本输出做了一层过滤，去掉这类残尾（只影响超长行的末尾显示，不影响任何判定行）。核对脚本本身未改。
+
+== 写入① 补记用户裁定与新一轮定向修订的下达（2026-12-27T23:53:02+08:00）
+写前备份：37e9def12191710563b5642c1e24b1192a91bead305abe94a98261cb6ae8735e  110 行
+写后文件：aa55a119478e4697ece45d414f4ec66514dbacded251d312187f81ba06ceb0a7  119 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+NOTE 计划路径实际未变化：batches.B01.outstanding_issues
+NOTE 计划路径实际未变化：history[*]
+CHANGED_PATHS = 9（history 新增 8 条，非 history 变更 1 处）
+DIFF_FAIL batches.B01.outstanding_issues[2]: 计划外变更："Q-105 /verify 第 25 行、/review 第 17 行的白名单括注仍是旧口径，未同步，待用户裁定" → "Q-105 /verify 第 25 行、/review 第 17 行的白名单括注：用户已裁定同步收紧（D-011，AC-004 定向例外），本轮同步中"
+DIFF_FAIL 1
+diff-check exit=1
+unified diff（应只动意图行）：
+@@ -38,7 +38,7 @@
+-    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit：已修复（c1c81a1），待复审确认", "P1-02 纯文档白名单按 plans／docs 目录放行：已修复（c1
++    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit：已修复（c1c81a1），待复审确认", "P1-02 纯文档白名单按 plans／docs 目录放行：已修复（c1
+@@ -108,3 +108,12 @@
++  - timestamp: "2026-12-27T23:52:25+08:00"
++    actor: "zcode-command"
++    action: "APPROVED"
++    description: "补记用户裁定与新一轮定向修订的下达（依据＝用户 2026-12-27 提供的《PR #22 Q-105 与 SonarCloud 定向修订说明》）：Q-105 裁定＝同步收紧，/verify 第 25 行、/r
++    evidence:
++      - "用户 2026-12-27 提供的《PR #22 Q-105 与 SonarCloud 定向修订说明》（对话附件，不入库）"
++      - "decisions.md"
++      - "task-contract.md"
++      - "f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8"
+对账（--ref＝当前 HEAD 8c1d75333a745e2566c94995dadd053b08a779c4）：
+TARGET 8c1d75333a745e2566c94995dadd053b08a779c4（--ref 8c1d75333a745e2566c94995dadd053b08a779c4）
+BATCH batches.B01 status=IMPLEMENTED implementation_head=c1c81a1439c3fe59a509531083a3c30c68d2a8b4 validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit STALE（证据提交 1bd5cef1 早于／不含 implementation_head c1c81a14，不是针对当前实施版本）
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+GIT_OK
+check-git exit=0
+核对脚本退出码 0
+
+# 更正：上面一次核对里我把意图路径写成了列表整体（batches.B01.outstanding_issues），而 diff-check 是按列表元素逐个比对的，实际变更的是第 3 个元素；这是意图路径写错，不是状态文件有问题。改成 batches.B01.outstanding_issues[2] 后重跑：
+== 写入①（重跑核对，意图路径改正）（2026-12-27T23:53:23+08:00）
+写前备份：37e9def12191710563b5642c1e24b1192a91bead305abe94a98261cb6ae8735e  110 行
+写后文件：aa55a119478e4697ece45d414f4ec66514dbacded251d312187f81ba06ceb0a7  119 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+NOTE 计划路径实际未变化：history[*]
+CHANGED_PATHS = 9（history 新增 8 条，非 history 变更 1 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -38,7 +38,7 @@
+-    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit：已修复（c1c81a1），待复审确认", "P1-02 纯文档白名单按 plans／docs 目录放行：已修复（c1
++    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit：已修复（c1c81a1），待复审确认", "P1-02 纯文档白名单按 plans／docs 目录放行：已修复（c1
+@@ -108,3 +108,12 @@
++  - timestamp: "2026-12-27T23:52:25+08:00"
++    actor: "zcode-command"
++    action: "APPROVED"
++    description: "补记用户裁定与新一轮定向修订的下达（依据＝用户 2026-12-27 提供的《PR #22 Q-105 与 SonarCloud 定向修订说明》）：Q-105 裁定＝同步收紧，/verify 第 25 行、/r
++    evidence:
++      - "用户 2026-12-27 提供的《PR #22 Q-105 与 SonarCloud 定向修订说明》（对话附件，不入库）"
++      - "decisions.md"
++      - "task-contract.md"
++      - "f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8"
+对账（--ref＝当前 HEAD 8c1d75333a745e2566c94995dadd053b08a779c4）：
+TARGET 8c1d75333a745e2566c94995dadd053b08a779c4（--ref 8c1d75333a745e2566c94995dadd053b08a779c4）
+BATCH batches.B01 status=IMPLEMENTED implementation_head=c1c81a1439c3fe59a509531083a3c30c68d2a8b4 validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit STALE（证据提交 1bd5cef1 早于／不含 implementation_head c1c81a14，不是针对当前实施版本）
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+GIT_OK
+check-git exit=0
+核对脚本退出码 0
+
+# 写入②说明：第一次核对通过后，复查文字时发现写入的说明里有一句表述不准（说两份报告的登记项会被 check-git 报 STALE——实际 check-git 只对 git 提交号字段做时效判定，不判报告登记项）。提交记录之前删掉了那一句和对应的遗留事项，然后重新核对；下面的记录是改正后的结果。
+== 写入② 两阶段定向修订完成（实施完成提交改记、报告登记、遗留事项、下一步）（2026-12-27T23:55:16+08:00）
+写前备份：aa55a119478e4697ece45d414f4ec66514dbacded251d312187f81ba06ceb0a7  119 行
+写后文件：c42be3e1cb0bccac0d332439f75ba83d352f0a0d9539142f9e6972023637e82b  128 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+NOTE 计划路径实际未变化：history[*]
+CHANGED_PATHS = 16（history 新增 8 条，非 history 变更 8 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -14,7 +14,7 @@
+-  next_action: "等 ChatGPT 对修订后分支尖复审；用户裁定 Q-105（/verify、/review 的白名单括注是否同步收紧）；用户选定 B02 试点任务；合并须另行授权"
++  next_action: "等 ChatGPT 对新分支尖独立复审（Q-105 同步、SonarCloud 整改、两项 P1 的复核）；用户选定 B02 试点任务；合并须另行授权"
+@@ -23,12 +23,12 @@
+-      implementation_head: "c1c81a1439c3fe59a509531083a3c30c68d2a8b4"
++      implementation_head: "8c1d75333a745e2566c94995dadd053b08a779c4"
+-      implementation: [ "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md @ee9b9d301b0ca60968f00dd3bb300ba508a16c9c", "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_P
++      implementation: [ "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PILOT_WIRING_REPORT_v1.md @ee9b9d301b0ca60968f00dd3bb300ba508a16c9c", "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_P
+@@ -38,7 +38,7 @@
+-    outstanding_issues: [ "P1-01 check-git 的当前目标回退到 implementation_head／merge_commit：已修复（c1c81a1），待复审确认", "P1-02 纯文档白名单按 plans／docs 目录放行：已修复（c1
++    outstanding_issues: [ "P1-01、P1-02：已修复（c1c81a1），本轮在最终代码上复测仍过，待 ChatGPT 复审确认", "Q-105：/verify 第 25 行、/review 第 17 行已同步收紧，AC-004 定向例外
+@@ -117,3 +117,12 @@
++  - timestamp: "2026-12-27T23:53:51+08:00"
++    actor: "zcode-command"
++    action: "BATCH_IMPLEMENTED"
++    description: "两阶段定向修订完成。Q-105：/verify 第 25 行、/review 第 17 行的白名单括注统一为仅匹配 *.md（提交 f05e784），其余三条命令与原记录零变化。SonarCloud 质量
++    evidence:
++      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_Q105_REVISION_REPORT_v1.md"
++      - "docs/zcode-output/reports/20261227_INFRA_WORKFLOW_STAGE3_B03_PR22_SONARCLOUD_REMEDIATION_REPORT_v1.md"
++      - "docs/zcode-output/evidence/b03-pilot-wiring/sonar/"
++      - "8c1d75333a745e2566c94995dadd053b08a779c4"
+对账（--ref＝当前 HEAD 8c1d75333a745e2566c94995dadd053b08a779c4）：
+TARGET 8c1d75333a745e2566c94995dadd053b08a779c4（--ref 8c1d75333a745e2566c94995dadd053b08a779c4）
+BATCH batches.B01 status=IMPLEMENTED implementation_head=8c1d75333a745e2566c94995dadd053b08a779c4 validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit STALE（证据提交 1bd5cef1 早于／不含 implementation_head 8c1d7533，不是针对当前实施版本）
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=1 UNKNOWN=0
+GIT_OK
+check-git exit=0
+核对脚本退出码 0

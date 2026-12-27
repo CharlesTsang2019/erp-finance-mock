@@ -1,0 +1,21 @@
+# 未修改内容核验（Q-105 轮）：除 /verify 第 25 行、/review 第 17 行外，其余本轮不应变化的对象
+# 时间：2026-12-27T22:19:47+08:00；HEAD＝f24773dc1dace249674ac4b8b08fc9af1e34e97d
+$ cmp <改前快照> <现行>（survey／impl／dispatch）
+  survey.md 相同
+  impl.md 相同
+  dispatch.md 相同
+$ git status --porcelain（仓库内改动；预期只有 self-check.sh 与本轮 q105 证据目录）
+ M docs/zcode-output/evidence/b03-pilot-wiring/tests/self-check.sh
+?? docs/zcode-output/evidence/b03-pilot-wiring/q105/
+$ git diff --stat HEAD -- docs/zcode-output/evidence/b03-pilot-wiring/scripts（预期空＝fm-state.js 未改）
+$ git diff --name-only HEAD -- docs/zcode-output/evidence/b03-pilot-wiring/tests（预期只有 self-check.sh）
+docs/zcode-output/evidence/b03-pilot-wiring/tests/self-check.sh
+$ git diff --quiet HEAD -- docs/zcode-output/templates && echo 模板九文件未改
+模板九文件未改（与 HEAD 一致）
+$ git diff --quiet HEAD -- apps/web package.json pnpm-lock.yaml && echo 业务代码未改
+业务代码与依赖未改（与 HEAD 一致）
+$ sha256sum 改前快照与现行（verify／review，仅列出，改动见 diffs/）
+ea5f7e10f95ae1382369f68189d9ea6443f5e240a883c6af9685ffe31c6cd7ac  plans/b03-pilot-wiring/before-q105/verify.md
+79789d3a0561c7c1e75ebf233f74d28c90ac9c1c5f4523c0922f7ec960eac913  .zcode/commands/verify.md
+777814cd895dcacf653d3f98ac864366e4a4f404fc1ae48b5c2d40cb64d43501  plans/b03-pilot-wiring/before-q105/review.md
+3acd9380991fb461715e21b480d80dda6c03eb15ef40aafe7f3e8f2d0d211189  .zcode/commands/review.md

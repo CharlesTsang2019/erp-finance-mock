@@ -1,0 +1,61 @@
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh
+# 时间：2026-12-27T22:19:42+08:00；Node v22.23.1；git 2.47.3；被测工具＝docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js（sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02，本轮未改）
+== 环境：临时目录 /tmp/b03-state-yC4sD6；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）
+提交：A0=d5c5f315eb28a7060c60a84ad19e3bcccf526312 A1=94cde7c49e8f5a4747b7c50241d9563e1ecd64b4 A2=0ca620861b157d78fef5a7d1af913f1523b35398 A3=b7c16f113105d5bcbc3f4218eb13dff776c0f622 A4=65b908f7bf7531664a5740cb0455b78dcd55904d M=9086493a446e648f4ad535b2d234381ad37bdd3d A5=338007850ef59a382b199e86ccb5503945f5a1dc M2=866c39a6f0a286628fa40222afc7c9a57a6622ec Z=c85a721e3524c26fd6c47d70022bf6f1fe57622e（Z 不在 origin/main 历史）
+PASS W0 新建 · lint
+PASS W0 新建 · check-git（提交号全空；--ref 传当前目标＝基点）
+PASS 定稿 · diff-check
+PASS 定稿 · lint
+PASS W1 开工 · diff-check
+PASS W1 开工 · lint
+PASS W1 · check-git（基点存在）
+PASS W2 收尾 · diff-check
+PASS W2 收尾 · lint
+PASS W2 · check-git（实施提交＝分支尖）
+PASS 补记验证通过 · diff-check
+PASS 补记验证通过 · lint
+PASS 证据 · 分支尖＝A1
+PASS 证据 · A1 时 CURRENT
+PASS 证据 · 分支尖＝A2（纯文档）
+PASS 证据 · A2 时 WHITELIST
+PASS 证据 · 分支尖＝A3（代码）
+PASS 证据 · A3 时 STALE
+PASS 审查打回 · diff-check
+PASS 审查打回 · lint
+PASS 复审通过 · diff-check
+PASS 复审通过 · lint
+PASS 返工历史保留 · 第 1 轮打回报告仍在 reports.review
+PASS 返工历史保留 · history 共 7 条（INITIALIZED／APPROVED／IMPLEMENTING／IMPLEMENTED／VALIDATED／REWORK／REVIEWED 全在）
+PASS 复验通过 · diff-check
+PASS 复验通过 · lint
+PASS 复验 · 证据＝分支尖 A4
+PASS 复验 · A4 时 CURRENT
+PASS W4 合并 · diff-check
+PASS W4 合并 · lint
+PASS W4 · check-git（--ref 传合并提交 M；M 在 origin/main，验证证据对合并树仍 CURRENT）
+PASS W4 · 合并提交在 origin/main
+PASS W4 · 验证证据 CURRENT
+PASS 次批无报告闸 · diff-check
+PASS 次批无报告闸 · lint
+PASS 次批合并与任务关闭 · diff-check
+PASS 次批合并与任务关闭 · lint
+PASS 关闭 · check-git（--ref 传次批合并后的 origin/main＝M2；两批合并提交均在 origin/main）
+PASS 反向 · 改写旧 history 条目（diff-check 拦下）
+PASS 反向 · 计划外路径变更（diff-check 拦下）
+PASS 反向 · 任务状态枚举写错（lint 拦下）
+PASS 反向 · 提交号少一位（lint 拦下）
+PASS 反向 · 整行注释被删（diff-check 拦下）
+PASS 反向 · 验证闸 PASSED 但 validated_commit 为空（lint 拦下）
+PASS 反向 · history 时间倒序（lint 拦下）
+PASS 反向 · history 时间戳在未来（估写，lint 拦下）
+PASS 反向 · YAML 引号未闭合（解析失败，退出 2）
+PASS 反向 · 提交号格式对但仓库里不存在（check-git 拦下）
+PASS 反向 · 任务 IN_PROGRESS 而当前批次已 MERGED（lint 拦下）
+PASS 反向 · 锚点在全文出现两次（定点编辑 fail-fast，退出 3）
+PASS 反向 · history 条数减少（diff-check 拦下）
+PASS 反向 · check-git 的 --ref 不存在
+PASS 反向 · 合并提交不在 origin/main（check-git 拦下）
+PASS 反向 · check-git 缺 --ref（不回退到 merge_commit／implementation_head，报错退出 2）
+PASS 反向 · 缺 --ref 时没有任何证据结论行
+RESULT PASS=55 FAIL=0 TOTAL=55
+# state-lifecycle-test.sh exit=0

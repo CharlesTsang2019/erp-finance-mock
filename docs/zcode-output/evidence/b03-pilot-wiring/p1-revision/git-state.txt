@@ -1,0 +1,20 @@
+# 修订轮 Git 状态记录（推送前）
+# 时间：2026-12-27T21:43:51+08:00；仓库 erp-finance-mock；分支 feat/b03-pilot-wiring；基线 main 提交 8f2ebc9a799fd9173084fa97d5198fc9c6f74755
+
+修订前分支尖：1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb（当时与 origin/feat/b03-pilot-wiring 相差 0／0，即 PR #22 的头提交）
+修订实施提交：c1c81a1439c3fe59a509531083a3c30c68d2a8b4（含全部修复、测试、证据与修订报告；本记录所在的收尾登记提交是它的直接子提交）
+
+$ git log --oneline -4
+  c1c81a1 fix: 状态校验工具修复当前目标提交回退与文档白名单过宽
+  1bd5cef docs: 追加状态文件收尾写入记录与快照
+  ee9b9d3 docs: 工作流试点接线——任务契约与状态文件机制的实施和测试报告
+  8f2ebc9 Merge pull request #21 from CharlesTsang2019/feat/finance-batch1-contract-pipeline
+
+$ git rev-list --left-right --count origin/feat/b03-pilot-wiring...HEAD   # 推送前：远端领先 0、本地领先 2（修订实施提交＋收尾登记提交）
+  0	1
+
+PR #22（推送前读取）：OPEN、可合并、头提交 1bd5cef、基线 main；0 条 review、1 条评论。
+PR #22 的 SonarCloud 质量门禁（推送前读取）：失败——新代码可靠性评级 D、安全评级 B（要求均为 A），共 42 条问题，全部在本 PR 新增的校验脚本与 shell 测试脚本里；本轮未处理，推送后以平台重新分析为准。
+
+推送后的远端核对不写在本文件里（本文件先于推送）：结果记在对话交付报告、本地任务资料的 handoff.md 与 state.yaml。
+PR #22 不合并；合并须另行授权。

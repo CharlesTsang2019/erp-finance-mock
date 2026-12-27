@@ -1,0 +1,18 @@
+--- .zcode/commands/impl.md	(B02 终态，改前)
++++ .zcode/commands/impl.md	(B03 试点接线)
+@@ -23,6 +23,15 @@
+ - 失败恢复：任一项不过或写入中断 → 用备份 `cp` 回工作文件，`sha256sum` 相等且 `cmp` 逐字节一致、复检解析 OK 后才可继续；修不好就停，报告用户，不带病前进。
+ - 校验未全部通过，不得在任何报告或对话里声称「state.yaml 已写入／已更新」。
+ 
++【state.yaml 运行机制（试点接入；字段语义见模板目录的 state.yaml 与 README，D-001／D-002／D-003 已裁决）】
++- 适用判定：方案目录 `<任务名>/state.yaml` 存在＝试点任务，本节生效；不存在＝沿用原流程，不新建（初值只由 /survey 建）。校验脚本见 AGENTS.md「项目参数」，它只读、不写状态文件。
++- 开工核对（建分支认领之前）：完整 Read state.yaml 与 task-contract.md，核三件——①task.status：首批须 READY，续做或下一批须 IN_PROGRESS／READY，否则停下报用户；②本批依赖的批次已 MERGED，且其 merge_commit 在 origin/main 上（`git merge-base --is-ancestor <merge_commit> origin/main`）；③state.yaml 记的 source_branch 与要建或所在的分支一致。state.yaml、task-contract、方案 md 三者冲突：运行状态听 state.yaml、范围验收听 task-contract、技术设计听方案，分域解决不了的报用户（D-002）。记下此时 state.yaml 的 sha256，作为本次写入的前值。
++- 补记上批（下一批开工时做，或末批收口时统一补）：读上批最新的验证、审查报告文件（`.verify/<任务名>/page-<批号>[-r<N>].md`、`review-<批号>-r<N>.md`），取结论行与 target_commit 写进上批——validated_commit／reviewed_commit＝报告的 target_commit；quality_gates.verification／review＝PASSED／FAILED；reports.verification／review 追加「路径 @ 提交号：结论」。时效判定（D-003）跑校验脚本 `check-git`：CURRENT 可直接记；WHITELIST（与目标只差纯文档）沿用旧证据须用户批准，理由＋涉及文件＋批准者写进 history；STALE 就记 quality_gates＝STALE、next_action 写「重跑验证／审查」，停下报用户。报告结论 FAILED 或有未清必改项 → 上批 status 记 REWORK、outstanding_issues 列出。没有报告文件的闸不得写通过：纯后端／纯文档批次的页面验证记 NOT_REQUIRED，history 写适用理由。
++- 写入点只有四处，其余时候不写：①认领后——task.status→IN_PROGRESS、current_batch＝本批、本批 status→IMPLEMENTING、git.baseline_commit＝开工时 main 提交号，history 追加；②收尾写完批次报告——本批 status→IMPLEMENTED、git.implementation_head＝批次报告记的提交号、reports.implementation 追加「方案路径#批次报告 @ 提交号」、quality_gates.implementation＝PASSED／FAILED、outstanding_issues 列遗留，history 追加；③补记上批（见上条）；④合并终态登记——本批 status→MERGED、git.merge_commit＝回读核验过的合并提交、quality_gates.merge_approval＝APPROVED（evidence 写用户授权的日期与方式），末批把 task.status→MERGED、收口审查过后 CLOSED，非末批把 task.status→READY、current_batch 与下一批 status→READY，history 追加。
++- 每次写入走上面的写入护栏，写后四项之外加两条：校验脚本 `lint`（结构、枚举、history 只增）与 `diff-check`（变更路径与本次意图一一对应、history 只追加、整行注释不丢；意图路径逐条列出，如 `task.status,batches.B01.status,batches.B01.git.baseline_commit`）；动笔前再比一次 sha256 与开工记的前值，不一致＝别的执行者写过，停下报告（D-004 机制级保护未建，靠单写入者纪律）。写入含提交号后再跑 `check-git` 对账。
++- history 一次变更一条：timestamp 用 `date` 的实测值（写完立刻取，不估写；校验脚本会拦未来时间），actor 写 `zcode-command`，action 取 INITIALIZED／APPROVED／BATCH_IMPLEMENTING／BATCH_IMPLEMENTED／BATCH_VALIDATED／BATCH_REVIEWED／BATCH_STALE／BATCH_REWORK／BATCH_MERGED／TASK_CLOSED，description 写做了什么，evidence 写报告路径或提交号；只追加，不改旧条目。
++- handoff.md 收尾同步（只做交接入口，不是权威源）：任务识别（分支、HEAD）、当前状态摘要（照抄 state.yaml）、已完成工作与证据表（批次｜内容｜报告路径｜对应 SHA｜结论）、未完成事项、最近决策；接收方开工按其第 7 节清单核对，不以它替代 state.yaml。
++
+ 【验证】脚本与单测为准；页面不在本对话整页实测，收尾后新开会话走 /verify（见收尾 3）。按改动面跑 AGENTS.md「项目参数」列的闸：类型检查基线零新增／lint 改动文件／后端编译／单测；那里点名的专项（数据库迁移、接口生成物等）按写的口径验证。定向测试不进实施闸：由 /review 必跑（口径见 /review）；无审查批次的兜底＝发布前全量（全量测试不在实施和合并里跑，只在发布前跑）。不对 md 跑 prettier，也不跑全仓格式化命令。
+ 
+ 【收尾】

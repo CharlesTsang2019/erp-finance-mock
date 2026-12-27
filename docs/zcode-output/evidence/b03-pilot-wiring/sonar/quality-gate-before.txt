@@ -1,0 +1,20 @@
+# SonarCloud 质量门禁状态（修复前）——PR #22
+# 读取对象：项目 CharlesTsang2019_erp-finance-mock，PR #22（feat/b03-pilot-wiring → main）
+# 分析对应的提交：PR 头提交 f24773dc1dace249674ac4b8b08fc9af1e34e97d（GitHub 上该提交的 check-run「SonarCloud Code Analysis」＝failure，启动于 2026-12-27T13:45:22Z）
+# 读取方式：SonarCloud API（项目 PR 的质量门禁状态），本轮开工时读取（2026-12-27 约 22:10 +08:00，先于任何整改）
+
+Quality Gate：ERROR（失败）
+
+条件 | 状态 | 门限 | 实际
+new_reliability_rating（新代码可靠性评级） | ERROR | ≤ 1（A） | 4（D）
+new_security_rating（新代码安全评级） | ERROR | ≤ 1（A） | 2（B）
+new_maintainability_rating（新代码可维护性评级） | OK | ≤ 1（A） | 1（A）
+new_duplicated_lines_density（新代码重复行密度） | OK | ≤ 3% | 0.0%
+new_security_hotspots_reviewed（新代码安全热点已审比例） | OK | ≥ 100% | 100%
+
+问题记录：72 条（OPEN 66、CLOSED 6），明细见 issues-before.txt。
+  其中影响可靠性评级的问题 20 条（shell:S7688×19、javascript:S2871×1，均为「可靠性／高」）；影响安全评级的问题 1 条（javascript:S4036，「安全／低」）。
+
+参考（不在本 PR 范围）：同一时刻 main 分支的分析（提交 8f2ebc9，2026-12-27T11:33:23Z）的质量门禁同样是 ERROR——
+  新代码可靠性评级 4（D）、安全评级 4（D）、可维护性评级 1（A）、重复行密度 1.7%（OK）、安全热点已审 100%（OK）。
+  这部分问题来自本 PR 之外的代码，本轮未调查、未处理，见整改报告「遗留与风险」。

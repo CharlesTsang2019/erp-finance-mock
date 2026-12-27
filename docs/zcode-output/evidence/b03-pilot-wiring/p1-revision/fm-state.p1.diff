@@ -1,0 +1,111 @@
+--- scripts/fm-state.js	(修订前，PR #22 尖 1bd5cef 的入库副本)
++++ scripts/fm-state.js	(P1 修订后)
+@@ -4,12 +4,23 @@
+ // 用法：
+ //   node fm-state.js lint       <state.yaml> [--parsers <目录>]
+ //   node fm-state.js diff-check <before.yaml> <after.yaml> --expect <路径1,路径2,...> [--parsers <目录>]
+-//   node fm-state.js check-git  <state.yaml> --repo <仓库根> [--ref <分支或 ref>] [--parsers <目录>]
++//   node fm-state.js check-git  <state.yaml> --repo <仓库根> --ref <当前目标> [--parsers <目录>]
+ //   --repo    要对账的 git 仓库根（check-git 必填）
++//   --ref     当前目标提交（check-git 必填）：被验分支当前 HEAD 的提交号或分支名（取法如 `git -C <仓库根> rev-parse HEAD`；已合并批次传 origin/main）。
++//             只认这个值，不回退到 implementation_head／merge_commit 等历史记录里的提交号；缺它直接报错（退出 2），不给 CURRENT。
+ //   --parsers 解析器查找起点目录（沿目录向上找 node_modules/.pnpm/node_modules），默认同 --repo，否则取当前目录
+ //
+ // 只读：本脚本不写 state.yaml。history 的追加由 /impl 用 Edit 定点完成，写后再跑本脚本。
+ // 解析器从仓库的 pnpm 隐藏提升层借用（js-yaml 与 yaml 双引擎，交叉验证），不新增依赖。
++//
++// check-git 的输出与判定：
++//   TARGET 行＝当前目标 SHA；每批一行 BATCH（状态与四个提交号）；每份已登记的验证／审查证据一行 EVIDENCE <批次>.<字段> <结论>（理由）。
++//   CURRENT    证据提交＝当前目标，或两者树相同。
++//   WHITELIST  证据提交在当前目标的历史内，且与目标只差 *.md 文件；沿用须用户批准并在 history 留痕，不是自动通过。
++//   STALE      证据提交不在当前目标的历史内；或早于／不含 implementation_head（不是针对当前实施版本）；或与目标有非白名单差异。
++//   UNKNOWN    无法可靠判断（如 implementation_head 不在当前目标的历史内、证据提交在仓库中不存在、--ref 取不到提交号）。
++//   merge_commit 只用来核对合并事实（在不在 origin/main 的历史内），不参与证据时效的判定。
++// 退出码：0＝结构与提交号核对通过（证据时效看 EVIDENCE 行，STALE／WHITELIST／UNKNOWN 不改变退出码）；1＝核对有不符；2＝用法或解析错误。
+ 'use strict';
+ const fs = require('fs');
+ const path = require('path');
+@@ -25,8 +36,9 @@
+ const HISTORY_KEYS = ['timestamp', 'actor', 'action', 'description', 'evidence'];
+ const SHA_RE = /^[0-9a-f]{40}$/;
+ const BATCH_KEY_RE = /^B\d{2,3}$/;
+-// 纯文档白名单（D-003 初期仅此一条）
+-const DOC_WHITELIST = (p) => p.endsWith('.md') || p.startsWith('plans/') || p.startsWith('docs/');
++// 纯文档白名单（D-003 首条；范围按 D-010 收紧）：只认 Markdown 文件本身，不按 plans/、docs/ 等目录放行——
++// 目录里也有 .js／.sh／.json／.yaml 等会影响运行与验证的文件。要放行其他文件须走明确的文件路径白名单并单独决策。
++const DOC_WHITELIST = (p) => /\.md$/i.test(p);
+ 
+ let findings = [];
+ 
+@@ -218,35 +230,59 @@
+ }
+ function exists(repo, sha) { return git(repo, ['cat-file', '-e', sha + '^{commit}']).status === 0; }
+ function isAncestor(repo, a, b) { return git(repo, ['merge-base', '--is-ancestor', a, b]).status === 0; }
++function short(sha) { return sha.slice(0, 8); }
++const EVIDENCE_KEYS = [['validated_commit', 'verification'], ['reviewed_commit', 'review']];
++// 单份证据的时效。c＝证据提交；target＝当前目标（只来自 --ref）；impl／implInTarget＝implementation_head 及其是否在当前目标的历史内。
++// 前提：c、impl、target 都是仓库里存在的提交。先看血缘（证据在不在目标历史内、是不是针对当前实施版本），再看内容差异。
++function evidenceState(repo, c, target, impl, implInTarget) {
++  if (!isAncestor(repo, c, target)) return 'STALE（证据提交 ' + short(c) + ' 不在当前目标 ' + short(target) + ' 的历史内）';
++  if (!impl) return 'UNKNOWN（未登记 implementation_head，无法确认证据针对哪一版实施）';
++  if (implInTarget === false) return 'UNKNOWN（implementation_head ' + short(impl) + ' 不在当前目标 ' + short(target) + ' 的历史内，无法确认证据对应的实施版本）';
++  if (!isAncestor(repo, impl, c)) return 'STALE（证据提交 ' + short(c) + ' 早于／不含 implementation_head ' + short(impl) + '，不是针对当前实施版本）';
++  if (c === target) return 'CURRENT';
++  const files = git(repo, ['diff', '--name-only', c, target]).out.split('\n').filter(Boolean);
++  if (!files.length) return 'CURRENT（树相同）';
++  if (files.every(DOC_WHITELIST)) return 'WHITELIST（与目标只差 *.md 文件 ' + files.length + ' 个；沿用须用户批准并在 history 留痕）';
++  return 'STALE（与目标 differ ' + files.length + ' 个文件，含非白名单改动：' + files.filter((f) => !DOC_WHITELIST(f)).join('、') + '）';
++}
++// 当前目标只认调用者显式传入的 --ref：不回退到 implementation_head／merge_commit 等历史记录里的提交号，缺 --ref 直接报错，不给任何证据结论。
+ function checkGit(file, repo, ref, P) {
+   const { doc } = dualParse(file, P);
+   if (findings.length) return;
+   lintState(doc);
+   if (findings.length) return;
+-  let tip = null;
+-  if (ref) { const r = git(repo, ['rev-parse', '--verify', '--quiet', ref + '^{commit}']); if (r.status === 0 && SHA_RE.test(r.out)) tip = r.out; else bad('--ref', '取不到提交号：' + ref); }
++  if (!ref) fail('check-git 缺当前目标：请传 --ref <被验分支当前 HEAD 的提交号或分支名>（已合并批次传 origin/main）。不回退到 implementation_head／merge_commit 等历史记录，缺 --ref 时不给证据结论');
++  const r = git(repo, ['rev-parse', '--verify', '--quiet', ref + '^{commit}']);
++  const target = r.status === 0 && SHA_RE.test(r.out) ? r.out : null;
++  if (target) out('TARGET ' + target + '（--ref ' + ref + '）'); else bad('--ref', '取不到提交号：' + ref);
++  const tally = { CURRENT: 0, WHITELIST: 0, STALE: 0, UNKNOWN: 0 };
+   Object.keys(doc.batches).forEach((id) => {
+     const w = 'batches.' + id; const b = doc.batches[id]; const g = b.git;
+     GIT_KEYS.forEach((k) => { if (g[k] && !exists(repo, g[k])) bad(w + '.git.' + k, '仓库中不存在该提交：' + g[k]); });
+     if (g.baseline_commit && g.implementation_head && exists(repo, g.baseline_commit) && exists(repo, g.implementation_head) && !isAncestor(repo, g.baseline_commit, g.implementation_head)) bad(w + '.git.baseline_commit', '不是 implementation_head 的祖先');
+-    const target = g.merge_commit || tip || g.implementation_head;
+-    if (g.implementation_head && target && !isAncestor(repo, g.implementation_head, target)) bad(w + '.git.implementation_head', '不在目标 ' + target.slice(0, 8) + ' 的历史内');
++    // 实施提交须在当前目标的历史内；merge_commit 只核对合并事实，不作为当前目标
++    const impl = g.implementation_head;
++    const implInTarget = target && impl && exists(repo, impl) ? isAncestor(repo, impl, target) : null;
++    if (implInTarget === false) bad(w + '.git.implementation_head', '不在当前目标 ' + short(target) + ' 的历史内');
+     if (g.merge_commit) {
+       const inMain = git(repo, ['merge-base', '--is-ancestor', g.merge_commit, 'origin/main']).status === 0;
+-      out('MERGE ' + w + ' ' + g.merge_commit.slice(0, 8) + ' ' + (inMain ? 'IN origin/main' : 'NOT_IN origin/main'));
++      out('MERGE ' + w + ' ' + short(g.merge_commit) + ' ' + (inMain ? 'IN origin/main' : 'NOT_IN origin/main'));
+       if (!inMain) bad(w + '.git.merge_commit', '不在 origin/main 的历史内');
+     }
+-    [['validated_commit', 'verification'], ['reviewed_commit', 'review']].forEach(([k]) => {
++    out('BATCH ' + w + ' status=' + b.status + ' implementation_head=' + (impl || '-') + ' validated_commit=' + (g.validated_commit || '-') + ' reviewed_commit=' + (g.reviewed_commit || '-') + ' merge_commit=' + (g.merge_commit || '-'));
++    EVIDENCE_KEYS.forEach(([k]) => {
+       const c = g[k];
+       if (!c) return;
+-      if (!target) { out('EVIDENCE ' + w + '.' + k + ' UNKNOWN（无合并提交、未给 --ref）'); return; }
+-      if (c === target) { out('EVIDENCE ' + w + '.' + k + ' CURRENT'); return; }
+-      const files = git(repo, ['diff', '--name-only', c, target]).out.split('\n').filter(Boolean);
+-      if (!files.length) { out('EVIDENCE ' + w + '.' + k + ' CURRENT（树相同）'); return; }
+-      if (files.every(DOC_WHITELIST)) out('EVIDENCE ' + w + '.' + k + ' WHITELIST（与目标只差纯文档 ' + files.length + ' 个；沿用须用户批准并在 history 留痕）');
+-      else out('EVIDENCE ' + w + '.' + k + ' STALE（与目标 differ ' + files.length + ' 个文件，含非文档改动：' + files.filter((f) => !DOC_WHITELIST(f)).join('、') + '）');
++      let state;
++      if (!target) state = 'UNKNOWN（--ref 取不到提交号，无法判断）';
++      else if (!exists(repo, c)) state = 'UNKNOWN（证据提交在仓库中不存在）';
++      else if (impl && !exists(repo, impl)) state = 'UNKNOWN（implementation_head 在仓库中不存在，无法确认证据对应的实施版本）';
++      else state = evidenceState(repo, c, target, impl, implInTarget);
++      tally[state.split('（')[0]] += 1;
++      out('EVIDENCE ' + w + '.' + k + ' ' + state);
+     });
+   });
++  out('EVIDENCE_SUMMARY CURRENT=' + tally.CURRENT + ' WHITELIST=' + tally.WHITELIST + ' STALE=' + tally.STALE + ' UNKNOWN=' + tally.UNKNOWN);
+   summary('GIT');
+ }
+ 

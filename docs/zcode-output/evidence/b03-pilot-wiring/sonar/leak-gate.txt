@@ -1,0 +1,38 @@
+# 推送前泄露闸记录（本地规则文件 §4.1＋§4.2）
+# 时间：2026-12-27T15:30 前后（UTC＋8 的 23:30 前后）；仓库 HEAD＝6de07168c39d1c6d0ca30c9dd4e9176f78d60913（质量门禁整改提交）；扫描对象＝HEAD 的树
+# 记法：命中只列「文件:行号」，不印命中内容与提交者邮箱（印出来等于把标识写进公开文件）。本轮两个新提交（Q-105 修订提交、质量门禁整改提交）的 diff 单独查过，命中 0。
+
+== §4.1 原始四条 grep（整仓，对 HEAD）
+[1 内网/生产 IP 形态] 命中 0 行
+[2 凭证字面量] 命中 0 行
+[3 邮箱/手机号形态] 命中 4 行（与上一轮相同）：
+  docs/zcode-output/reports/20261224_FINANCE_D3_DELIVERY_REPORT_v1.md  ×2
+  docs/zcode-output/reports/20261224_FINANCE_F1_V4_FIX_REPORT_v1.md  ×1
+  pnpm-lock.yaml  ×1
+[4 内部标识] 命中 2 行（与上一轮相同）：
+  docs/zcode-output/reports/20261224_FINANCE_D3_DELIVERY_REPORT_v1.md  ×1
+  pnpm-lock.yaml  ×1
+  上述命中全部落在 main 上已有的文件里，并已在本地误报登记文件登记；本轮新增文件 0 命中。
+== 全历史与作者身份
+全历史 grep 命中 3 行（上述已知行的历史版本，与上一轮相同）
+作者/提交者姓名：syn167、Willard Tsang（本地身份与公开仓自己的提交身份，无新增）
+== 边界 lint（共享前缀内的导入白名单，应为 0 行）
+命中 0 行
+== §4.2 结构化扫描（带误报登记；这里只列计数行，明细见本地运行）
+[tree @HEAD]  mode=tree files=325 hits=8 triaged=8 untriaged=0  exit=0
+[history]      mode=history files=457 hits=226 triaged=226 untriaged=0  exit=0
+[dist]         mode=dist files=36 hits=6 triaged=6 untriaged=0  exit=0（沿用现有构建产物：本轮未改 apps/web，未重新构建）
+
+结论：§4.1 四条原始 grep、全历史与作者身份、边界 lint 均无未登记命中；§4.2 三模式退出码都是 0。之后才推送。
+推送记录见 git-state.txt（本文件先于推送，只记录闸的结果）。
+
+================================================================================
+# 补记规则：此后每次推送前都重跑了同一套闸；本文件随下一次提交补记上一次的结果（当次推送的闸结果先记在对话里，提交号见 git-state.txt）
+
+== 第 2 次推送（补充修复① b4cb9161d1e12ddd5fc7511ddca3f54df8d45fb1）之前；时间：2026-12-27T15:40 前后（UTC）；扫描对象＝该提交的树
+§4.1 四条原始 grep：内网/生产 IP 0 行；凭证字面量 0 行；邮箱/手机号形态 4 行、内部标识 2 行——命中位置与第 1 次完全相同（都在 main 上已有的文件里，已登记）；全历史 grep 3 行（相同）；作者身份无新增；边界 lint 0 行。
+§4.2：[tree] files=330 hits=8 triaged=8 untriaged=0 exit=0；[history] files=463 hits=228 triaged=228 untriaged=0 exit=0；[dist] files=36 hits=6 triaged=6 untriaged=0 exit=0（未改 apps/web，沿用现有构建产物）
+
+== 第 3 次推送（补充修复② 8c1d75333a745e2566c94995dadd053b08a779c4）之前；时间：2026-12-27T15:46 前后（UTC）；扫描对象＝该提交的树
+§4.1：命中位置与第 1 次完全相同，无未登记命中。
+§4.2：[tree] files=334 hits=8 triaged=8 untriaged=0 exit=0；[history] files=468 hits=230 triaged=230 untriaged=0 exit=0；[dist] files=36 hits=6 triaged=6 untriaged=0 exit=0

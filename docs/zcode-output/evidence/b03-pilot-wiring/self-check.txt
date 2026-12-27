@@ -1,0 +1,49 @@
+== 1 零变化与纯插入
+PASS 命令数量仍为 5
+PASS /verify 与改前逐字节一致
+PASS /review 与改前逐字节一致
+PASS /impl：diff 无删除行（纯插入）
+PASS /survey：删除行恰 2 行（两处行尾追加／拆行）
+PASS /dispatch：删除行恰 1 行（一处行尾追加）
+PASS /verify：diff 为 0 字节（未改证明）
+PASS /review：diff 为 0 字节（未改证明）
+PASS /survey：frontmatter（前 4 行）未动
+PASS /impl：frontmatter（前 4 行）未动
+PASS /dispatch：frontmatter（前 4 行）未动
+PASS /verify：frontmatter（前 4 行）未动
+PASS /review：frontmatter（前 4 行）未动
+survey: 删除行 2，原样保留 2
+PASS /survey：被改旧行原样保留（行尾追加或拆行，无改写）
+dispatch: 删除行 1，原样保留 1
+PASS /dispatch：被改旧行原样保留（行尾追加或拆行，无改写）
+== 2 B02 已复审条文原样（按 B02 证据目录的 r6 终态逐字节核对）
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+== 3 新增条文含必需关键词
+PASS /survey 关键词齐
+PASS /impl 关键词齐
+PASS /dispatch 关键词齐
+== 4 AGENTS.md：§1~8 本体零变化，改动只在 §9／§12
+PASS §1~8（改前第 1 行到 §9 标题前）逐行一致
+PASS AGENTS.md 改动行数 ≤ 12（4 处小改）
+PASS AGENTS.md §9 已登记校验脚本
+== 5 发布内容红线（命令 diff 与工具副本不含本机路径／内部标识；模式来自本地文件，不入库）
+PASS fm-state.js 语法检查通过
+PASS 命令 diff＋工具副本：红线特征 0 命中
+== 改动规模
+ 4725 plans/b03-pilot-wiring/before/survey.md
+ 7342 plans/b03-pilot-wiring/before/impl.md
+ 2880 plans/b03-pilot-wiring/before/dispatch.md
+ 6707 plans/b03-pilot-wiring/before/verify.md
+11417 plans/b03-pilot-wiring/before/review.md
+ 7905 .zcode/commands/survey.md
+11575 .zcode/commands/impl.md
+ 3890 .zcode/commands/dispatch.md
+ 6707 .zcode/commands/verify.md
+11417 .zcode/commands/review.md
+74565 总计
+RESULT PASS=29 FAIL=0 TOTAL=29

@@ -1,0 +1,16 @@
+--- .zcode/commands/dispatch.md	(修订前)
++++ .zcode/commands/dispatch.md	(修订后)
+@@ -5,11 +5,11 @@
+ 按省额度模式做。这是「$ARGUMENTS」的调度任务。阶段规则见 AGENTS.md「开发流程与快捷输入」节。调度对话只读不写：不读代码、不做代码审查、不改文件、不跑 git 写操作（只 fetch 后看 origin/main）。同机只有一个工作树，动树的只能是实施对话。
+ 
+ 【开工】`git fetch` 后看最新 origin/main，读 origin/main 上的方案（`git show origin/main:<方案路径>`），重点看批次表、进度表、批次报告。向用户汇报：已完成批次、下一批、按模型规则建议的模型、上一批是否还需先审查。方案没有批次表 → 建议回调研对话补，或由本对话给推荐、用户确认后交下一批实施对话落进方案。
+-任务资料目录 `<任务名>/state.yaml` 存在（试点任务）时另读它，只读不写（D-001）：逐批报 status、implementation／validated／reviewed／merge 四个提交号与质量闸状态；与方案进度表、批次报告对不上，以 state.yaml 为准报差异并停下问用户（运行状态听 state.yaml，D-002）。上批证据有效性在第 1 条的报告核对之外，再跑 AGENTS.md「项目参数」的 state.yaml 校验脚本 `check-git`：CURRENT 可直接进下一批；WHITELIST（只差纯文档）要用户批准沿用并留痕；STALE 按第 1 条处置。某批 status 停在 IMPLEMENTING／REVIEWING 却没有会话在做＝上次中断，提示用户回 /impl 续做并补记，不由本对话改。出下一批提示词时固定补一句：「开工先按 /impl 的 state.yaml 运行机制补记上批」。
++任务资料目录 `<任务名>/state.yaml` 存在（试点任务）时另读它，只读不写（D-001）：逐批报 status、implementation／validated／reviewed／merge 四个提交号与质量闸状态；与方案进度表、批次报告对不上，以 state.yaml 为准报差异并停下问用户（运行状态听 state.yaml，D-002）。上批证据有效性在第 1 条的报告核对之外，再跑 AGENTS.md「项目参数」的 state.yaml 校验脚本 `check-git`，当前目标必须现取现传：先从仓库取被验分支的真实 HEAD（工作树在该分支上时 `git -C <仓库根> rev-parse HEAD`；不在时取该分支的 ref：在途批次＝`rev-parse <source_branch>`，已合并批次＝fetch 后的 `origin/main`），把得到的 SHA 显式传给 `--ref`——脚本不回退到 implementation_head／merge_commit 等历史记录，缺 `--ref` 直接报错、不给任何证据结论；检查目标 SHA、各批四个提交号、EVIDENCE 结论与理由都写进调度汇报。结论处置：CURRENT 可直接进下一批；WHITELIST（与目标只差 `*.md` 文件）要用户批准沿用并留痕，不是自动通过；STALE／UNKNOWN 按第 1 条处置。某批 status 停在 IMPLEMENTING／REVIEWING 却没有会话在做＝上次中断，提示用户回 /impl 续做并补记，不由本对话改。出下一批提示词时固定补一句：「开工先按 /impl 的 state.yaml 运行机制补记上批」。
+ 模型自检：本阶段默认用 AGENTS.md「项目参数」里的快模型；实际模型不同且用户没在命令后注明时提醒一句。
+ 
+ 【每批】
+-1. 读上一批的批次完成报告，逐条核对批次定义与验收条；并核上一批证据有效性：验证／审查报告绑定的 target_commit 与被验分支当前尖（已合并批次＝origin/main 对应位置）不一致，且不一致部分不只差纯文档提交（D-003 白名单：*.md／plans／docs）→ 旧证据按 STALE 处理，给「重跑该验证／审查」或「豁免沿用」的推荐，豁免必须留痕（理由＋涉及文件清单＋批准者），停下等用户，不自行判定沿用。偏离方案、遗留未清、闸未绿 → 先给处理推荐，停下等用户。
++1. 读上一批的批次完成报告，逐条核对批次定义与验收条；并核上一批证据有效性：验证／审查报告绑定的 target_commit 与被验分支当前尖（已合并批次＝origin/main 对应位置）不一致，且不一致部分不只差纯文档提交（D-003 白名单：只认 `*.md` 文件，不按 plans／docs 目录放行；混合差异里有一个非白名单文件就不算）→ 旧证据按 STALE 处理，给「重跑该验证／审查」或「豁免沿用」的推荐，豁免必须留痕（理由＋涉及文件清单＋批准者），停下等用户，不自行判定沿用。偏离方案、遗留未清、闸未绿 → 先给处理推荐，停下等用户。
+ 2. 用 `git log --oneline --name-only` 看方案定稿后 origin/main 新进的提交动过哪些文件，与本批文件清单求交集（只看提交和文件名，不读代码）。
+ 3. 出下一批提示词：一行命令加必要补充（不超过 5 行）——
+    `/impl <方案路径> 批N`
