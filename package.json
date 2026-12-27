@@ -12,6 +12,7 @@
     "build": "pnpm --filter ./apps/web build",
     "tsc": "pnpm --filter ./apps/web tsc",
     "jest": "pnpm --filter ./apps/web jest",
+    "openapi": "pnpm --filter ./apps/web openapi",
     "test": "pnpm jest"
   }
 }

@@ -8,3 +8,4 @@ coverage
 .eslintcache
 pnpm-lock.yaml
 *.md
+src/services/finance
