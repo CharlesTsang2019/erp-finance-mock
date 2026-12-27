@@ -99,6 +99,39 @@ describe('业务信封判定（D2-01）', () => {
   });
 });
 
+describe('信封完整性（isBizSuccess 只查 code 的缺口补齐）', () => {
+  it('isBizSuccess：缺 message 或 data 的不完整信封一律拒绝，即使 code 为 200', () => {
+    expect(isBizSuccess({ code: 200 })).toBe(false);
+    expect(isBizSuccess({ code: 200, message: 'ok' })).toBe(false);
+    expect(isBizSuccess({ code: 201, data: null })).toBe(false);
+    expect(isBizSuccess({ code: 0, data: null })).toBe(false);
+    expect(isBizSuccess({ message: 'x', data: null })).toBe(false);
+  });
+
+  it('isBizSuccess：完整信封看字段类型——data 可为 null，message 非字符串拒绝，数组拒绝', () => {
+    expect(isBizSuccess({ code: 200, message: 'ok', data: null })).toBe(true);
+    expect(isBizSuccess(envelope(200))).toBe(true);
+    expect(isBizSuccess({ code: 200, message: 1, data: null })).toBe(false);
+    expect(isBizSuccess({ code: 200, message: 'ok', data: null, extra: 1 })).toBe(true);
+    expect(isBizSuccess([200, 'ok', null])).toBe(false);
+  });
+
+  it('ensureBizSuccess：不完整信封抛 BizError 并用默认提示（code 200 也不当成功）', () => {
+    const caught = catchFrom(() => ensureBizSuccess({ code: 200, message: 'ok' }));
+    expect(caught).toBeInstanceOf(BizError);
+    expect(caught).toMatchObject({ message: '操作失败，请稍后重试' });
+    expect(catchFrom(() => ensureBizSuccess({ code: 201, data: null }))).toBeInstanceOf(BizError);
+    expect(catchFrom(() => ensureBizSuccess([200]))).toBeInstanceOf(BizError);
+  });
+
+  it('ensureBizSuccess：完整失败信封回归——仍抛 BizError 带后端 code 与 message', () => {
+    const caught = catchFrom(() =>
+      ensureBizSuccess({ code: 500, message: '余额不足', data: null }),
+    );
+    expect(caught).toMatchObject({ code: 500, message: '余额不足' });
+  });
+});
+
 describe('请求错误处理器', () => {
   beforeEach(() => {
     notifyError.mockClear();

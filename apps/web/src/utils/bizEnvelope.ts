@@ -29,10 +29,19 @@ interface ErrorWithResponse {
   response?: { status?: unknown };
 }
 
-/** 防御谓词：信封 code ∈ {200, 201, 0} 才算成功；非对象、缺 code、未知 code 一律失败 */
+/** 信封形状断言：非 null、非数组的对象，且同时具备 code／message／data 三字段，message 为字符串 */
+function isCompleteEnvelope(res: unknown): res is BizEnvelope {
+  if (typeof res !== 'object' || res === null || Array.isArray(res)) {
+    return false;
+  }
+  return 'code' in res && 'message' in res && 'data' in res && typeof res.message === 'string';
+}
+
+/** 防御谓词：完整业务信封且 code ∈ {200, 201, 0} 才算成功；不完整信封、其余一律失败 */
 export function isBizSuccess(res: unknown): boolean {
-  const code = (res as BizEnvelope | null | undefined)?.code;
-  return typeof code === 'number' && BIZ_SUCCESS_CODES.includes(code);
+  return (
+    isCompleteEnvelope(res) && typeof res.code === 'number' && BIZ_SUCCESS_CODES.includes(res.code)
+  );
 }
 
 /** 明确的二进制响应（文件流）不参与业务判定 */
@@ -41,15 +50,16 @@ function isBinaryData(data: unknown): boolean {
 }
 
 /**
- * 信封断言：除明确二进制文件流外，响应必须是成功信封（code ∈ {200, 201, 0}），
- * 否则一律抛 BizError 交给请求错误处理器统一提示——null、字符串、数字、
- * 缺 code、未知 code 都不放行（接口契约规定全部 JSON 响应为业务信封）。
+ * 信封断言：除明确二进制文件流外，响应必须是完整成功信封（三字段齐全且
+ * code ∈ {200, 201, 0}），否则一律抛 BizError 交给请求错误处理器统一提示。
+ * 完整失败信封用后端 message；不完整信封（缺 message／data 等）按协议违规
+ * 用默认提示——接口契约规定全部 JSON 响应为业务信封。
  */
 export function ensureBizSuccess(data: unknown): void {
   if (isBinaryData(data) || isBizSuccess(data)) {
     return;
   }
-  const envelope = (data ?? {}) as BizEnvelope;
+  const envelope = isCompleteEnvelope(data) ? data : ({} as BizEnvelope);
   const text =
     typeof envelope.message === 'string' && envelope.message
       ? envelope.message

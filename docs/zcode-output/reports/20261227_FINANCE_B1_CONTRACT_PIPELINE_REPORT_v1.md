@@ -71,3 +71,13 @@
 **保留项**：R8 插件显式注册方案与 R9 本地类型兼容处理均未动，无无关重构。
 
 **修复后闸证据**：`pnpm tsc` exit=0；eslint 4 文件 0 问题；prettier 全过；全量 jest **127/127（12 套）**＝原 117＋信封净增 1＋契约 2＋运行时集成 7；`pnpm openapi` 二次生成 sha256 与批次1 一致（61a61a14…，生成物未动）；`pnpm build` exit=0。日志 `plans/.verify/finance-batch1-contract-pipeline/fm-b1f-*.log`。
+
+## 10. 定点修复第二轮（2026-12-27，F1 尾差补齐）
+
+**范围**：仅 `isBizSuccess`／`ensureBizSuccess` 的完整性校验与边界测试——F2／F3／OpenAPI 契约／生成 Service／R8／R9 均未动，`git diff <上轮基点>..HEAD` 仅两文件。
+
+**修复内容**：`isBizSuccess` 原只查 code，`{code:200}` 等不完整信封会误判成功。现要求：①非 null、非数组对象；②code／message／data 三字段齐备（`data` 允许 null 但字段必须存在）；③code ∈ {200, 201, 0}；④message 必须为字符串。`ensureBizSuccess` 相应区分：完整失败信封仍用后端 message 提示；不完整信封（含缺字段的 `code:200`）按协议违规抛 BizError 并用默认提示「操作失败，请稍后重试」。Blob／ArrayBuffer 放行不变。
+
+**新增边界测试**（4 用例，既有用例全保留）：缺 message／data 的不完整信封（code 200 也拒绝）；完整信封类型边界（data 为 null 放行、message 非字符串拒绝、多余字段不拒绝、数组拒绝）；`ensureBizSuccess` 对不完整信封默认提示；完整失败信封回归（仍带后端 code 与 message）。
+
+**闸证据**：`pnpm tsc` exit=0；eslint 2 文件 0 问题；prettier 全过；相关 jest 34/34；全量 jest **131/131（12 套）**＝上轮 127＋边界 4；`pnpm build` exit=0。日志 `plans/.verify/finance-batch1-contract-pipeline/fm-b1g-*.log`。
