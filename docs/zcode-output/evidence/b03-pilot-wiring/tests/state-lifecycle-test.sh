@@ -137,7 +137,7 @@ history:
 EOF
 } >"$S"
 check "W0 新建 · lint" 0 node "$F" lint "$S" --repo "$REPO"
-check "W0 新建 · check-git（提交号全空）" 0 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"
+check "W0 新建 · check-git（提交号全空；--ref 传当前目标＝基点）" 0 node "$F" check-git "$S" --repo "$G" --ref "$A0" --parsers "$REPO"
 
 # ---------- 定稿：/survey 的第二次（最后一次）写入 ----------
 step "定稿"
@@ -220,7 +220,7 @@ pe sec "$S" "task:" 'next_action: "复验通过后报合并"' 'next_action: "次
 pe sec "$S" "  B02:" 'status: "PENDING"' 'status: "READY"'; exp batches.B02.status
 hist "$(ts 90)" BATCH_MERGED "首批合并回读核验通过（state=MERGED，合并提交在 origin/main）" "pull request" "$M"
 wrote
-check "W4 · check-git（合并提交在 origin/main，验证证据对合并树仍 CURRENT）" 0 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"; has "W4 · 合并提交在 origin/main" "IN origin/main"; has "W4 · 验证证据 CURRENT" "validated_commit CURRENT"
+check "W4 · check-git（--ref 传合并提交 M；M 在 origin/main，验证证据对合并树仍 CURRENT）" 0 node "$F" check-git "$S" --repo "$G" --ref "$M" --parsers "$REPO"; has "W4 · 合并提交在 origin/main" "IN origin/main"; has "W4 · 验证证据 CURRENT" "validated_commit CURRENT"
 
 # ---------- 次批（纯文档批）：没有报告的闸记 NOT_REQUIRED 并写适用理由 ----------
 step "次批无报告闸"
@@ -243,7 +243,7 @@ pe sec "$S" "task:" 'status: "IN_PROGRESS"' 'status: "CLOSED"'; exp task.status
 pe sec "$S" "task:" 'next_action: "次批实施中"' 'next_action: "任务关闭，无遗留"'; exp task.next_action
 hist "$(ts 120)" TASK_CLOSED "末批合并并经收口审查，任务关闭" "$M2"
 wrote
-check "关闭 · check-git（两批合并提交均在 origin/main）" 0 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"
+check "关闭 · check-git（--ref 传次批合并后的 origin/main＝M2；两批合并提交均在 origin/main）" 0 node "$F" check-git "$S" --repo "$G" --ref "$M2" --parsers "$REPO"
 
 # ---------- 反向用例：每个都应被拦下 ----------
 GOOD=$T/good.yaml; cp "$S" "$GOOD"
@@ -272,7 +272,7 @@ neg "history 时间戳在未来（估写，lint 拦下）" 1 node "$F" lint "$S"
 cp "$GOOD" "$S"; pe all "$S" 'next_action: "任务关闭，无遗留"' 'next_action: "任务关闭，无遗留'
 neg "YAML 引号未闭合（解析失败，退出 2）" 2 node "$F" lint "$S" --repo "$REPO"
 cp "$GOOD" "$S"; pe sec "$S" "  B01:" "validated_commit: \"$A4\"" "validated_commit: \"0000000000000000000000000000000000000000\""
-neg "提交号格式对但仓库里不存在（check-git 拦下）" 1 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"
+neg "提交号格式对但仓库里不存在（check-git 拦下）" 1 node "$F" check-git "$S" --repo "$G" --ref "$M2" --parsers "$REPO"
 cp "$GOOD" "$S"; pe sec "$S" "task:" 'status: "CLOSED"' 'status: "IN_PROGRESS"'; pe sec "$S" "task:" 'current_batch: "B02"' 'current_batch: "B01"'
 neg "任务 IN_PROGRESS 而当前批次已 MERGED（lint 拦下）" 1 node "$F" lint "$S" --repo "$REPO"
 neg "锚点在全文出现两次（定点编辑 fail-fast，退出 3）" 3 python3 -I "$T/pe.py" all "$S" 'status: "MERGED"' 'status: "CLOSED"'
@@ -281,7 +281,10 @@ neg "history 条数减少（diff-check 拦下）" 1 node "$F" diff-check "$GOOD"
 cp "$GOOD" "$S"
 neg "check-git 的 --ref 不存在" 1 node "$F" check-git "$S" --repo "$G" --ref refs/heads/no-such-branch --parsers "$REPO"
 cp "$GOOD" "$S"; pe sec "$S" "  B02:" "merge_commit: \"$M2\"" "merge_commit: \"$Z\""
-neg "合并提交不在 origin/main（check-git 拦下）" 1 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"
+neg "合并提交不在 origin/main（check-git 拦下）" 1 node "$F" check-git "$S" --repo "$G" --ref "$M2" --parsers "$REPO"
+cp "$GOOD" "$S"
+neg "check-git 缺 --ref（不回退到 merge_commit／implementation_head，报错退出 2）" 2 node "$F" check-git "$S" --repo "$G" --parsers "$REPO"
+if grep -q -E 'CURRENT|WHITELIST' "$T/out.txt"; then ng "反向 · 缺 --ref 时不得给出任何证据结论" "$(tail -2 "$T/out.txt" | tr '\n' ' ')"; else ok "反向 · 缺 --ref 时没有任何证据结论行"; fi
 
 echo "RESULT PASS=$PASS FAIL=$FAIL TOTAL=$((PASS + FAIL))"
 [ "$FAIL" = 0 ] || echo "（临时目录保留供排查：$T）"

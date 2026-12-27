@@ -1,0 +1,155 @@
+# 命令：同一套修订后测试跑「修订前的工具副本」（plans/b03-pilot-wiring/before-p1/fm-state.js＝PR #22 尖 1bd5cef 的入库副本）：用例应当失败，失败项＝旧行为被反向用例拦下
+# 时间：2026-12-27T21:22:25+08:00；Node v22.23.1；git 2.47.3；被测工具＝docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js（sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02）；仓库 HEAD＝1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb（修订前，工具与测试副本已是修订后版本）
+# 第一段：T01～T19 反向测试
+== 环境：临时目录 /tmp/b03-p1-tOsfxO；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）；Node v22.23.1、git 2.47.3
+提交：C0=5b1acf379cb729a891421d80f4b1b0085ea64461 A=30df12da62d0935c006f8fa2776df4ec9141dabb B=4c3e7426a563e24abc1bd10acfc4aec077039061 Z=ab72f37469e2dd5989fad9fdcbe8b324ae5b744e M=ab658e52b463004a76a8f907f22678cf8a54ed01 B2=c476e98af396179a1c960256f47e2c8e9977a054 D=81fc883f1271ce77e23054eeda48e7e7dd54a6b0（Z 不在 A／B／M／B2 的历史内）
+== P1-01 当前目标只认 --ref，不回退到历史记录里的提交号
+FAIL T01 缺 --ref：报错退出 2，提示要当前任务分支 HEAD，不给 CURRENT :: exit=0 want=2 缺[HEAD] 不得出现[CURRENT|WHITELIST]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T01（补充）已登记 merge_commit 但缺 --ref：同样报错，不拿 merge_commit 顶替当前目标 :: exit=0 want=2 缺[HEAD] 不得出现[CURRENT|WHITELIST]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T02 实施 A，验证与审查都针对 A，当前 HEAD＝A：CURRENT ::  缺[EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0$] 缺[TARGET 30df12da62d0935c006f8fa2776df4ec9141dabb]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T03 实施后又产生代码提交 B，验证与审查仍针对 A，当前 HEAD＝B：STALE ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 缺[validated_commit STALE（与目标 differ 1 个文件，含非白名单改动：src\.js）]
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非文档改动：src.js）
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非文档改动：src.js）
+FAIL T04 实施、验证、审查均针对 B，当前 HEAD＝B：CURRENT ::  缺[EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0$]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T05① merge_commit＝M（证据也在 M），合并后又有新代码提交 B2，当前 HEAD＝B2：STALE，不得因 merge_commit 而 CURRENT ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[CURRENT$|CURRENT（|WHITELIST（]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T05② merge_commit＝A、证据＝A（修订说明字面场景），当前 HEAD＝B2：STALE ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[CURRENT$|CURRENT（|WHITELIST（]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T05（对照）同一状态、当前 HEAD＝M：CURRENT（目标随 --ref 变，结论跟着变） ::  缺[EVIDENCE_SUMMARY CURRENT=2 WHITELIST=0 STALE=0 UNKNOWN=0$]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T06 verification_head（validated_commit＝Z）不属于当前目标的历史：STALE 并写明原因 ::  缺[EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=1 UNKNOWN=0$] 缺[validated_commit STALE（证据提交 ab72f374 不在当前目标 30df12da 的历史内）]
+     EVIDENCE B01.validated_commit STALE（与目标 differ 1 个文件，含非文档改动：z.js）
+     EVIDENCE B01.reviewed_commit CURRENT
+FAIL T07 review_head（reviewed_commit＝Z）不属于当前目标的历史：STALE 并写明原因 ::  缺[EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=1 UNKNOWN=0$] 缺[reviewed_commit STALE（证据提交 ab72f374 不在当前目标 30df12da 的历史内）]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit STALE（与目标 differ 1 个文件，含非文档改动：z.js）
+FAIL T08 implementation_head（Z）不属于当前目标的历史：核对失败（退出 1），证据只能 UNKNOWN ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=1$] 不得出现[CURRENT$|CURRENT（|WHITELIST（|STALE（] 缺[GIT_FAIL batches\.B01\.git\.implementation_head: 不在当前目标 30df12da 的历史内] 缺[validated_commit UNKNOWN（implementation_head ab72f374 不在当前目标]
+     EVIDENCE B01.validated_commit CURRENT
+     GIT_FAIL B01.git.implementation_head: 不在目标 30df12da 的历史内
+     GIT_FAIL 1
+FAIL T08（补充）--ref 取不到提交号：核对失败（退出 1），全部 UNKNOWN，不回退到 implementation_head ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=2$] 不得出现[CURRENT$|CURRENT（|WHITELIST（|STALE（]
+     EVIDENCE B01.validated_commit CURRENT
+     EVIDENCE B01.reviewed_commit CURRENT
+     GIT_FAIL --ref: 取不到提交号：refs/heads/no-such-branch
+     GIT_FAIL 1
+FAIL T08（补充）证据早于实施提交（实施＝D、证据＝A，两者只差一个 .md）：按保守判 STALE，不给 WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[CURRENT$|CURRENT（|WHITELIST（] 缺[validated_commit STALE（证据提交 30df12da 早于／不含 implementation_head 81fc883f]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+== P1-02 纯文档白名单只认 *.md 文件，不按目录放行
+FAIL T09 README.md：WHITELIST（仍须用户批准） ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0$] 缺[WHITELIST（与目标只差 \*\.md 文件 [0-9]+ 个；沿用须用户批准并在 history 留痕）]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T10 plans/example.md：WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0$] 缺[WHITELIST（与目标只差 \*\.md 文件 [0-9]+ 个；沿用须用户批准并在 history 留痕）]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T11 docs/example.md：WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0$] 缺[WHITELIST（与目标只差 \*\.md 文件 [0-9]+ 个；沿用须用户批准并在 history 留痕）]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T12 docs/example.js：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：docs/example\.js]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T13 docs/example.sh：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：docs/example\.sh]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T14 docs/example.json：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：docs/example\.json]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T15 docs/example.yaml：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：docs/example\.yaml]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T15（补充）docs/example.yml：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：docs/example\.yml]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T16 plans/example.js：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：plans/example\.js]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T17 plans/example.sh：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：plans/example\.sh]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T18 plans/example.yaml：不允许 ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[含非白名单改动：plans/example\.yaml]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+FAIL T19 README.md＋docs/check.js 混合差异：整体不允许 WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[differ 2 个文件，含非白名单改动：docs/check\.js]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 2 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 2 个；沿用须用户批准并在 history 留痕）
+FAIL T19（对照）README.md＋docs/example.md，多文件全 .md：WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=2 STALE=0 UNKNOWN=0$] 缺[WHITELIST（与目标只差 \*\.md 文件 [0-9]+ 个；沿用须用户批准并在 history 留痕）]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 2 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 2 个；沿用须用户批准并在 history 留痕）
+FAIL T19（补充）四个 .md 里只混一个 docs/run.sh：整体不允许 WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=2 UNKNOWN=0$] 不得出现[WHITELIST（] 缺[differ 4 个文件，含非白名单改动：docs/run\.sh]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 4 个；沿用须用户批准并在 history 留痕）
+     EVIDENCE B01.reviewed_commit WHITELIST（与目标只差纯文档 4 个；沿用须用户批准并在 history 留痕）
+FAIL T19（对照）证据在实施之后、其后只多 *.md 提交（实施 A、证据 D、目标＝D 之上再加 .md）：WHITELIST ::  缺[EVIDENCE_SUMMARY CURRENT=0 WHITELIST=1 STALE=0 UNKNOWN=0$]
+     EVIDENCE B01.validated_commit WHITELIST（与目标只差纯文档 1 个；沿用须用户批准并在 history 留痕）
+RESULT PASS=0 FAIL=28 TOTAL=28
+（临时目录保留供排查：/tmp/b03-p1-tOsfxO）
+# 第二段：生命周期测试（修订后版本，含 --ref 必填的 5 处调用与缺 --ref 反向用例）
+== 环境：临时目录 /tmp/b03-state-6TZXzJ；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）
+提交：A0=24c7ed65654937ebbddc376c91037fb04e8dd5bc A1=b0abc2d68b5fadfd96c4d492623dcdd979d8c015 A2=39490172990f9104ecd3fa3460e2bc323ec7e6f5 A3=82c39431a424f7b84ae96742d2f432a32a0d7f28 A4=b5139acc13db23127551682ffe871e8b7fd654ef M=c3ce095d1687b40b8b718a97fa1656fc453f7af3 A5=0281fa12d96d381d16b86d5af13c7eaaaae2dc85 M2=e73fada920867beca475d70030ef4020d8648a75 Z=d6513c4cc1860ac0c54a41c621ef6246bdd0eff4（Z 不在 origin/main 历史）
+PASS W0 新建 · lint
+PASS W0 新建 · check-git（提交号全空；--ref 传当前目标＝基点）
+PASS 定稿 · diff-check
+PASS 定稿 · lint
+PASS W1 开工 · diff-check
+PASS W1 开工 · lint
+PASS W1 · check-git（基点存在）
+PASS W2 收尾 · diff-check
+PASS W2 收尾 · lint
+PASS W2 · check-git（实施提交＝分支尖）
+PASS 补记验证通过 · diff-check
+PASS 补记验证通过 · lint
+PASS 证据 · 分支尖＝A1
+PASS 证据 · A1 时 CURRENT
+PASS 证据 · 分支尖＝A2（纯文档）
+PASS 证据 · A2 时 WHITELIST
+PASS 证据 · 分支尖＝A3（代码）
+PASS 证据 · A3 时 STALE
+PASS 审查打回 · diff-check
+PASS 审查打回 · lint
+PASS 复审通过 · diff-check
+PASS 复审通过 · lint
+PASS 返工历史保留 · 第 1 轮打回报告仍在 reports.review
+PASS 返工历史保留 · history 共 7 条（INITIALIZED／APPROVED／IMPLEMENTING／IMPLEMENTED／VALIDATED／REWORK／REVIEWED 全在）
+PASS 复验通过 · diff-check
+PASS 复验通过 · lint
+PASS 复验 · 证据＝分支尖 A4
+PASS 复验 · A4 时 CURRENT
+PASS W4 合并 · diff-check
+PASS W4 合并 · lint
+PASS W4 · check-git（--ref 传合并提交 M；M 在 origin/main，验证证据对合并树仍 CURRENT）
+PASS W4 · 合并提交在 origin/main
+PASS W4 · 验证证据 CURRENT
+PASS 次批无报告闸 · diff-check
+PASS 次批无报告闸 · lint
+PASS 次批合并与任务关闭 · diff-check
+PASS 次批合并与任务关闭 · lint
+PASS 关闭 · check-git（--ref 传次批合并后的 origin/main＝M2；两批合并提交均在 origin/main）
+PASS 反向 · 改写旧 history 条目（diff-check 拦下）
+PASS 反向 · 计划外路径变更（diff-check 拦下）
+PASS 反向 · 任务状态枚举写错（lint 拦下）
+PASS 反向 · 提交号少一位（lint 拦下）
+PASS 反向 · 整行注释被删（diff-check 拦下）
+PASS 反向 · 验证闸 PASSED 但 validated_commit 为空（lint 拦下）
+PASS 反向 · history 时间倒序（lint 拦下）
+PASS 反向 · history 时间戳在未来（估写，lint 拦下）
+PASS 反向 · YAML 引号未闭合（解析失败，退出 2）
+PASS 反向 · 提交号格式对但仓库里不存在（check-git 拦下）
+PASS 反向 · 任务 IN_PROGRESS 而当前批次已 MERGED（lint 拦下）
+PASS 反向 · 锚点在全文出现两次（定点编辑 fail-fast，退出 3）
+PASS 反向 · history 条数减少（diff-check 拦下）
+PASS 反向 · check-git 的 --ref 不存在
+PASS 反向 · 合并提交不在 origin/main（check-git 拦下）
+FAIL 反向 · check-git 缺 --ref（不回退到 merge_commit／implementation_head，报错退出 2） :: exit=0 want=2 :: EVIDENCE batches.B02.reviewed_commit CURRENT（树相同） GIT_OK 
+FAIL 反向 · 缺 --ref 时不得给出任何证据结论 :: EVIDENCE batches.B02.reviewed_commit CURRENT（树相同） GIT_OK 
+RESULT PASS=53 FAIL=2 TOTAL=55
+（临时目录保留供排查：/tmp/b03-state-6TZXzJ）

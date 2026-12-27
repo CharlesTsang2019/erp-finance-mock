@@ -1,0 +1,27 @@
+# Git SHA 绑定检查（修订说明 §4 第 7 项）：对本任务真实 state.yaml 跑修订后的 check-git
+# 时间：2026-12-27T21:31:04+08:00；Node v22.23.1；git 2.47.3；被测工具＝docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js（sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02）
+
+## 档 1：修订前分支尖（HEAD＝1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb），state.yaml 已含写入①②
+$ git rev-parse HEAD origin/feat/b03-pilot-wiring feat/b03-pilot-wiring
+1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb
+1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb
+1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb
+$ git merge-base --is-ancestor ee9b9d301b0ca60968f00dd3bb300ba508a16c9c HEAD  # 实施完成提交在当前目标的历史内
+exit=0
+$ node fm-state.js check-git <state.yaml> --repo . --ref HEAD
+TARGET 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb（--ref HEAD）
+BATCH batches.B01 status=REWORK implementation_head=ee9b9d301b0ca60968f00dd3bb300ba508a16c9c validated_commit=- reviewed_commit=1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb merge_commit=-
+EVIDENCE batches.B01.reviewed_commit CURRENT
+BATCH batches.B02 status=PENDING implementation_head=- validated_commit=- reviewed_commit=- merge_commit=-
+EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=0 UNKNOWN=0
+GIT_OK
+exit=0
+$ node fm-state.js check-git <state.yaml> --repo . --ref feat/b03-pilot-wiring
+TARGET 1bd5cef14bc468364b9b26e02f1ded8f1f26c5cb（--ref feat/b03-pilot-wiring）
+EVIDENCE batches.B01.reviewed_commit CURRENT
+EVIDENCE_SUMMARY CURRENT=1 WHITELIST=0 STALE=0 UNKNOWN=0
+GIT_OK
+exit=0
+$ node fm-state.js check-git <state.yaml> --repo .        # 缺 --ref（P1-01）
+fm-state: check-git 缺当前目标：请传 --ref <被验分支当前 HEAD 的提交号或分支名>（已合并批次传 origin/main）。不回退到 implementation_head／merge_commit 等历史记录，缺 --ref 时不给证据结论
+exit=2
