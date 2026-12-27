@@ -1,0 +1,37 @@
+# SonarCloud 质量门禁状态（修复后）——PR #22
+# 读取对象：项目 CharlesTsang2019_erp-finance-mock，PR #22（feat/b03-pilot-wiring → main）
+# 读取方式：SonarCloud API（项目 PR 的质量门禁状态）；每次推送后先等 GitHub 上该提交的检查「SonarCloud Code Analysis」完成再读。
+# 门限、规则集、分析范围本轮都没有改动；下表「门限」一列与修复前相同。
+
+## 逐次复扫（每次推送之后各读一次）
+
+分析提交 | 完整 SHA | GitHub 检查（UTC：启动→完成，结论） | 质量门禁 | 未解决问题
+f24773d（整改前） | f24773dc1dace249674ac4b8b08fc9af1e34e97d | 2026-12-27T13:45:22Z 启动，失败 | ERROR | 66
+6de0716（质量门禁整改提交） | 6de07168c39d1c6d0ca30c9dd4e9176f78d60913 | 15:32:44Z→15:33:15Z，通过 | OK | 1（本轮新报，见下）
+b4cb916（补充修复①） | b4cb9161d1e12ddd5fc7511ddca3f54df8d45fb1 | 15:40:30Z→15:40:53Z，通过 | OK | 1（同一条，未消除）
+8c1d753（补充修复②） | 8c1d75333a745e2566c94995dadd053b08a779c4 | 15:46:46Z→15:47:09Z，通过 | OK | 0
+
+「本轮新报」的那 1 条：Issue Key AaK4InM0dRLvphnYNKj9，规则 shell:S1481（未使用的局部变量 id），位置 tests/state-lifecycle-test.sh 第 65 行（批次模板函数里的 local 声明行）。
+  由来：整改提交把该函数的位置参数改成局部变量（规则 S7679 的要求），其中 id 在模板正文里以「$id:」的形式出现，分析器不把它算作使用。
+  处理：第一次修复 b4cb916 改成「${id}:」，复扫仍在；第二次修复 8c1d753 把模板首行挪到 cat 之前用 echo 输出，复扫后关闭（处置 FIXED）。
+
+## 最后一次分析（8c1d753）的条件明细
+
+Quality Gate：OK
+
+条件 | 状态 | 门限 | 实际
+new_reliability_rating（新代码可靠性评级） | OK | ≤ 1（A） | 1（A）
+new_security_rating（新代码安全评级） | OK | ≤ 1（A） | 1（A）
+new_maintainability_rating（新代码可维护性评级） | OK | ≤ 1（A） | 1（A）
+new_duplicated_lines_density（新代码重复行密度） | OK | ≤ 3% | 0.0%
+new_security_hotspots_reviewed（新代码安全热点已审比例） | OK | ≥ 100% | 100%
+
+## 问题记录的最终状态
+
+未解决 0 条；已关闭且处置为 FIXED 共 73 条＝整改前 OPEN 66 条＋整改前已关闭 6 条＋本轮新报 1 条。逐条明细见 issues-after.txt。
+对照修复前：可靠性评级 4（D）→ 1（A）；安全评级 2（B）→ 1（A）；可维护性评级 1（A）不变。
+
+## 说明
+
+本文件随收尾登记提交入库。该提交只含文档与证据文件（不再有脚本改动），推送后平台会再分析一次；
+那次结果无法写进本文件，记在对话交付报告与本地任务资料的交接记录里。读到这里的人若要确认最新状态，以 PR #22 当前头提交的检查结果为准。

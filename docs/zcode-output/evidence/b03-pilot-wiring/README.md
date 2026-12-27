@@ -81,8 +81,14 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh
 | `fm-state.sonar.diff` | 校验脚本 Q-105 修订提交→质量门禁整改后的完整 diff |
 | `tool-hardening-test.txt` | 差分测试日志（476 组输出与退出码全部相同）与加固测试日志（11/11） |
 | `differential-detection-check.txt` | 反向对照：把整改后的工具故意改错两处，差分报出 3 组不同 |
-| `p1-regression-test.txt`、`state-lifecycle-test.txt`、`self-check.txt` | 整改后重跑的原有三套测试（28/28、55/55、35/35） |
-| `quality-gate-after.txt`、`git-state.txt` | 推送后平台复扫的质量门禁状态，以及整改提交的完整 SHA 与本地／远端状态（随收尾登记提交追加） |
+| `p1-regression-test.txt`、`state-lifecycle-test.txt`、`self-check.txt` | 整改提交当次重跑的原有三套测试（28/28、55/55、35/35） |
+| `post-fix-*.txt` | 第一次补充修复（`b4cb916`）后的四套测试重跑记录；平台复扫后那条新报问题仍在，所以有下面一组 |
+| `fix2-*.txt` | 第二次补充修复（`8c1d753`，最终代码）后的四套测试重跑记录（28/28、55/55、35/35，差分 476 组全同、加固 11/11） |
+| `quality-gate-after.txt` | 推送后逐次复扫的质量门禁状态（整改提交与两次补充修复），以及最后一次分析的条件明细 |
+| `issues-after.txt` | 整改后问题记录的最终状态：未解决 0 条，已关闭且处置为 FIXED 73 条，逐条列 Issue Key 与关闭时间 |
+| `leak-gate.txt` | 每次推送前的泄露闸记录 |
+| `state-write.txt`、`state.yaml.snapshot` | 本轮在本任务 state.yaml 上的两次写入记录（含一次意图路径写错后重跑的如实记录）与收尾快照 |
+| `git-state.txt` | 本轮各提交的完整 SHA、逐次推送与回读、PR 状态（收尾登记提交推送前读取） |
 
 ## 未入库、只在本地的东西
 

@@ -25,3 +25,14 @@
 
 结论：§4.1 四条原始 grep、全历史与作者身份、边界 lint 均无未登记命中；§4.2 三模式退出码都是 0。之后才推送。
 推送记录见 git-state.txt（本文件先于推送，只记录闸的结果）。
+
+================================================================================
+# 补记规则：此后每次推送前都重跑了同一套闸；本文件随下一次提交补记上一次的结果（当次推送的闸结果先记在对话里，提交号见 git-state.txt）
+
+== 第 2 次推送（补充修复① b4cb9161d1e12ddd5fc7511ddca3f54df8d45fb1）之前；时间：2026-12-27T15:40 前后（UTC）；扫描对象＝该提交的树
+§4.1 四条原始 grep：内网/生产 IP 0 行；凭证字面量 0 行；邮箱/手机号形态 4 行、内部标识 2 行——命中位置与第 1 次完全相同（都在 main 上已有的文件里，已登记）；全历史 grep 3 行（相同）；作者身份无新增；边界 lint 0 行。
+§4.2：[tree] files=330 hits=8 triaged=8 untriaged=0 exit=0；[history] files=463 hits=228 triaged=228 untriaged=0 exit=0；[dist] files=36 hits=6 triaged=6 untriaged=0 exit=0（未改 apps/web，沿用现有构建产物）
+
+== 第 3 次推送（补充修复② 8c1d75333a745e2566c94995dadd053b08a779c4）之前；时间：2026-12-27T15:46 前后（UTC）；扫描对象＝该提交的树
+§4.1：命中位置与第 1 次完全相同，无未登记命中。
+§4.2：[tree] files=334 hits=8 triaged=8 untriaged=0 exit=0；[history] files=468 hits=230 triaged=230 untriaged=0 exit=0；[dist] files=36 hits=6 triaged=6 untriaged=0 exit=0
