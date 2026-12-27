@@ -1,0 +1,438 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FinanceMock 接口契约",
+    "version": "0.1.0",
+    "description": "ERP 财务模块演示应用的接口契约，是接口的唯一事实源。约定：全部路径以 /api/finance/ 开头；tag 即业务域；响应统一为业务信封 { code, message, data }，成功 code 为 200（普通成功）、201（创建成功）或 0（兼容历史形态），业务失败 code 为 500 并给出中文 message；分页数据为 { list, total, pages, page, size }，页码从 1 起；业务状态用大写下划线字符串枚举；日期 YYYY-MM-DD、期间 YYYY-MM、时间戳 YYYY-MM-DD HH:mm:ss、金额为两位小数的 number。契约按业务域随批次追加，已发布端点只做向后兼容的字段追加，破坏性变更须换评审。"
+  },
+  "tags": [{ "name": "voucher", "description": "凭证" }],
+  "paths": {
+    "/api/finance/vouchers": {
+      "get": {
+        "tags": ["voucher"],
+        "summary": "凭证列表（分页）",
+        "operationId": "listVouchers",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "会计期间，如 2026-12",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "凭证状态",
+            "schema": { "$ref": "#/components/schemas/VoucherStatus" }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "摘要模糊匹配",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "sourceType",
+            "in": "query",
+            "required": false,
+            "description": "来源单据类型（单据反查；随单据生成凭证批次启用）",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "sourceId",
+            "in": "query",
+            "required": false,
+            "description": "来源单据 ID（单据反查；随单据生成凭证批次启用）",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherPageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["voucher"],
+        "summary": "新建凭证（保存为草稿）",
+        "operationId": "createVoucher",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VoucherInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新建的凭证（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/vouchers/{id}": {
+      "get": {
+        "tags": ["voucher"],
+        "summary": "凭证详情",
+        "operationId": "getVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["voucher"],
+        "summary": "整体更新草稿凭证",
+        "operationId": "updateVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VoucherInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：更新后的凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["voucher"],
+        "summary": "删除草稿凭证",
+        "operationId": "deleteVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/vouchers/{id}/audit": {
+      "post": {
+        "tags": ["voucher"],
+        "summary": "审核凭证",
+        "operationId": "auditVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：审核后的凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/vouchers/{id}/unaudit": {
+      "post": {
+        "tags": ["voucher"],
+        "summary": "弃审凭证（退回草稿）",
+        "operationId": "unauditVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：弃审后的凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/vouchers/{id}/post": {
+      "post": {
+        "tags": ["voucher"],
+        "summary": "过账凭证",
+        "operationId": "postVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：过账后的凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/vouchers/{id}/reverse": {
+      "post": {
+        "tags": ["voucher"],
+        "summary": "红冲凭证",
+        "operationId": "reverseVoucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "凭证 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：生成的红冲凭证（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherResult" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "VoucherStatus": {
+        "type": "string",
+        "description": "凭证状态：草稿／已审核／已过账／已红冲",
+        "enum": ["DRAFT", "APPROVED", "POSTED", "REVERSED"]
+      },
+      "VoucherEntry": {
+        "type": "object",
+        "description": "凭证分录行：借方、贷方互斥，一侧为 0",
+        "required": ["id", "subjectCode", "subjectName", "debit", "credit"],
+        "properties": {
+          "id": { "type": "string", "description": "分录行 ID" },
+          "subjectCode": { "type": "string", "description": "科目编码" },
+          "subjectName": { "type": "string", "description": "科目名称（冗余存展示）" },
+          "summary": { "type": "string", "description": "分录摘要" },
+          "debit": { "type": "number", "description": "借方金额（两位小数）" },
+          "credit": { "type": "number", "description": "贷方金额（两位小数）" }
+        }
+      },
+      "VoucherEntryInput": {
+        "type": "object",
+        "description": "凭证分录行入参：id 可缺省，由服务端发号",
+        "required": ["subjectCode", "subjectName", "debit", "credit"],
+        "properties": {
+          "id": { "type": "string", "description": "分录行 ID（缺省由服务端发号）" },
+          "subjectCode": { "type": "string", "description": "科目编码" },
+          "subjectName": { "type": "string", "description": "科目名称（冗余存展示）" },
+          "summary": { "type": "string", "description": "分录摘要" },
+          "debit": { "type": "number", "description": "借方金额（两位小数）" },
+          "credit": { "type": "number", "description": "贷方金额（两位小数）" }
+        }
+      },
+      "Voucher": {
+        "type": "object",
+        "description": "凭证主档",
+        "required": [
+          "id",
+          "voucherNo",
+          "period",
+          "voucherDate",
+          "status",
+          "summary",
+          "entries",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "description": "凭证 ID" },
+          "voucherNo": {
+            "type": "string",
+            "description": "凭证号，如 记-0001；红字冲销为 原单号-R"
+          },
+          "period": { "type": "string", "description": "会计期间，如 2026-12" },
+          "voucherDate": { "type": "string", "description": "凭证日期，如 2026-12-05" },
+          "status": { "$ref": "#/components/schemas/VoucherStatus" },
+          "summary": { "type": "string", "description": "凭证摘要（列表模糊查询用）" },
+          "entries": {
+            "type": "array",
+            "description": "凭证分录",
+            "items": { "$ref": "#/components/schemas/VoucherEntry" }
+          },
+          "sourceType": {
+            "type": "string",
+            "description": "来源单据类型（单据生成凭证场景；该批次启用前为空）"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "来源单据 ID（单据生成凭证场景；该批次启用前为空）"
+          },
+          "reversedFromVoucherId": {
+            "type": "string",
+            "description": "红冲凭证指向的原凭证 ID；非红冲凭证为空"
+          },
+          "createdAt": { "type": "string", "description": "创建时间，YYYY-MM-DD HH:mm:ss" },
+          "updatedAt": { "type": "string", "description": "更新时间，YYYY-MM-DD HH:mm:ss" }
+        }
+      },
+      "VoucherInput": {
+        "type": "object",
+        "description": "新建／整体更新凭证入参；仅草稿可更新，借贷不平视为业务失败",
+        "required": ["period", "voucherDate", "summary", "entries"],
+        "properties": {
+          "period": { "type": "string", "description": "会计期间，如 2026-12" },
+          "voucherDate": { "type": "string", "description": "凭证日期，如 2026-12-05" },
+          "summary": { "type": "string", "description": "凭证摘要" },
+          "entries": {
+            "type": "array",
+            "description": "凭证分录",
+            "items": { "$ref": "#/components/schemas/VoucherEntryInput" }
+          }
+        }
+      },
+      "VoucherPage": {
+        "type": "object",
+        "description": "凭证分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页凭证",
+            "items": { "$ref": "#/components/schemas/Voucher" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "VoucherResult": {
+        "type": "object",
+        "description": "业务信封：凭证",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/Voucher" }
+        }
+      },
+      "VoucherPageResult": {
+        "type": "object",
+        "description": "业务信封：凭证分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/VoucherPage" }
+        }
+      },
+      "BooleanResult": {
+        "type": "object",
+        "description": "业务信封：处理结果",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "type": "boolean", "description": "处理结果" }
+        }
+      }
+    }
+  }
+}
