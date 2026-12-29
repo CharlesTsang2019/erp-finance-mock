@@ -1,0 +1,57 @@
+# 改前基线（2026-12-29，在未做任何改动的 main＝5cf058e 上实测）
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/self-check.sh <改前快照目录> <仓库根>（未提供红线模式文件，第 35 项跳过）
+
+== 1 改动面（基线＝本轮修订前的命令文本）
+PASS 命令数量仍为 5
+PASS /survey：diff 为 0 字节（未改证明）
+PASS /impl：diff 为 0 字节（未改证明）
+PASS /dispatch：diff 为 0 字节（未改证明）
+PASS /verify：恰好改 1 行（只有白名单括注）
+PASS /verify：被改的旧行含旧口径「*.md／plans／docs」
+PASS /verify：新行是「仅 *.md」口径，旧口径字样已移除
+PASS /verify：除第 25 行外逐行一致（行数不变，其余行逐字节相同）
+PASS /review：恰好改 1 行（只有白名单括注）
+PASS /review：被改的旧行含旧口径「*.md／plans／docs」
+PASS /review：新行是「仅 *.md」口径，旧口径字样已移除
+PASS /review：除第 17 行外逐行一致（行数不变，其余行逐字节相同）
+PASS /verify 与 /review 的白名单规则文字相同（两处口径一致）
+PASS /survey：frontmatter（前 4 行）未动
+PASS /impl：frontmatter（前 4 行）未动
+PASS /dispatch：frontmatter（前 4 行）未动
+PASS /verify：frontmatter（前 4 行）未动
+PASS /review：frontmatter（前 4 行）未动
+survey: 删除行 0，原样保留 0
+PASS /survey：被改旧行原样保留（行尾追加或拆行，无改写）
+PASS 反例：改了 2 行的 diff 删除行数计 2，会被「恰好改 1 行」断言判为越界
+== 2 B02 已复审条文原样（按 B02 证据目录的 r6 终态逐字节核对）
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+PASS /impl：B02 护栏句原样
+== 3 条文含必需关键词
+PASS /survey 关键词齐
+PASS /impl 关键词齐
+PASS /dispatch 关键词齐
+== 4 AGENTS.md：§1~8 本体零变化，改动只在 §9
+PASS §1~8（改前第 1 行到 §9 标题前）逐行一致
+PASS AGENTS.md 改动行数 ≤ 4（校验脚本一条口径）
+PASS AGENTS.md §9 已登记校验脚本
+PASS AGENTS.md §9 校验脚本条目：check-git 的 --ref 写成必填
+== 5 发布内容红线（命令 diff 与工具副本不含本机路径／内部标识；模式来自本地文件，不入库）
+PASS fm-state.js 语法检查通过
+NOTE 红线模式文件未提供，本节跳过（本地运行记录见 self-check.txt）
+== 改动规模
+ 7905 plans/b03-pilot-wiring/before-q105/survey.md
+11895 plans/b03-pilot-wiring/before-q105/impl.md
+ 4569 plans/b03-pilot-wiring/before-q105/dispatch.md
+ 6707 plans/b03-pilot-wiring/before-q105/verify.md
+11417 plans/b03-pilot-wiring/before-q105/review.md
+ 7905 .zcode/commands/survey.md
+11895 .zcode/commands/impl.md
+ 4569 .zcode/commands/dispatch.md
+ 6892 .zcode/commands/verify.md
+11602 .zcode/commands/review.md
+85356 总计
+RESULT PASS=34 FAIL=0 TOTAL=34
