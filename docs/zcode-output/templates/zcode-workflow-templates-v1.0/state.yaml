@@ -1,4 +1,6 @@
 # 唯一权威运行状态文件
+# 首次创建＝/init（唯一创建者，五项检查＋临时文件验证＋不覆盖安装）；
+# 初始化后维护＝/impl（唯一维护者，B02 护栏）；其余命令只读。
 # 修改规则：单写入者；每次变更追加 history；不得凭计划推断执行结果。
 
 schema_version: "1.0"
@@ -13,9 +15,15 @@ task:
   source_branch: "<source-branch>"
   target_branch: "<target-branch>"
   current_batch: "B01"
+  workflow_version: "2.0" # 工作流版本镜像，/init 取自契约并校验一致；旧任务文件无此字段
+  revision: "R1" # 任务资料修订号，/init 建立
+  baseline_tree: # 初始化资料 Tree 快照锚点
+    ref: "refs/zcode/task-baselines/<TASK-ID>/R1" # 引用建立失败降级时为 null
+    tree_oid: "<40 位小写十六进制 tree 对象号>"
   blockers: []
   next_action: "完成任务契约与批次计划评审"
 
+# 批次示例为单批次 B01 形态；/init 按批准批次计划生成实际批次清单，不套用单批次样例
 batches:
   B01:
     name: "<批次名称>"
