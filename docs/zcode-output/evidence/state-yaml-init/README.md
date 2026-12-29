@@ -33,7 +33,7 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh ""
 | `logs/self-check.txt` | 既有命令文本自检对准新工具：35/35（含红线特征 0 命中），退出码 0 |
 | `logs/tool-hardening-diff-base-main.txt` | 476 组差分，基线＝B2 改前的 `main`：输出与退出码不同 0 组。**脚本退出码是 1**，原因见下 |
 | `logs/tool-hardening-default-base.txt` | 476 组差分，基线＝脚本默认的整改前提交：不同 0 组，加固新行为 11/11，退出码 0 |
-| `logs/baseline-on-main/*.txt` | 改前基线：2026-12-29 在未做任何改动的 `main` 上实测同一批脚本的日志 |
+| `logs/baseline-on-main/*.txt` | 改前基线：2026-12-29 在未做任何改动的 `main` 上实测同一批脚本的日志——P1 回归 28/28、命令文本自检 34/34（未提供红线模式文件，第 35 项跳过）、差分 476 组 0 不同（加固段 9／2，原因同上）。生命周期的改前日志（55/55，退出码 0）没有入库：临时仓库随机生成的提交号里恰好出现 11 位连续数字，触发了泄露闸的手机号规则，属未登记命中；原始日志只留在本地，登记文件未改动 |
 
 关于 `tool-hardening-diff-base-main.txt` 的退出码 1：差分测试脚本的 B 段末尾有一条「对照」用例，设计上拿**整改前**的旧工具复现 PATH 劫持（期望它被劫持）。把基线换成 B2 改前的 `main` 后，「旧工具」已经是整改后的版本，不会被劫持，于是该对照用例与紧跟它的痕迹断言各失败一次（`RESULT PASS=9 FAIL=2`）。`baseline-on-main/tool-hardening-test.txt` 里未改动的 `main` 也是同样的 9／2，说明这不是 B2 引入的回归；B 段的 11 项在新工具上的完整通过记录在 `tool-hardening-default-base.txt`。
 
