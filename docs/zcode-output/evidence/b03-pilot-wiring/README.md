@@ -10,15 +10,15 @@
 ## 说明
 
 - 被改造的命令位于仓库本地 `.zcode/commands/`（不入库）。本目录以「改前→改后 unified diff」公开改动；diff 标签用仓库相对路径＋版本括注。
-- 测试的入库副本可直接在本仓检出里复跑（默认参数不带任何本机路径）。校验脚本已不在本目录（见下方清单），复跑时用参数把工具路径指向新正本 `docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js`：
+- 测试的入库副本可直接在本仓检出里复跑（默认参数不带任何本机路径）。校验脚本已不在本目录（见下方清单），测试脚本默认使用新正本 `docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js`，也可以用参数指定：
 
 ```bash
-bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js
-bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js
-bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh "" docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js
+bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh
+bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
+bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh
 ```
 
-- **哪些记录属于哪一轮**：`tests/` 下是**当前版本**（已含 P1 修订与质量门禁整改）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`；质量门禁整改轮的记录在 `sonar/`。
+- **哪些记录属于哪一轮**：`tests/` 下是**当前版本**（已含 P1 修订、质量门禁整改，以及默认工具路径改指新正本）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`；质量门禁整改轮的记录在 `sonar/`。
 
 ## 文件清单（实施轮，修订前）
 

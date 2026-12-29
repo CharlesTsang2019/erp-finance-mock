@@ -5,6 +5,7 @@
 # 用法：bash self-check.sh <改前快照目录> <仓库根> [diff 输出目录] [diff 文件标签，默认 q105]
 # 改前快照目录＝本轮修订前的命令文本与规则文件（本任务存 plans/<任务名>/before-q105/，不入库）。
 # 红线模式不写在本脚本里（写进来等于把内部标识放进公开仓）：由环境变量 FM_REDLINE_PATTERN_FILE 指向本地模式文件（首行＝ERE）；未提供时该节跳过。
+# 校验脚本由环境变量 FM_STATE_JS 指定；未提供时默认取 state-yaml-init 证据目录的正本（自本目录上两级，即 docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js）。
 set -u
 B=$1; R=$(cd "$2" && pwd); D=${3:-$(mktemp -d)}; X=${4:-q105}; C=$R/.zcode/commands
 PASS=0; FAIL=0
@@ -76,7 +77,7 @@ t "AGENTS.md 改动行数 ≤ 4（校验脚本一条口径）" test "$(grep -c '
 grep -q 'fm-state.js' "$R/AGENTS.md" && ok "AGENTS.md §9 已登记校验脚本" || ng "AGENTS.md 校验脚本" "未登记"
 grep -F -- 'check-git <state.yaml> --repo <仓库根> --ref' "$R/AGENTS.md" >/dev/null && ok "AGENTS.md §9 校验脚本条目：check-git 的 --ref 写成必填" || ng "AGENTS.md 校验脚本条目" "--ref 仍是可选"
 echo "== 5 发布内容红线（命令 diff 与工具副本不含本机路径／内部标识；模式来自本地文件，不入库）"
-S=${FM_STATE_JS:-$(dirname "$0")/../scripts/fm-state.js}
+S=${FM_STATE_JS:-$(dirname "$0")/../../state-yaml-init/scripts/fm-state.js}
 node --check "$S" && ok "fm-state.js 语法检查通过" || ng "fm-state.js 语法" "node --check 失败"
 PF=${FM_REDLINE_PATTERN_FILE:-}
 if [[ -n "$PF" && -f "$PF" ]]; then

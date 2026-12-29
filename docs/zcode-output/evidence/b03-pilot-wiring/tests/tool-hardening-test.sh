@@ -6,12 +6,14 @@
 #     靠前的绝对路径目录里的同名可执行文件仍会被选用——这是加固的边界，如实断言。另用整改前的工具复现「相对路径项」那一种 PATH 劫持作对照。
 # 用法：bash tool-hardening-test.sh [基线提交号] [整改后的 fm-state.js 路径] [仓库根]
 #   基线提交号默认取整改前的 Q-105 修订提交；仓库根只用来借解析器与读取基线版本，对账用的是本脚本自建的临时 git 仓库。
+#   fm-state.js 路径默认取 state-yaml-init 证据目录的正本（自本目录上两级，即 docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js）。
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 BASE=${1:-f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8}
-NEW=${2:-$HERE/../scripts/fm-state.js}
+NEW=${2:-$HERE/../../state-yaml-init/scripts/fm-state.js}
 REPO=${3:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 NODE=$(command -v node)
+# 旧副本在基线提交里的路径：该副本此后已从工作树删除，只从提交对象里取
 TOOL_PATH=docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js
 T=$(mktemp -d /tmp/b03-harden-XXXXXX)
 PASS=0; FAIL=0; SAME=0; DIFF_BAD=0

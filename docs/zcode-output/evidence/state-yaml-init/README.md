@@ -2,7 +2,7 @@
 
 > 任务：实施方案 `docs/zcode-output/proposals/20261228_STATE_YAML_INITIALIZATION_IMPLEMENTATION_PLAN_v1.md` §6.1 的 B2（#11＋既有测试扩展＋本机副本同步；AGENTS.md §9 脚本行本地同步）。
 > 实施报告：`docs/zcode-output/reports/20261229_INFRA_WORKFLOW_STATE_YAML_INIT_B2_IMPLEMENTATION_REPORT_v1.md`。
-> 基线：`main`＝`5cf058e4edd404ac6e9310a9e0d03191e878e217`（PR #25，B1 合并后）。本目录是校验脚本自 B2 起的入库正本；`b03-pilot-wiring/` 证据目录零改动，其中的脚本是 B2 改前的留痕。
+> 基线：`main`＝`5cf058e4edd404ac6e9310a9e0d03191e878e217`（PR #25，B1 合并后）。本目录是校验脚本自 B2 起的入库正本；`b03-pilot-wiring/` 里的旧副本已删除（消除新代码重复，见定向整改报告 §5.5），删除前的脚本留在 git 历史。
 > 定向整改（独立审查 Q-001～Q-003）：在首轮实施之上加严 `init-verify`，见 `docs/zcode-output/reports/20261229_INFRA_WORKFLOW_STATE_YAML_INIT_B2_PR26_TARGETED_FIX_REPORT_v1.md` 与本目录 `diffs/*.b2-rectify.diff`。
 
 ## 说明
@@ -20,7 +20,7 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh 5c
 bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh "" docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js                                        # 476 组差分，基线＝整改前
 ```
 
-既有四套测试没有被复制或改写：`state-lifecycle-test.sh`、`p1-regression-test.sh`、`tool-hardening-test.sh` 都接受工具路径作参数；`self-check.sh` 用环境变量 `FM_STATE_JS` 指定工具（它另需本地的改前快照目录与红线模式文件，见「未入库」节）。
+既有四套测试沿用 B03 目录的原脚本，没有复制；它们的默认工具路径、头注与环境提示已改为指向新正本，用例与断言未改（定向整改报告 §5.6）：`state-lifecycle-test.sh`、`p1-regression-test.sh`、`tool-hardening-test.sh` 不传参数时默认取新正本，也接受工具路径作参数；`self-check.sh` 用环境变量 `FM_STATE_JS` 指定工具，未提供时同样默认取新正本（它另需本地的改前快照目录与红线模式文件，见「未入库」节）。
 
 ## 文件清单
 
