@@ -1,10 +1,10 @@
 # 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh 5cf058e4edd404ac6e9310a9e0d03191e878e217 <新工具> <仓库根>（基线＝B2 改前的 main；定向整改后重跑）
-# 日期：2026-12-29 18:51:56 +0800；被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
+# 日期：2026-12-29 19:08:50 +0800；被测工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
 
-== 环境：临时目录 /tmp/b03-harden-cJYPXy；Node v22.23.1；git 2.47.3
+== 环境：临时目录 /tmp/b03-harden-w0UFn9；Node v22.23.1；git 2.47.3
 基线提交 5cf058e4edd404ac6e9310a9e0d03191e878e217：整改前工具 sha256 6d0387fd87c8728e4436118579fb08c82a193b361efec718bdedefa14b626713
-整改后工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
-提交：C0=e3a0a522a0d1fd931a030124be50afbff281d5dd A=d5d321a7496791b73393b7ad6949f6897e6863c3 B=3ab21b39dcd1f42361914e31ff9265f80fa78fd5 D=cb80933e783c018b38d0d0a904b9f34d6c4274bc Z=b0a94784216646ad6781ff6079edf1442fe7b407
+整改后工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+提交：C0=9a49c76100ad70edec37ca441c82f49417c33e72 A=456282aa7b282bbeee2c3a55e95f66a5cbb6d25d B=3ece693f079e1087d956c1680665f95ee24115aa D=fddf35c1e639276f828ab77ec56fd8751f1ffaec Z=e836b3bfedeb45d45b092f359dde5e36535dc549
 语料：基线 1 份＋变体 62 份＋diff-check 用的改后文件 5 份
 == A 差分：每份语料 7 组（lint；diff-check 基线→文件、文件→基线；check-git 的 --ref＝A／D／不存在的分支／不传）
 差分比较 476 组，输出与退出码不同 0 组
@@ -18,9 +18,9 @@ PASS 靠前目录里的 git 是个目录：被跳过
 PASS 上一条：同名目录没有被执行
 PASS 边界：PATH 靠前的绝对路径目录里放了可执行的同名 git，仍会被选用（加固不覆盖 PATH 目录本身的可信性）
 PASS 上一条：那个同名 git 确实被执行了
-FAIL 对照（整改前的工具）：同一 PATH 下会执行「.」里的同名 git——相对路径项的 PATH 劫持可复现 :: exit=0 want=1 缺[取不到提交号] 不得出现[TARGET] :: TARGET d5d321a7496791b73393b7ad6949f6897e6863c3（--ref d5d321a7496791b73393b7ad6949f6897e6863c3） BATCH batches.B01 status=IMPLEMENTED implementation_head=d5d321a7496791b73393b7ad6949f6897e6863c3 validated_commit=d5d321a7496791b73393b7ad6949f6897e6863c3 revi… EVIDENCE batches.B01.validated_commit CURRENT 
+FAIL 对照（整改前的工具）：同一 PATH 下会执行「.」里的同名 git——相对路径项的 PATH 劫持可复现 :: exit=0 want=1 缺[取不到提交号] 不得出现[TARGET] :: TARGET 456282aa7b282bbeee2c3a55e95f66a5cbb6d25d（--ref 456282aa7b282bbeee2c3a55e95f66a5cbb6d25d） BATCH batches.B01 status=IMPLEMENTED implementation_head=456282aa7b282bbeee2c3a55e95f66a5cbb6d25d validated_commit=456282aa7b282bbeee2c3a55e95f66a5cbb6d25d revi… EVIDENCE batches.B01.validated_commit CURRENT 
 FAIL 上一条：当前目录里的同名 git 确实被执行了 :: 期望假 git 被执行＝yes，实际痕迹文件存在＝no
 RESULT PASS=9 FAIL=2 DIFF=476 DIFF_MISMATCH=0
-（临时目录保留供排查：/tmp/b03-harden-cJYPXy）
+（临时目录保留供排查：/tmp/b03-harden-w0UFn9）
 
 # 退出码：1

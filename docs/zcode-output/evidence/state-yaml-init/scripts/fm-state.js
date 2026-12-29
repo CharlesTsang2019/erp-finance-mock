@@ -551,6 +551,13 @@ function planInfo(taskDir) {
 }
 // 取值带引号显示：类型不同（数字 1.0 与字符串 "1.0"）在消息里看得出来
 function q(v) { return JSON.stringify(v); }
+// 版本与分支：契约／计划的规范字段取到了值的，逐项与 state 比对（取不到的已由取值处报，这里跳过）
+function checkVersions(t, c, p) {
+  if (c.contract_version !== undefined && t.contract_version !== c.contract_version) bad('task.contract_version', '与契约「契约版本」不一致：state ' + q(t.contract_version) + '，契约 ' + q(c.contract_version));
+  if (c.target_branch !== undefined && t.target_branch !== c.target_branch) bad('task.target_branch', '与契约「目标分支」不一致：state ' + q(t.target_branch) + '，契约 ' + q(c.target_branch));
+  if (p.plan_version !== undefined && t.plan_version !== p.plan_version) bad('task.plan_version', '与批次计划「计划版本」不一致：state ' + q(t.plan_version) + '，计划 ' + q(p.plan_version));
+  if (p.contract_version !== undefined && t.contract_version !== p.contract_version) bad('task.contract_version', '与批次计划「对应契约版本」不一致：state ' + q(t.contract_version) + '，计划 ' + q(p.contract_version));
+}
 // 身份与版本：state 须含镜像字段，且与契约机器字段、契约任务 ID、契约／计划的版本字段、契约目标分支一致（资料字段取不到的，跳过那一项，不重复报）
 function checkIdentity(t, c, p) {
   const hasWv = 'workflow_version' in t; const hasRev = 'revision' in t;
@@ -560,10 +567,7 @@ function checkIdentity(t, c, p) {
   if (hasWv && c.workflow_version !== undefined && t.workflow_version !== c.workflow_version) bad('task.workflow_version', '与契约机器字段不一致：state ' + t.workflow_version + '，契约 ' + c.workflow_version);
   if (hasRev && c.task_revision !== undefined && t.revision !== c.task_revision) bad('task.revision', '与契约机器字段 task_revision 不一致：state ' + t.revision + '，契约 ' + c.task_revision);
   if (c.task_id !== undefined && t.id !== c.task_id) bad('task.id', '与契约任务 ID 不一致：state ' + t.id + '，契约 ' + c.task_id);
-  if (c.contract_version !== undefined && t.contract_version !== c.contract_version) bad('task.contract_version', '与契约「契约版本」不一致：state ' + q(t.contract_version) + '，契约 ' + q(c.contract_version));
-  if (c.target_branch !== undefined && t.target_branch !== c.target_branch) bad('task.target_branch', '与契约「目标分支」不一致：state ' + q(t.target_branch) + '，契约 ' + q(c.target_branch));
-  if (p.plan_version !== undefined && t.plan_version !== p.plan_version) bad('task.plan_version', '与批次计划「计划版本」不一致：state ' + q(t.plan_version) + '，计划 ' + q(p.plan_version));
-  if (p.contract_version !== undefined && t.contract_version !== p.contract_version) bad('task.contract_version', '与批次计划「对应契约版本」不一致：state ' + q(t.contract_version) + '，计划 ' + q(p.contract_version));
+  checkVersions(t, c, p);
 }
 // 批次：state 的批次键集合须与批次总览全等；每批依赖按集合相等（不看顺序）
 function sameSet(a, b) { const s = new Set(b); return a.length === b.length && a.every((x) => s.has(x)); }
@@ -587,7 +591,7 @@ function checkInitialized(doc, taskDir) {
   const ev = inits[0].evidence;
   if (!Array.isArray(ev)) return;  // lint 已报
   ev.forEach((x, i) => { if (typeof x !== 'string' || !x.trim()) bad('history', 'INITIALIZED 的 evidence[' + i + '] 无效：须为非空字符串'); });
-  const named = new Set(ev.filter((x) => typeof x === 'string').map(plain));
+  const named = new Set(ev.filter((x) => typeof x === 'string').map((x) => plain(x)));
   const missing = REQUIRED_EVIDENCE.filter((n) => !named.has(n));
   if (missing.length) bad('history', 'INITIALIZED 的 evidence 缺有效证据：' + fmtList(missing));
   REQUIRED_EVIDENCE.filter((n) => named.has(n) && !isRegularFile(path.join(taskDir, n))).forEach((n) => bad('history', 'INITIALIZED 的 evidence 条目 ' + n + ' 无效：任务目录里没有该文件'));

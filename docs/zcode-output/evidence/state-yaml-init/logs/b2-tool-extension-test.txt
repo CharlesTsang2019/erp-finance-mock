@@ -1,10 +1,10 @@
 # 命令：bash docs/zcode-output/evidence/state-yaml-init/tests/b2-tool-extension-test.sh（B2 新测试；定向整改后含 F 段重跑）
-# 日期：2026-12-29 18:54:15 +0800；被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
+# 日期：2026-12-29 19:11:09 +0800；被测工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
 
-== 环境：临时目录 /tmp/init-b2-p94v8s；Node v22.23.1；git 2.47.3
+== 环境：临时目录 /tmp/init-b2-4AwYLq；Node v22.23.1；git 2.47.3
 基线提交 5cf058e4edd404ac6e9310a9e0d03191e878e217：改前工具 sha256 6d0387fd87c8728e4436118579fb08c82a193b361efec718bdedefa14b626713
-被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
-Tree 快照 f7051bf7946febcbf53ba3efd5f75d6c8a41703d（引用 refs/zcode/task-baselines/synth-001/R1）；提交 C0=b2e8cba9b1fc927911c1521b12bf528620091b95
+被测工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+Tree 快照 f7051bf7946febcbf53ba3efd5f75d6c8a41703d（引用 refs/zcode/task-baselines/synth-001/R1）；提交 C0=cdabf991f3a0dde5f7b6c1a8bbd49a260653f199
 == A 新键 lint（合法＝OK；畸形＝FAIL 且指明位置；旧工具对同一批畸形文件 OK）
 PASS A01 workflow_version 为 "1.0"：FAIL 并指明位置
 PASS A01（对照）旧工具：OK

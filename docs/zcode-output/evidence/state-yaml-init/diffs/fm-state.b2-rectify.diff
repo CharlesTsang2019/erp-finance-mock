@@ -103,7 +103,7 @@
    return c;
  }
  // 批次计划：「批次总览」标题下、下一个标题之前的表。按表头列名定位「批次」与「依赖」两列（列序可变）；数据行的批次键须形如 B01 且不重复；
-@@ -489,8 +535,24 @@
+@@ -489,8 +535,31 @@
    ids.filter((id, i) => ids.indexOf(id) !== i).forEach((id) => bad(PLAN_FILE, '批次总览里批次键重复：' + id));
    return plan;
  }
@@ -125,23 +125,27 @@
 +}
 +// 取值带引号显示：类型不同（数字 1.0 与字符串 "1.0"）在消息里看得出来
 +function q(v) { return JSON.stringify(v); }
++// 版本与分支：契约／计划的规范字段取到了值的，逐项与 state 比对（取不到的已由取值处报，这里跳过）
++function checkVersions(t, c, p) {
++  if (c.contract_version !== undefined && t.contract_version !== c.contract_version) bad('task.contract_version', '与契约「契约版本」不一致：state ' + q(t.contract_version) + '，契约 ' + q(c.contract_version));
++  if (c.target_branch !== undefined && t.target_branch !== c.target_branch) bad('task.target_branch', '与契约「目标分支」不一致：state ' + q(t.target_branch) + '，契约 ' + q(c.target_branch));
++  if (p.plan_version !== undefined && t.plan_version !== p.plan_version) bad('task.plan_version', '与批次计划「计划版本」不一致：state ' + q(t.plan_version) + '，计划 ' + q(p.plan_version));
++  if (p.contract_version !== undefined && t.contract_version !== p.contract_version) bad('task.contract_version', '与批次计划「对应契约版本」不一致：state ' + q(t.contract_version) + '，计划 ' + q(p.contract_version));
++}
 +// 身份与版本：state 须含镜像字段，且与契约机器字段、契约任务 ID、契约／计划的版本字段、契约目标分支一致（资料字段取不到的，跳过那一项，不重复报）
 +function checkIdentity(t, c, p) {
    const hasWv = 'workflow_version' in t; const hasRev = 'revision' in t;
    if (!hasWv) bad('task.workflow_version', '缺失（V2.0 任务 state 须镜像契约的 workflow_version）');
    if (!hasRev) bad('task.revision', '缺失（须镜像契约的 task_revision）');
-@@ -498,6 +560,10 @@
+@@ -498,6 +567,7 @@
    if (hasWv && c.workflow_version !== undefined && t.workflow_version !== c.workflow_version) bad('task.workflow_version', '与契约机器字段不一致：state ' + t.workflow_version + '，契约 ' + c.workflow_version);
    if (hasRev && c.task_revision !== undefined && t.revision !== c.task_revision) bad('task.revision', '与契约机器字段 task_revision 不一致：state ' + t.revision + '，契约 ' + c.task_revision);
    if (c.task_id !== undefined && t.id !== c.task_id) bad('task.id', '与契约任务 ID 不一致：state ' + t.id + '，契约 ' + c.task_id);
-+  if (c.contract_version !== undefined && t.contract_version !== c.contract_version) bad('task.contract_version', '与契约「契约版本」不一致：state ' + q(t.contract_version) + '，契约 ' + q(c.contract_version));
-+  if (c.target_branch !== undefined && t.target_branch !== c.target_branch) bad('task.target_branch', '与契约「目标分支」不一致：state ' + q(t.target_branch) + '，契约 ' + q(c.target_branch));
-+  if (p.plan_version !== undefined && t.plan_version !== p.plan_version) bad('task.plan_version', '与批次计划「计划版本」不一致：state ' + q(t.plan_version) + '，计划 ' + q(p.plan_version));
-+  if (p.contract_version !== undefined && t.contract_version !== p.contract_version) bad('task.contract_version', '与批次计划「对应契约版本」不一致：state ' + q(t.contract_version) + '，计划 ' + q(p.contract_version));
++  checkVersions(t, c, p);
  }
  // 批次：state 的批次键集合须与批次总览全等；每批依赖按集合相等（不看顺序）
  function sameSet(a, b) { const s = new Set(b); return a.length === b.length && a.every((x) => s.has(x)); }
-@@ -512,10 +578,19 @@
+@@ -512,10 +582,19 @@
      if (b.deps !== null && Array.isArray(dep) && !sameSet(b.deps, dep)) bad('batches.' + b.id + '.dependencies', '与批次计划不一致：计划 ' + fmtList(b.deps) + '，state ' + fmtList(dep));
    });
  }
@@ -158,14 +162,14 @@
 +  const ev = inits[0].evidence;
 +  if (!Array.isArray(ev)) return;  // lint 已报
 +  ev.forEach((x, i) => { if (typeof x !== 'string' || !x.trim()) bad('history', 'INITIALIZED 的 evidence[' + i + '] 无效：须为非空字符串'); });
-+  const named = new Set(ev.filter((x) => typeof x === 'string').map(plain));
++  const named = new Set(ev.filter((x) => typeof x === 'string').map((x) => plain(x)));
 +  const missing = REQUIRED_EVIDENCE.filter((n) => !named.has(n));
 +  if (missing.length) bad('history', 'INITIALIZED 的 evidence 缺有效证据：' + fmtList(missing));
 +  REQUIRED_EVIDENCE.filter((n) => named.has(n) && !isRegularFile(path.join(taskDir, n))).forEach((n) => bad('history', 'INITIALIZED 的 evidence 条目 ' + n + ' 无效：任务目录里没有该文件'));
  }
  // 首个可执行批次＝批次总览顺序里第一个依赖为空的批次（不假定是 B01）；没有计划或找不到时返回空值
  function firstExecutable(plan) { return plan?.find((b) => b.deps?.length === 0); }
-@@ -540,7 +615,9 @@
+@@ -540,7 +619,9 @@
    REPORT_KEYS.forEach((k) => { if (Array.isArray(b.reports?.[k]) && b.reports[k].length) bad(w + '.reports.' + k, '初始须为空数组'); });
    ALL_GATE_KEYS.forEach((k) => { if (b.quality_gates?.[k] !== INITIAL_STATUS) bad(w + '.quality_gates.' + k, '初始须为 PENDING（不得写 ' + b.quality_gates?.[k] + '）'); });
  }
@@ -176,7 +180,7 @@
  // ref 来自被校验的文件：形态先过 REF_RE（refs/ 开头、无前导短横与空白）才交给 git——否则以短横开头的取值会被 git 当成选项
  // （rev-parse 有 --output=<file> 这类会写文件的选项），只读就守不住了。形态不符直接记不符，不调用 git
  const REF_RE = /^refs\/[0-9A-Za-z][0-9A-Za-z/_.-]*$/;
-@@ -552,6 +629,11 @@
+@@ -552,6 +633,11 @@
    if (bt.ref === null) return;
    if (typeof bt.ref !== 'string' || !REF_RE.test(bt.ref)) bad('task.baseline_tree.ref', '须为 refs/ 开头的完整引用名（只含字母、数字与 / _ . -）：' + bt.ref);
    else if (git(repo, ['rev-parse', '--verify', '--quiet', bt.ref]).status !== 0) bad('task.baseline_tree.ref', '仓库中解析不到该引用：' + bt.ref);
@@ -188,7 +192,7 @@
  }
  function initVerify(file, taskDir, repo, repoGiven, expectInitial, P) {
    if (!taskDir) fail('init-verify 须传 --task-dir <任务目录>');
-@@ -562,9 +644,9 @@
+@@ -562,9 +648,9 @@
    const dir = path.resolve(taskDir);
    const contract = contractFields(dir, P);
    const plan = planBatches(dir);
