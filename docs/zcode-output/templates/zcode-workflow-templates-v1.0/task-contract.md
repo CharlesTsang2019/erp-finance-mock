@@ -4,7 +4,15 @@
 > 创建：`/survey`
 > 状态：`DRAFT` / `PENDING_APPROVAL` / `APPROVED` / `SUPERSEDED`
 > 契约版本：`1.0`
+> 工作流版本：`2.0`
+> 任务资料修订号：`R1`
 > 未经用户批准，不得将草案视为执行授权。
+
+```yaml
+# /init 机器识别字段（键名勿改；workflow_version 是工作流版本，≠ state.yaml 的 schema_version）
+workflow_version: "2.0"
+task_revision: "R1"
+```
 
 ## 1. 基本信息
 
@@ -111,5 +119,6 @@
 - 批准时间：
 - 批准方式/证据：
 - 批准的契约版本：
+- 批准的工作流版本/资料修订号：
 - 备注：
 
