@@ -9,7 +9,7 @@
 //   --repo    要对账的 git 仓库根（check-git 必填；init-verify 传了才核对 baseline_tree）
 //   --ref     当前目标提交（check-git 必填）：被验分支当前 HEAD 的提交号或分支名（取法如 `git -C <仓库根> rev-parse HEAD`；已合并批次传 origin/main）。
 //             只认这个值，不回退到 implementation_head／merge_commit 等历史记录里的提交号；缺它直接报错（退出 2），不给 CURRENT。
-//   --task-dir     V2.0 任务资料目录（init-verify 必填）：须含 task-contract.md 与 batch-plan.md
+//   --task-dir     V2.0 任务资料目录（init-verify 必填）：须含 task-contract.md、batch-plan.md 与 decisions.md
 //   --expect-initial  init-verify 专用：另验首次初始化的初始值（/init 写完临时文件与正式文件后各跑一次）
 //   --parsers 解析器查找起点目录（沿目录向上找 node_modules/.pnpm/node_modules），默认同 --repo，否则取当前目录
 //
@@ -28,11 +28,18 @@
 // init-verify 的核对（V2.0 任务 state 与任务资料互核；退出码同 lint：0＝通过，1＝有不符，2＝state 解析错误或用法错误）：
 //   身份  task-contract.md 文首 yaml 代码块里的 workflow_version／task_revision ↔ task.workflow_version／task.revision；
 //         task-contract.md 的「- 任务 ID：」行 ↔ task.id。state 缺镜像字段按不符报（init-verify 只服务 V2.0 任务）。
+//   版本  按规范字段行取值比对，不做全文搜索：task-contract.md 文首引用块「> 契约版本：」↔ task.contract_version；
+//         batch-plan.md「- 计划版本：」↔ task.plan_version；batch-plan.md「- 对应契约版本：」↔ task.contract_version。
+//         三行都是模板固定行，须恰好一行且取值非空。
+//   分支  只在契约载明了规范字段时核：task-contract.md「- 目标分支：」至多一行，取分支名记号（到首个空白或括号为止，
+//         其后是说明）↔ task.target_branch，全等比较；该行不存在则不核。契约模板没有源分支字段，source_branch 不核。
 //   批次  batch-plan.md「批次总览」表的批次键与依赖 ↔ state 的批次键集合与每批依赖（按集合比，不看顺序）。
-//   凭证  history 里 action 为 INITIALIZED 的条目恰好一条。
+//   凭证  history 里 action 为 INITIALIZED 的条目恰好一条，其 evidence 须含 task-contract.md、batch-plan.md、decisions.md
+//         三份资料的有效证据（条目恰为文件名，且文件在任务目录里）；其余条目（分支名、提交号、Tree 引用等）须非空。
 //   --expect-initial  task.status 为 READY；批次总览顺序里第一个依赖为空的批次 READY、其余批次 PENDING；
 //                     各批 git 五项全 null、reports 三个数组全空、quality_gates 五项全 PENDING；history 恰一条；baseline_tree 存在。
-//   --repo            baseline_tree.tree_oid 在仓库里存在且是 tree 对象；ref 非 null 时能解析到。
+//   --repo            baseline_tree.tree_oid 在仓库里存在且是 tree 对象；ref 非 null 时须能解析到，且最终解析到的 tree
+//                     与 tree_oid 全等（直指 tree 的引用即本身；经 tag／commit 间接锚定的取其 tree）。ref 为 null 时不核引用。
 // 任务资料读不到、取不到或解析失败，一律记为核对不符（INIT_VERIFY_FAIL 逐行给原因），不记为解析错误。
 //
 // check-git 的输出与判定：
@@ -65,6 +72,9 @@ const INITIALIZED = 'INITIALIZED';
 const INITIAL_STATUS = 'PENDING';
 const CONTRACT_FILE = 'task-contract.md';
 const PLAN_FILE = 'batch-plan.md';
+const DECISIONS_FILE = 'decisions.md';
+// INITIALIZED 凭证的 evidence 须引用的三份任务资料（按文件名，相对任务目录）
+const REQUIRED_EVIDENCE = [CONTRACT_FILE, PLAN_FILE, DECISIONS_FILE];
 // 纯文档白名单（D-003 首条；范围按 D-010 收紧）：只认 Markdown 文件本身，不按 plans/、docs/ 等目录放行——
 // 目录里也有 .js／.sh／.json／.yaml 等会影响运行与验证的文件。要放行其他文件须走明确的文件路径白名单并单独决策。
 const DOC_WHITELIST = (p) => /\.md$/i.test(p);
@@ -400,7 +410,7 @@ function checkGit(file, repo, ref, P) {
 }
 
 // ---- init-verify ----
-// V2.0 任务 state 与任务资料的只读互核。state 先过 dualParse＋lintState（有问题即止），再按身份、批次、凭证三组核对；
+// V2.0 任务 state 与任务资料的只读互核。state 先过 dualParse＋lintState（有问题即止），再按身份与版本、批次、凭证三组核对；
 // --expect-initial 另验初始值，--repo 另验 Tree 锚点。任务资料读不到、取不到、解析失败一律记为核对不符（不走 fail），原因逐行给出。
 // 读任务目录里的一份资料（行尾统一成 \n）；读不到返回 null
 function readTaskFile(taskDir, name) {
@@ -426,6 +436,37 @@ function plain(s) {
   const v = s.trim();
   return v.length > 1 && v.startsWith('`') && v.endsWith('`') ? v.slice(1, -1).trim() : v;
 }
+// 规范字段行的取值：命中行须恰好一行且去排版后非空，否则记不符并返回 undefined；调用方对 undefined 跳过比对（不重复报）
+function fieldValue(file, label, lines, re) {
+  const vals = lines.map((l) => re.exec(l)).filter(Boolean).map((m) => plain(m[1]));
+  if (vals.length !== 1) { bad(file, '「' + label + '」行须恰好一行，实际 ' + vals.length + ' 行'); return undefined; }
+  if (!vals[0]) { bad(file, '「' + label + '」未载明取值'); return undefined; }
+  return vals[0];
+}
+// 文首引用块：文首第一组连续的「>」行（模板的文件／创建／状态／契约版本／工作流版本／修订号六行）
+function headQuoteBlock(lines) {
+  const i = lines.findIndex((l) => l.startsWith('>'));
+  if (i < 0) return [];
+  let j = i;
+  while (j < lines.length && lines[j].startsWith('>')) j++;
+  return lines.slice(i, j);
+}
+const CONTRACT_VERSION_LINE_RE = /^>\s*契约版本：(.*)$/;
+// 目标分支：只在契约载明了规范字段行时核。该行至多一行（多行＝歧义）；分支名取到首个空白或括号为止，
+// 其后是说明（如「main（经 PR，Create a merge commit）」），不参与比对。契约模板没有源分支字段，不做全文搜索
+const TARGET_BRANCH_LINE_RE = /^- 目标分支：(.*)$/;
+function branchToken(s) {
+  const m = /^[^\s（）()]+/.exec(s.trim());
+  return m ? plain(m[0]) : '';
+}
+function contractTargetBranch(text) {
+  const vals = text.split('\n').map((l) => TARGET_BRANCH_LINE_RE.exec(l)).filter(Boolean).map((m) => m[1]);
+  if (!vals.length) return undefined;
+  if (vals.length > 1) { bad(CONTRACT_FILE, '「- 目标分支：」行须至多一行，实际 ' + vals.length + ' 行'); return undefined; }
+  const name = branchToken(vals[0]);
+  if (!name) { bad(CONTRACT_FILE, '「- 目标分支：」未载明分支名'); return undefined; }
+  return name;
+}
 function contractFields(taskDir, P) {
   const text = readTaskFile(taskDir, CONTRACT_FILE);
   if (text === null) { bad(CONTRACT_FILE, '读不到（任务目录须含 ' + CONTRACT_FILE + '）'); return null; }
@@ -438,9 +479,14 @@ function contractFields(taskDir, P) {
     else if (!isMapping(doc) || typeof doc.workflow_version !== 'string' || typeof doc.task_revision !== 'string') bad(CONTRACT_FILE, '机器识别字段须含字符串键 workflow_version 与 task_revision');
     else { c.workflow_version = doc.workflow_version; c.task_revision = doc.task_revision; }
   }
-  const ids = text.split('\n').map((l) => TASK_ID_LINE_RE.exec(l)).filter(Boolean);
+  const lines = text.split('\n');
+  const ids = lines.map((l) => TASK_ID_LINE_RE.exec(l)).filter(Boolean);
   if (ids.length !== 1) bad(CONTRACT_FILE, '「- 任务 ID：」行须恰好一行，实际 ' + ids.length + ' 行');
   else c.task_id = plain(ids[0][1]);
+  const cv = fieldValue(CONTRACT_FILE, '> 契约版本：', headQuoteBlock(lines), CONTRACT_VERSION_LINE_RE);
+  if (cv !== undefined) c.contract_version = cv;
+  const tb = contractTargetBranch(text);
+  if (tb !== undefined) c.target_branch = tb;
   return c;
 }
 // 批次计划：「批次总览」标题下、下一个标题之前的表。按表头列名定位「批次」与「依赖」两列（列序可变）；数据行的批次键须形如 B01 且不重复；
@@ -489,8 +535,24 @@ function planBatches(taskDir) {
   ids.filter((id, i) => ids.indexOf(id) !== i).forEach((id) => bad(PLAN_FILE, '批次总览里批次键重复：' + id));
   return plan;
 }
-// 身份：state 须含镜像字段，且与契约机器字段、契约任务 ID 一致（契约字段取不到的，跳过那一项，不重复报）
-function checkIdentity(t, c) {
+// 计划版本与对应契约版本：batch-plan.md「1. 计划信息」的两行规范字段（模板固定行）。读不到时返回空对象（读不到已由 planBatches 报）
+const PLAN_VERSION_LINE_RE = /^- 计划版本：(.*)$/;
+const PLAN_CONTRACT_VERSION_LINE_RE = /^- 对应契约版本：(.*)$/;
+function planInfo(taskDir) {
+  const text = readTaskFile(taskDir, PLAN_FILE);
+  const p = {};
+  if (text === null) return p;
+  const lines = text.split('\n');
+  const pv = fieldValue(PLAN_FILE, '- 计划版本：', lines, PLAN_VERSION_LINE_RE);
+  if (pv !== undefined) p.plan_version = pv;
+  const cv = fieldValue(PLAN_FILE, '- 对应契约版本：', lines, PLAN_CONTRACT_VERSION_LINE_RE);
+  if (cv !== undefined) p.contract_version = cv;
+  return p;
+}
+// 取值带引号显示：类型不同（数字 1.0 与字符串 "1.0"）在消息里看得出来
+function q(v) { return JSON.stringify(v); }
+// 身份与版本：state 须含镜像字段，且与契约机器字段、契约任务 ID、契约／计划的版本字段、契约目标分支一致（资料字段取不到的，跳过那一项，不重复报）
+function checkIdentity(t, c, p) {
   const hasWv = 'workflow_version' in t; const hasRev = 'revision' in t;
   if (!hasWv) bad('task.workflow_version', '缺失（V2.0 任务 state 须镜像契约的 workflow_version）');
   if (!hasRev) bad('task.revision', '缺失（须镜像契约的 task_revision）');
@@ -498,6 +560,10 @@ function checkIdentity(t, c) {
   if (hasWv && c.workflow_version !== undefined && t.workflow_version !== c.workflow_version) bad('task.workflow_version', '与契约机器字段不一致：state ' + t.workflow_version + '，契约 ' + c.workflow_version);
   if (hasRev && c.task_revision !== undefined && t.revision !== c.task_revision) bad('task.revision', '与契约机器字段 task_revision 不一致：state ' + t.revision + '，契约 ' + c.task_revision);
   if (c.task_id !== undefined && t.id !== c.task_id) bad('task.id', '与契约任务 ID 不一致：state ' + t.id + '，契约 ' + c.task_id);
+  if (c.contract_version !== undefined && t.contract_version !== c.contract_version) bad('task.contract_version', '与契约「契约版本」不一致：state ' + q(t.contract_version) + '，契约 ' + q(c.contract_version));
+  if (c.target_branch !== undefined && t.target_branch !== c.target_branch) bad('task.target_branch', '与契约「目标分支」不一致：state ' + q(t.target_branch) + '，契约 ' + q(c.target_branch));
+  if (p.plan_version !== undefined && t.plan_version !== p.plan_version) bad('task.plan_version', '与批次计划「计划版本」不一致：state ' + q(t.plan_version) + '，计划 ' + q(p.plan_version));
+  if (p.contract_version !== undefined && t.contract_version !== p.contract_version) bad('task.contract_version', '与批次计划「对应契约版本」不一致：state ' + q(t.contract_version) + '，计划 ' + q(p.contract_version));
 }
 // 批次：state 的批次键集合须与批次总览全等；每批依赖按集合相等（不看顺序）
 function sameSet(a, b) { const s = new Set(b); return a.length === b.length && a.every((x) => s.has(x)); }
@@ -512,10 +578,19 @@ function checkBatches(doc, plan) {
     if (b.deps !== null && Array.isArray(dep) && !sameSet(b.deps, dep)) bad('batches.' + b.id + '.dependencies', '与批次计划不一致：计划 ' + fmtList(b.deps) + '，state ' + fmtList(dep));
   });
 }
-// 凭证：INITIALIZED 恰好一条（lint 已保证 history 是非空数组、action 是大写标识符）
-function checkInitialized(doc) {
-  const n = doc.history.filter((e) => e.action === INITIALIZED).length;
-  if (n !== 1) bad('history', 'INITIALIZED 须恰好一条，实际 ' + n + ' 条');
+// 凭证：INITIALIZED 恰好一条（lint 已保证 history 是非空数组、action 是大写标识符、evidence 是字符串数组）。
+// 该条的 evidence 须含三份任务资料的有效证据：有效＝去排版后恰是资料文件名，且文件在任务目录里；
+// 其余条目（分支名、提交号、Tree 引用等）只须非空。写成路径（plans/<任务名>/decisions.md）不算——凭证按文件名引用
+function checkInitialized(doc, taskDir) {
+  const inits = doc.history.filter((e) => e.action === INITIALIZED);
+  if (inits.length !== 1) { bad('history', 'INITIALIZED 须恰好一条，实际 ' + inits.length + ' 条'); return; }
+  const ev = inits[0].evidence;
+  if (!Array.isArray(ev)) return;  // lint 已报
+  ev.forEach((x, i) => { if (typeof x !== 'string' || !x.trim()) bad('history', 'INITIALIZED 的 evidence[' + i + '] 无效：须为非空字符串'); });
+  const named = new Set(ev.filter((x) => typeof x === 'string').map(plain));
+  const missing = REQUIRED_EVIDENCE.filter((n) => !named.has(n));
+  if (missing.length) bad('history', 'INITIALIZED 的 evidence 缺有效证据：' + fmtList(missing));
+  REQUIRED_EVIDENCE.filter((n) => named.has(n) && !isRegularFile(path.join(taskDir, n))).forEach((n) => bad('history', 'INITIALIZED 的 evidence 条目 ' + n + ' 无效：任务目录里没有该文件'));
 }
 // 首个可执行批次＝批次总览顺序里第一个依赖为空的批次（不假定是 B01）；没有计划或找不到时返回空值
 function firstExecutable(plan) { return plan?.find((b) => b.deps?.length === 0); }
@@ -540,7 +615,9 @@ function checkInitialBatch(w, id, b, readyId) {
   REPORT_KEYS.forEach((k) => { if (Array.isArray(b.reports?.[k]) && b.reports[k].length) bad(w + '.reports.' + k, '初始须为空数组'); });
   ALL_GATE_KEYS.forEach((k) => { if (b.quality_gates?.[k] !== INITIAL_STATUS) bad(w + '.quality_gates.' + k, '初始须为 PENDING（不得写 ' + b.quality_gates?.[k] + '）'); });
 }
-// --repo：Tree 锚点。tree_oid 须存在且是 tree 对象；ref 非 null 时须能解析到（只验可解析，不比对解析目标）。
+// --repo：Tree 锚点。tree_oid 须存在且是 tree 对象；ref 非 null 时须能解析到，且最终解析到的 tree 须与 tree_oid 全等
+// （<ref>^{tree}：按实施方案直指 tree 的引用即本身；经 tag／commit 间接锚定的取其 tree；指向 blob 等到不了 tree 的记不符）。
+// ref 为 null＝引用建立失败的降级形态，只验 tree_oid，不解析引用。
 // ref 来自被校验的文件：形态先过 REF_RE（refs/ 开头、无前导短横与空白）才交给 git——否则以短横开头的取值会被 git 当成选项
 // （rev-parse 有 --output=<file> 这类会写文件的选项），只读就守不住了。形态不符直接记不符，不调用 git
 const REF_RE = /^refs\/[0-9A-Za-z][0-9A-Za-z/_.-]*$/;
@@ -552,6 +629,11 @@ function checkBaselineTree(t, repo) {
   if (bt.ref === null) return;
   if (typeof bt.ref !== 'string' || !REF_RE.test(bt.ref)) bad('task.baseline_tree.ref', '须为 refs/ 开头的完整引用名（只含字母、数字与 / _ . -）：' + bt.ref);
   else if (git(repo, ['rev-parse', '--verify', '--quiet', bt.ref]).status !== 0) bad('task.baseline_tree.ref', '仓库中解析不到该引用：' + bt.ref);
+  else {
+    const got = git(repo, ['rev-parse', '--verify', '--quiet', bt.ref + '^{tree}']);
+    if (got.status !== 0) bad('task.baseline_tree.ref', '该引用解析不到 tree 对象：' + bt.ref);
+    else if (got.out !== bt.tree_oid) bad('task.baseline_tree.ref', '引用解析到的 tree 与 tree_oid 不一致：引用 ' + got.out + '，tree_oid ' + bt.tree_oid);
+  }
 }
 function initVerify(file, taskDir, repo, repoGiven, expectInitial, P) {
   if (!taskDir) fail('init-verify 须传 --task-dir <任务目录>');
@@ -562,9 +644,9 @@ function initVerify(file, taskDir, repo, repoGiven, expectInitial, P) {
   const dir = path.resolve(taskDir);
   const contract = contractFields(dir, P);
   const plan = planBatches(dir);
-  checkIdentity(doc.task, contract);
+  checkIdentity(doc.task, contract, planInfo(dir));
   checkBatches(doc, plan);
-  checkInitialized(doc);
+  checkInitialized(doc, dir);
   if (expectInitial) checkInitial(doc, plan);
   if (repoGiven) checkBaselineTree(doc.task, repo);
   if (!findings.length) {

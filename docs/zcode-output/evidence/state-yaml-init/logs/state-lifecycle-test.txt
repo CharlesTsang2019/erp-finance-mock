@@ -1,8 +1,8 @@
-# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh <新工具> <仓库根>（既有生命周期测试，参数指向 B2 新工具）
-# 日期：2026-12-29 18:00:28 +0800；被测工具 sha256 587315a452ca2c4c92b6aaa94a157ba6082656d4216d6d81288f8fcdc91cde2b
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh <新工具> <仓库根>（既有生命周期测试，参数指向 B2 新工具；定向整改后重跑）
+# 日期：2026-12-29 18:51:47 +0800；被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
 
-== 环境：临时目录 /tmp/b03-state-frv5NV；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）
-提交：A0=0ca15a0f3af4a789747ba53267a78ce14c35a587 A1=8be9b97a7bbec2821c7cc5d58ec5b32a9efb7d05 A2=d1f67809c6af4bbfdb1cc1f36db6012a9e594066 A3=846496158cfe39aab3f6a6b152a9745755093d6c A4=6a35121dbee6982e3025dbf10731a1ae612e317c M=f24a88a2fc7ba5e725bd645d88083dc371732b80 A5=c80e1bf0efce337a0696b41efbcc545ab1ef124f M2=9d879592c76fe32b51b23874ca191b08317489ed Z=19cfa033dc36f353688ef921d54ac978f744db4d（Z 不在 origin/main 历史）
+== 环境：临时目录 /tmp/b03-state-ls1fCH；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）
+提交：A0=6dfa4a3e2203115738b8a741d48ed7783c27baa9 A1=9bfe31df69a782209b7116d05fa70dff2e50506b A2=dc25a616a3c8f20512719f3eb09fede951fa0e7c A3=ff9742cee90145f75dac59ec375d2c025a2d7edf A4=9da6545827fae366beb8824ca396b076ceabdd9b M=ce02a481388cfa849be2f0701d5edb5440a6bf83 A5=317a174b2428d8c93b26d7340c1f279e6855cf50 M2=95f6fe3b01b433f895eb18c4e70344adfa0e0f67 Z=1cbbdc578183d21fe9628b05d949530168a75e9f（Z 不在 origin/main 历史）
 PASS W0 新建 · lint
 PASS W0 新建 · check-git（提交号全空；--ref 传当前目标＝基点）
 PASS 定稿 · diff-check

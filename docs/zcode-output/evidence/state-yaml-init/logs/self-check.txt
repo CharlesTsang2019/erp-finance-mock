@@ -1,5 +1,5 @@
-# 命令：FM_STATE_JS=<新工具> FM_REDLINE_PATTERN_FILE=<本地红线模式文件> bash docs/zcode-output/evidence/b03-pilot-wiring/tests/self-check.sh <改前快照目录> <仓库根> <diff 输出目录> b2（既有命令文本自检；本批不改命令文件，只把 node --check 与红线特征检查指向 B2 新工具，并覆盖 AGENTS.md §9 脚本行的本地同步；本地路径不入库）
-# 日期：2026-12-29 18:03:14 +0800；被测工具 sha256 587315a452ca2c4c92b6aaa94a157ba6082656d4216d6d81288f8fcdc91cde2b
+# 命令：FM_STATE_JS=<新工具> FM_REDLINE_PATTERN_FILE=<本地红线模式文件> bash docs/zcode-output/evidence/b03-pilot-wiring/tests/self-check.sh <本地改前快照目录> <仓库根> <diff 输出目录> b2（既有命令文本自检；定向整改后重跑）
+# 日期：2026-12-29 18:54:15 +0800；被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
 
 == 1 改动面（基线＝本轮修订前的命令文本）
 PASS 命令数量仍为 5

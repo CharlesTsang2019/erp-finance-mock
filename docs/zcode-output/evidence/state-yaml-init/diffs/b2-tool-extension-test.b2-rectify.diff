@@ -1,0 +1,209 @@
+--- docs/zcode-output/evidence/state-yaml-init/tests/b2-tool-extension-test.sh	（定向整改前＝PR 分支提交 37b6b88 的入库副本）
++++ docs/zcode-output/evidence/state-yaml-init/tests/b2-tool-extension-test.sh	（定向整改后）
+@@ -8,6 +8,9 @@
+ #   D init-verify 反向：逐项破坏（契约机器字段、任务 ID、镜像、批次清单、依赖、凭证、初始值、Tree 锚点、用法），每项都被拦下并指明原因。
+ #   E 只读断言：四个子命令（含 --expect-initial、--repo 与被拦下的调用）跑过之后，任务目录、临时仓库（工作树、索引、引用、对象库）
+ #     与真实仓库的状态逐字节零变化；工具源码不含写文件调用，git 子命令只有四个只读动词；选项注入的 ref 不落到 git。
++#   F 定向整改（独立审查 Q-001～Q-003）：Q-001 引用最终解析到的 tree 与 tree_oid 全等（直指、经提交／带注解标签／符号引用间接锚定、
++#     blob、降级）；Q-002 契约版本、计划版本、对应契约版本、目标分支按规范字段行比对（不一致、缺失、多行、空值、不全文搜索、源分支不核）；
++#     Q-003 INITIALIZED 证据三项（缺失、空数组、null、空白串、路径、文件名写错、文件不在、只核 INITIALIZED 那一条）。
+ # 用法：bash b2-tool-extension-test.sh [基线提交号] [仓库根] [被测的 fm-state.js 路径]
+ #   基线提交号＝B2 改前的 main（取它的旧工具做对照）；仓库根只用来借解析器、读基线版本与真实快照，Tree 快照建在脚本自建的临时 git 仓库里。
+ set -u
+@@ -166,6 +169,7 @@
+ 
+ - 任务 ID：synth-001
+ - 计划版本：`1.0`
++- 对应契约版本：`1.0`
+ 
+ ## 2. 批次总览
+ 
+@@ -627,6 +631,188 @@
+ v=$(variant no-rows); sed -i '/^| B[0-9]/d' "$v/batch-plan.md"
+ iv "D47 批次总览只有表头、没有数据行" "$S" "$v" 1 'INIT_VERIFY_FAIL batch-plan\.md: 批次总览表没有数据行' "$OK_LINE"
+ 
++# ---------- F 定向整改（独立审查 Q-001～Q-003）----------
++# F 段在临时仓库里新建的对象与引用都早于 E 段取快照，E03 的零变化断言照样成立
++echo "== F 定向整改（Q-001 引用与 tree_oid 一致性；Q-002 版本与目标分支；Q-003 INITIALIZED 证据）"
++# count <标签> <条数>：init-verify 失败时末行是汇总（INIT_VERIFY_FAIL <finding 条数>）
++count() {
++  local label=$1 n=$2
++  if grep -q -E "^$NG_LINE $n\$" "$T/out.txt"; then ok "$label"; else ng "$label" "期望 $NG_LINE $n :: $(head -6 "$T/out.txt" | shorten 170 | tr '\n' ' ')"; fi
++}
++has() {
++  local label=$1 text=$2
++  if grep -q -F -- "$text" "$T/out.txt"; then ok "$label"; else ng "$label" "缺[$text] :: $(head -6 "$T/out.txt" | shorten 170 | tr '\n' ' ')"; fi
++}
++TB='INIT_VERIFY_FAIL task\.target_branch: 与契约「目标分支」不一致：state "main"，契约 "develop"'
++CVHOLE='INIT_VERIFY_FAIL task-contract\.md: 「> 契约版本：」行须恰好一行，实际 0 行'
++EVMISS='INIT_VERIFY_FAIL history: INITIALIZED 的 evidence 缺有效证据'
++
++# Q-001：ref 非 null 时，最终解析到的 tree 须与 tree_oid 全等；ref 为 null 保留降级规则（只验 tree_oid，不解析引用）
++T_MAIN=$(git -C "$G" rev-parse "$C0^{tree}")  # main 提交的 tree（只有 a.txt），与资料 tree 不同
++C_IND=$(git -C "$G" commit-tree "$TREE" -p "$C0" -m "indirect anchor")  # tree 恰为资料 tree 的提交
++T_BLOB=$(printf 'not-a-tree' | git -C "$G" hash-object -w --stdin)
++git -C "$G" update-ref refs/zcode/task-baselines/synth-001/R2 "$T_MAIN"
++git -C "$G" update-ref refs/zcode/task-baselines/synth-001/R1c "$C_IND"
++git -C "$G" update-ref refs/zcode/task-baselines/synth-001/blob "$T_BLOB"
++git -C "$G" tag -a -m snap anchor-tag "$TREE"
++git -C "$G" symbolic-ref refs/zcode/task-baselines/synth-001/R1s "$REF_OK"
++v=$(variant q1-other-tree); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: "refs/zcode/task-baselines/synth-001/R2"'
++iv "F01 Q-001 反向：ref 解析到另一棵 tree（能解析，但不是 tree_oid）" "$v/state.yaml" "$TD" 1 "INIT_VERIFY_FAIL task\\.baseline_tree\\.ref: 引用解析到的 tree 与 tree_oid 不一致：引用 $T_MAIN，tree_oid $TREE" "$OK_LINE" "$REPO_OPT" "$G"
++count "F01 只报这一条（tree_oid 本身在仓库里）" 1
++iv "F02 Q-001 边界：同一文件不传 --repo → 不核 Tree 锚点" "$v/state.yaml" "$TD" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q1-main); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: "refs/heads/main"'
++iv "F03 Q-001 反向：ref 指向分支 refs/heads/main（提交的 tree 不是资料 tree）" "$v/state.yaml" "$TD" 1 "INIT_VERIFY_FAIL task\\.baseline_tree\\.ref: 引用解析到的 tree 与 tree_oid 不一致：引用 $T_MAIN，tree_oid $TREE" "$OK_LINE" "$REPO_OPT" "$G"
++count "F03 恰一条" 1
++v=$(variant q1-indirect); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: "refs/zcode/task-baselines/synth-001/R1c"'
++iv "F04 Q-001 正向：ref 经提交间接锚定，该提交的 tree 恰为 tree_oid → 通过" "$v/state.yaml" "$TD" 0 "$OK_LINE" "$NG_LINE" "$REPO_OPT" "$G"
++grep -q -E 'baseline_tree=checked$' "$T/out.txt" && ok "F04 结论行：baseline_tree=checked" || ng "F04 结论行" "$(head -3 "$T/out.txt" | tr '\n' ' ')"
++v=$(variant q1-tag); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: "refs/tags/anchor-tag"'
++iv "F05 Q-001 正向：带注解标签指向 tree（解析到底才是 tree）→ 通过" "$v/state.yaml" "$TD" 0 "$OK_LINE" "$NG_LINE" "$REPO_OPT" "$G"
++v=$(variant q1-sym); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: "refs/zcode/task-baselines/synth-001/R1s"'
++iv "F06 Q-001 正向：符号引用跟随到 tree_oid → 通过" "$v/state.yaml" "$TD" 0 "$OK_LINE" "$NG_LINE" "$REPO_OPT" "$G"
++v=$(variant q1-blob); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: "refs/zcode/task-baselines/synth-001/blob"'
++iv "F07 Q-001 反向：ref 指向 blob（能解析，到不了 tree）" "$v/state.yaml" "$TD" 1 'INIT_VERIFY_FAIL task\.baseline_tree\.ref: 该引用解析不到 tree 对象：refs/zcode/task-baselines/synth-001/blob' "$OK_LINE" "$REPO_OPT" "$G"
++count "F07 恰一条（不报成「解析不到该引用」）" 1
++v=$(variant q1-degraded); sub "$v/state.yaml" "$REF_LINE$REF_OK\"" '    ref: null'
++sub "$v/state.yaml" "$TREE_OID$TREE\"" "$TREE_OID$(printf '0%.0s' {1..40})\""
++iv "F08 Q-001 降级：ref 为 null 且 tree_oid 不存在 → 只报 tree_oid 一条，不去解析引用" "$v/state.yaml" "$TD" 1 'INIT_VERIFY_FAIL task\.baseline_tree\.tree_oid: 仓库中不存在该 tree 对象' "$OK_LINE" "$REPO_OPT" "$G"
++count "F08 恰一条（降级规则保留）" 1
++v=$(variant q1-bad-oid); sub "$v/state.yaml" "$TREE_OID$TREE\"" "$TREE_OID$(printf '0%.0s' {1..40})\""
++iv "F09 Q-001 反向：tree_oid 不存在、引用能解析 → 引用一致性照样核，两条都报" "$v/state.yaml" "$TD" 1 "INIT_VERIFY_FAIL task\\.baseline_tree\\.ref: 引用解析到的 tree 与 tree_oid 不一致：引用 $TREE，tree_oid $(printf '0%.0s' {1..40})" "$OK_LINE" "$REPO_OPT" "$G"
++count "F09 两条（tree_oid 不存在＋引用不一致）" 2
++
++# Q-002：版本按规范字段行互核（三行都是模板固定行）；目标分支只在契约载明「- 目标分支：」时核，取分支名记号全等比较；不做全文搜索
++v=$(variant q2-cv); sub "$v/task-contract.md" '> 契约版本：`1.0`' '> 契约版本：`2.0`'
++iv "F10 Q-002 反向：契约版本 2.0，state 是 1.0" "$S" "$v" 1 'INIT_VERIFY_FAIL task\.contract_version: 与契约「契约版本」不一致：state "1\.0"，契约 "2\.0"' "$OK_LINE"
++count "F10 恰一条" 1
++v=$(variant q2-cv-num); sub "$v/state.yaml" '  contract_version: "1.0"' '  contract_version: 1.0'
++iv "F11 Q-002 反向：state 的 contract_version 是数字（不带引号），资料里是字符串 → 不等，消息里看得出类型" "$v/state.yaml" "$TD" 1 'INIT_VERIFY_FAIL task\.contract_version: 与契约「契约版本」不一致：state 1，契约 "1\.0"' "$OK_LINE"
++count "F11 两条（契约版本与计划的对应契约版本都核出）" 2
++v=$(variant q2-pv); sub "$v/batch-plan.md" '- 计划版本：`1.0`' '- 计划版本：`1.1`'
++iv "F12 Q-002 反向：计划版本 1.1，state 是 1.0" "$S" "$v" 1 'INIT_VERIFY_FAIL task\.plan_version: 与批次计划「计划版本」不一致：state "1\.0"，计划 "1\.1"' "$OK_LINE"
++count "F12 恰一条" 1
++v=$(variant q2-pcv); sub "$v/batch-plan.md" '- 对应契约版本：`1.0`' '- 对应契约版本：`2.0`'
++iv "F13 Q-002 反向：计划的对应契约版本 2.0，state 的 contract_version 是 1.0" "$S" "$v" 1 'INIT_VERIFY_FAIL task\.contract_version: 与批次计划「对应契约版本」不一致：state "1\.0"，计划 "2\.0"' "$OK_LINE"
++count "F13 恰一条（契约自身的版本行仍一致）" 1
++v=$(variant q2-cv-both); sub "$v/task-contract.md" '> 契约版本：`1.0`' '> 契约版本：`2.0`'
++sub "$v/batch-plan.md" '- 对应契约版本：`1.0`' '- 对应契约版本：`2.0`'
++iv "F14 Q-002 反向：契约与计划一起改成 2.0，state 没跟 → 契约、计划两处都报" "$S" "$v" 1 'INIT_VERIFY_FAIL task\.contract_version: 与批次计划「对应契约版本」不一致' "$OK_LINE"
++has "F14 契约版本一处也报" 'INIT_VERIFY_FAIL task.contract_version: 与契约「契约版本」不一致：state "1.0"，契约 "2.0"'
++count "F14 两条" 2
++v=$(variant q2-cv-up); sub "$v/task-contract.md" '> 契约版本：`1.0`' '> 契约版本：`2.0`'
++sub "$v/batch-plan.md" '- 对应契约版本：`1.0`' '- 对应契约版本：`2.0`'
++sub "$v/state.yaml" '  contract_version: "1.0"' '  contract_version: "2.0"'
++iv "F15 Q-002 正向：契约、计划、state 的契约版本一起改成 2.0 → 通过" "$v/state.yaml" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q2-cv-missing); sub "$v/task-contract.md" '> 契约版本：`1.0`
++' ''
++iv "F16 Q-002 反向：契约文首没有「契约版本」行" "$S" "$v" 1 "$CVHOLE" "$OK_LINE"
++count "F16 恰一条" 1
++v=$(variant q2-cv-outside); sub "$v/task-contract.md" '> 契约版本：`1.0`
++' ''
++printf '\n> 契约版本：`1.0`\n' >>"$v/task-contract.md"
++iv "F17 Q-002 反向：「契约版本」行不在文首引用块（挪到文末）→ 不认（只认规范位置，不全文搜索）" "$S" "$v" 1 "$CVHOLE" "$OK_LINE"
++v=$(variant q2-cv-dup); sub "$v/task-contract.md" '> 工作流版本：`2.0`' '> 工作流版本：`2.0`
++> 契约版本：`1.0`'
++iv "F18 Q-002 反向：文首引用块里「契约版本」有两行（歧义）" "$S" "$v" 1 'INIT_VERIFY_FAIL task-contract\.md: 「> 契约版本：」行须恰好一行，实际 2 行' "$OK_LINE"
++v=$(variant q2-cv-empty); sub "$v/task-contract.md" '> 契约版本：`1.0`' '> 契约版本：'
++iv "F19 Q-002 反向：「契约版本」取值为空" "$S" "$v" 1 'INIT_VERIFY_FAIL task-contract\.md: 「> 契约版本：」未载明取值' "$OK_LINE"
++v=$(variant q2-pv-missing); sub "$v/batch-plan.md" '- 计划版本：`1.0`
++' ''
++iv "F20 Q-002 反向：计划没有「计划版本」行" "$S" "$v" 1 'INIT_VERIFY_FAIL batch-plan\.md: 「- 计划版本：」行须恰好一行，实际 0 行' "$OK_LINE"
++v=$(variant q2-pv-empty); sub "$v/batch-plan.md" '- 计划版本：`1.0`' '- 计划版本：'
++iv "F21 Q-002 反向：「计划版本」取值为空" "$S" "$v" 1 'INIT_VERIFY_FAIL batch-plan\.md: 「- 计划版本：」未载明取值' "$OK_LINE"
++v=$(variant q2-pcv-missing); sub "$v/batch-plan.md" '- 对应契约版本：`1.0`
++' ''
++iv "F22 Q-002 反向：计划没有「对应契约版本」行" "$S" "$v" 1 'INIT_VERIFY_FAIL batch-plan\.md: 「- 对应契约版本：」行须恰好一行，实际 0 行' "$OK_LINE"
++v=$(variant q2-pcv-empty); sub "$v/batch-plan.md" '- 对应契约版本：`1.0`' '- 对应契约版本：'
++iv "F23 Q-002 反向：「对应契约版本」取值为空" "$S" "$v" 1 'INIT_VERIFY_FAIL batch-plan\.md: 「- 对应契约版本：」未载明取值' "$OK_LINE"
++v=$(variant q2-tb-annot); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：main（经 PR，Create a merge commit；合并须另行授权）'
++iv "F24 Q-002 正向：契约目标分支带括注说明（真实语料写法），分支名与 state 一致 → 通过" "$S" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q2-tb-tick); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：`main`'
++iv "F25 Q-002 正向：目标分支带反引号排版 → 通过" "$S" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q2-tb-tick-annot); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：`main`（经 PR）'
++iv "F26 Q-002 正向：反引号后跟括注 → 通过" "$S" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q2-tb-none); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 基线分支/提交 SHA：develop @ 0123456789abcdef0123456789abcdef01234567
++- 任务分支：feat/some-other-branch'
++iv "F27 Q-002 正向：契约没有「- 目标分支：」规范字段 → 目标分支与源分支都不核，正文出现别的分支名也不报" "$S" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q2-tb-mismatch); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：develop'
++iv "F28 Q-002 反向：契约目标分支是 develop，state 是 main" "$S" "$v" 1 "$TB" "$OK_LINE"
++count "F28 恰一条" 1
++v=$(variant q2-tb-annot-mismatch); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：develop（经 PR，Create a merge commit）'
++iv "F29 Q-002 反向：带括注的 develop 仍判不等（括注不参与，分支名才是取值）" "$S" "$v" 1 "$TB" "$OK_LINE"
++v=$(variant q2-tb-state); sub "$v/state.yaml" '  target_branch: "main"' '  target_branch: "main（经 PR）"'
++iv "F30 Q-002 反向：state 自己把说明写进了分支名 → 与契约的 main 不等" "$v/state.yaml" "$T/v-q2-tb-annot" 1 'INIT_VERIFY_FAIL task\.target_branch: 与契约「目标分支」不一致：state "main（经 PR）"，契约 "main"' "$OK_LINE"
++v=$(variant q2-tb-dup); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：main
++- 目标分支：main'
++iv "F31 Q-002 反向：契约「目标分支」有两行（歧义）" "$S" "$v" 1 'INIT_VERIFY_FAIL task-contract\.md: 「- 目标分支：」行须至多一行，实际 2 行' "$OK_LINE"
++v=$(variant q2-tb-empty); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：'
++iv "F32 Q-002 反向：「目标分支」取值为空（未载明）" "$S" "$v" 1 'INIT_VERIFY_FAIL task-contract\.md: 「- 目标分支：」未载明分支名' "$OK_LINE"
++v=$(variant q2-tb-paren); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：（待定）'
++iv "F33 Q-002 反向：「目标分支」只有括注、没有分支名" "$S" "$v" 1 'INIT_VERIFY_FAIL task-contract\.md: 「- 目标分支：」未载明分支名' "$OK_LINE"
++v=$(variant q2-tb-notext); sub "$v/task-contract.md" '- 风险等级：`R1`' '- 风险等级：`R1`
++- 目标分支：develop
++- 基线分支/提交 SHA：main @ 0123456789abcdef0123456789abcdef01234567'
++iv "F34 Q-002 反向：正文别处出现 main，但「目标分支」行是 develop → 以字段行为准，报不一致（不全文搜索）" "$S" "$v" 1 "$TB" "$OK_LINE"
++count "F34 恰一条" 1
++
++# Q-003：INITIALIZED 的 evidence 须含三份资料的有效证据（恰为文件名，且文件在任务目录里）；其余条目只须非空
++v=$(variant q3-extra); sub "$v/state.yaml" '      - "task-contract.md"
++      - "batch-plan.md"
++      - "decisions.md"' '      - "refs/zcode/task-baselines/synth-001/R1"
++      - "decisions.md"
++      - "feat/synth-001"
++      - "task-contract.md"
++      - "batch-plan.md"'
++iv "F35 Q-003 正向：三份资料齐全，另有 Tree 引用与分支名，顺序任意 → 通过" "$v/state.yaml" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q3-tick); sub "$v/state.yaml" '      - "decisions.md"' '      - "`decisions.md`"'
++iv "F36 Q-003 正向：证据条目带反引号排版 → 通过" "$v/state.yaml" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q3-missing); sub "$v/state.yaml" '      - "decisions.md"
++' ''
++iv "F37 Q-003 反向：缺 decisions.md" "$v/state.yaml" "$TD" 1 "$EVMISS：\\[decisions\\.md\\]" "$OK_LINE"
++count "F37 恰一条" 1
++v=$(variant q3-two-missing); sub "$v/state.yaml" '      - "batch-plan.md"
++      - "decisions.md"
++' ''
++iv "F38 Q-003 反向：只剩 task-contract.md → 报缺两份" "$v/state.yaml" "$TD" 1 "$EVMISS：\\[batch-plan\\.md, decisions\\.md\\]" "$OK_LINE"
++v=$(variant q3-empty); block "$v/state.yaml" '    evidence:' '    evidence: []'
++iv "F39 Q-003 反向：evidence 为空数组 → 三份都缺" "$v/state.yaml" "$TD" 1 "$EVMISS：\\[task-contract\\.md, batch-plan\\.md, decisions\\.md\\]" "$OK_LINE"
++v=$(variant q3-null); block "$v/state.yaml" '    evidence:' '    evidence: null'
++iv "F40 Q-003 反向：evidence 为 null → 先被 lint 拦下（须为数组），退出 1" "$v/state.yaml" "$TD" 1 'INIT_VERIFY_FAIL history\[0\]\.evidence: 须为数组' "$OK_LINE"
++v=$(variant q3-blank); sub "$v/state.yaml" '      - "decisions.md"' '      - "   "'
++iv "F41 Q-003 反向：条目是空白串 → 该条无效" "$v/state.yaml" "$TD" 1 'INIT_VERIFY_FAIL history: INITIALIZED 的 evidence\[2\] 无效：须为非空字符串' "$OK_LINE"
++has "F41 同时报缺 decisions.md" 'INIT_VERIFY_FAIL history: INITIALIZED 的 evidence 缺有效证据：[decisions.md]'
++count "F41 两条" 2
++v=$(variant q3-path); sub "$v/state.yaml" '      - "decisions.md"' '      - "plans/synth-001/decisions.md"'
++iv "F42 Q-003 反向：写成路径不算（凭证按文件名引用）" "$v/state.yaml" "$TD" 1 "$EVMISS：\\[decisions\\.md\\]" "$OK_LINE"
++v=$(variant q3-typo); sub "$v/state.yaml" '      - "decisions.md"' '      - "decision.md"'
++iv "F43 Q-003 反向：文件名写错" "$v/state.yaml" "$TD" 1 "$EVMISS：\\[decisions\\.md\\]" "$OK_LINE"
++v=$(variant q3-nofile); rm "$v/decisions.md"
++iv "F44 Q-003 反向：证据列了 decisions.md，但任务目录里没有这个文件 → 证据无效" "$S" "$v" 1 'INIT_VERIFY_FAIL history: INITIALIZED 的 evidence 条目 decisions\.md 无效：任务目录里没有该文件' "$OK_LINE"
++count "F44 恰一条（列了但文件不在）" 1
++v=$(variant q3-nofile-contract); rm "$v/task-contract.md"
++iv "F45 Q-003 反向：task-contract.md 不在 → 读不到＋证据无效" "$S" "$v" 1 'INIT_VERIFY_FAIL task-contract\.md: 读不到' "$OK_LINE"
++has "F45 证据无效也报" 'INIT_VERIFY_FAIL history: INITIALIZED 的 evidence 条目 task-contract.md 无效：任务目录里没有该文件'
++count "F45 两条" 2
++v=$(variant q3-other); cat >>"$v/state.yaml" <<EOF
++  - timestamp: "$TS2"
++    actor: "zcode-command"
++    action: "BATCH_IMPLEMENTING"
++    description: "开工"
++    evidence: []
++EOF
++iv "F46 Q-003 正向：非 INITIALIZED 条目的 evidence 为空 → 不受检（只核 INITIALIZED）" "$v/state.yaml" "$v" 0 "$OK_LINE" "$NG_LINE"
++v=$(variant q3-num); sub "$v/state.yaml" '      - "decisions.md"' '      - 3'
++iv "F47 Q-003 反向：条目不是字符串 → 先被 lint 拦下" "$v/state.yaml" "$TD" 1 'INIT_VERIFY_FAIL history\[0\]\.evidence: 元素须为字符串' "$OK_LINE"
++
+ # ---------- E 只读断言 ----------
+ echo "== E 只读断言：四个子命令跑过之后，任务目录、临时仓库、真实仓库零变化"
+ snap "$TD" >"$T/snap.task.before"

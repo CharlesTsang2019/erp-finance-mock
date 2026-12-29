@@ -1,10 +1,10 @@
-# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh（基线＝脚本默认的整改前提交；被测工具经第 2、3 参数指向 B2 新工具）
-# 日期：2026-12-29 18:01:53 +0800；被测工具 sha256 587315a452ca2c4c92b6aaa94a157ba6082656d4216d6d81288f8fcdc91cde2b
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh "" <新工具> <仓库根>（基线＝脚本默认的整改前提交；定向整改后重跑）
+# 日期：2026-12-29 18:53:05 +0800；被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
 
-== 环境：临时目录 /tmp/b03-harden-4jw1HV；Node v22.23.1；git 2.47.3
+== 环境：临时目录 /tmp/b03-harden-3E8g2y；Node v22.23.1；git 2.47.3
 基线提交 f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8：整改前工具 sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02
-整改后工具 sha256 587315a452ca2c4c92b6aaa94a157ba6082656d4216d6d81288f8fcdc91cde2b
-提交：C0=5eb8e71aeeebb3be3c64546cb26aa11c3cfc2966 A=98d879d81d3c3ced6fa80dc100ce57f55c5a8c56 B=99408ab5f2219ea6cf0e63267203b38f23ee8781 D=23f776325d3a95afc7577864f1e7bd75dd28e724 Z=7d99c6dbdd051340376f5ee75d0c2e3d966910bc
+整改后工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
+提交：C0=84983e3b76bec31553ee311d1b74cabf9cb8fd8c A=903141739aa5763373998de0aa3a867f51ff71b1 B=cd3190a08ef5783ffd0f6d83254913a0197050cd D=1cb76cf635fad75332b1b7d9275ac34ce32d66a0 Z=b2dfa8b4a8dc10c2655e83295a4af3e2f0c0b6ec
 语料：基线 1 份＋变体 62 份＋diff-check 用的改后文件 5 份
 == A 差分：每份语料 7 组（lint；diff-check 基线→文件、文件→基线；check-git 的 --ref＝A／D／不存在的分支／不传）
 差分比较 476 组，输出与退出码不同 0 组

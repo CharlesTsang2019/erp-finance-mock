@@ -1,10 +1,10 @@
-# 命令：bash docs/zcode-output/evidence/state-yaml-init/tests/b2-tool-extension-test.sh（默认参数：基线＝B2 改前的 main）
-# 日期：2026-12-29 18:03:03 +0800；被测工具 sha256 587315a452ca2c4c92b6aaa94a157ba6082656d4216d6d81288f8fcdc91cde2b
+# 命令：bash docs/zcode-output/evidence/state-yaml-init/tests/b2-tool-extension-test.sh（B2 新测试；定向整改后含 F 段重跑）
+# 日期：2026-12-29 18:54:15 +0800；被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
 
-== 环境：临时目录 /tmp/init-b2-bp5FiO；Node v22.23.1；git 2.47.3
+== 环境：临时目录 /tmp/init-b2-p94v8s；Node v22.23.1；git 2.47.3
 基线提交 5cf058e4edd404ac6e9310a9e0d03191e878e217：改前工具 sha256 6d0387fd87c8728e4436118579fb08c82a193b361efec718bdedefa14b626713
-被测工具 sha256 587315a452ca2c4c92b6aaa94a157ba6082656d4216d6d81288f8fcdc91cde2b
-Tree 快照 80d8416fc3b5bc08ac662fe0d69ffc8e4e416401（引用 refs/zcode/task-baselines/synth-001/R1）；提交 C0=5445218732bed04a28c18b120742a8ed87557fca
+被测工具 sha256 29d44e306b147b36851949ca1499423f56bcbbb889cdd968caeb2bf194ec1c19
+Tree 快照 f7051bf7946febcbf53ba3efd5f75d6c8a41703d（引用 refs/zcode/task-baselines/synth-001/R1）；提交 C0=b2e8cba9b1fc927911c1521b12bf528620091b95
 == A 新键 lint（合法＝OK；畸形＝FAIL 且指明位置；旧工具对同一批畸形文件 OK）
 PASS A01 workflow_version 为 "1.0"：FAIL 并指明位置
 PASS A01（对照）旧工具：OK
@@ -108,13 +108,82 @@ PASS D44 缺 state.yaml 参数：用法错误，退出 2
 PASS D45 --repo 指向非 git 目录：tree_oid 核不过（失败关闭）
 PASS D46 lint 不过的 state（与本命令自己的检查无关的枚举错）：逐行 INIT_VERIFY_FAIL＋退出 1，不得静默退出 0
 PASS D47 批次总览只有表头、没有数据行
+== F 定向整改（Q-001 引用与 tree_oid 一致性；Q-002 版本与目标分支；Q-003 INITIALIZED 证据）
+PASS F01 Q-001 反向：ref 解析到另一棵 tree（能解析，但不是 tree_oid）
+PASS F01 只报这一条（tree_oid 本身在仓库里）
+PASS F02 Q-001 边界：同一文件不传 --repo → 不核 Tree 锚点
+PASS F03 Q-001 反向：ref 指向分支 refs/heads/main（提交的 tree 不是资料 tree）
+PASS F03 恰一条
+PASS F04 Q-001 正向：ref 经提交间接锚定，该提交的 tree 恰为 tree_oid → 通过
+PASS F04 结论行：baseline_tree=checked
+PASS F05 Q-001 正向：带注解标签指向 tree（解析到底才是 tree）→ 通过
+PASS F06 Q-001 正向：符号引用跟随到 tree_oid → 通过
+PASS F07 Q-001 反向：ref 指向 blob（能解析，到不了 tree）
+PASS F07 恰一条（不报成「解析不到该引用」）
+PASS F08 Q-001 降级：ref 为 null 且 tree_oid 不存在 → 只报 tree_oid 一条，不去解析引用
+PASS F08 恰一条（降级规则保留）
+PASS F09 Q-001 反向：tree_oid 不存在、引用能解析 → 引用一致性照样核，两条都报
+PASS F09 两条（tree_oid 不存在＋引用不一致）
+PASS F10 Q-002 反向：契约版本 2.0，state 是 1.0
+PASS F10 恰一条
+PASS F11 Q-002 反向：state 的 contract_version 是数字（不带引号），资料里是字符串 → 不等，消息里看得出类型
+PASS F11 两条（契约版本与计划的对应契约版本都核出）
+PASS F12 Q-002 反向：计划版本 1.1，state 是 1.0
+PASS F12 恰一条
+PASS F13 Q-002 反向：计划的对应契约版本 2.0，state 的 contract_version 是 1.0
+PASS F13 恰一条（契约自身的版本行仍一致）
+PASS F14 Q-002 反向：契约与计划一起改成 2.0，state 没跟 → 契约、计划两处都报
+PASS F14 契约版本一处也报
+PASS F14 两条
+PASS F15 Q-002 正向：契约、计划、state 的契约版本一起改成 2.0 → 通过
+PASS F16 Q-002 反向：契约文首没有「契约版本」行
+PASS F16 恰一条
+PASS F17 Q-002 反向：「契约版本」行不在文首引用块（挪到文末）→ 不认（只认规范位置，不全文搜索）
+PASS F18 Q-002 反向：文首引用块里「契约版本」有两行（歧义）
+PASS F19 Q-002 反向：「契约版本」取值为空
+PASS F20 Q-002 反向：计划没有「计划版本」行
+PASS F21 Q-002 反向：「计划版本」取值为空
+PASS F22 Q-002 反向：计划没有「对应契约版本」行
+PASS F23 Q-002 反向：「对应契约版本」取值为空
+PASS F24 Q-002 正向：契约目标分支带括注说明（真实语料写法），分支名与 state 一致 → 通过
+PASS F25 Q-002 正向：目标分支带反引号排版 → 通过
+PASS F26 Q-002 正向：反引号后跟括注 → 通过
+PASS F27 Q-002 正向：契约没有「- 目标分支：」规范字段 → 目标分支与源分支都不核，正文出现别的分支名也不报
+PASS F28 Q-002 反向：契约目标分支是 develop，state 是 main
+PASS F28 恰一条
+PASS F29 Q-002 反向：带括注的 develop 仍判不等（括注不参与，分支名才是取值）
+PASS F30 Q-002 反向：state 自己把说明写进了分支名 → 与契约的 main 不等
+PASS F31 Q-002 反向：契约「目标分支」有两行（歧义）
+PASS F32 Q-002 反向：「目标分支」取值为空（未载明）
+PASS F33 Q-002 反向：「目标分支」只有括注、没有分支名
+PASS F34 Q-002 反向：正文别处出现 main，但「目标分支」行是 develop → 以字段行为准，报不一致（不全文搜索）
+PASS F34 恰一条
+PASS F35 Q-003 正向：三份资料齐全，另有 Tree 引用与分支名，顺序任意 → 通过
+PASS F36 Q-003 正向：证据条目带反引号排版 → 通过
+PASS F37 Q-003 反向：缺 decisions.md
+PASS F37 恰一条
+PASS F38 Q-003 反向：只剩 task-contract.md → 报缺两份
+PASS F39 Q-003 反向：evidence 为空数组 → 三份都缺
+PASS F40 Q-003 反向：evidence 为 null → 先被 lint 拦下（须为数组），退出 1
+PASS F41 Q-003 反向：条目是空白串 → 该条无效
+PASS F41 同时报缺 decisions.md
+PASS F41 两条
+PASS F42 Q-003 反向：写成路径不算（凭证按文件名引用）
+PASS F43 Q-003 反向：文件名写错
+PASS F44 Q-003 反向：证据列了 decisions.md，但任务目录里没有这个文件 → 证据无效
+PASS F44 恰一条（列了但文件不在）
+PASS F45 Q-003 反向：task-contract.md 不在 → 读不到＋证据无效
+PASS F45 证据无效也报
+PASS F45 两条
+PASS F46 Q-003 正向：非 INITIALIZED 条目的 evidence 为空 → 不受检（只核 INITIALIZED）
+PASS F47 Q-003 反向：条目不是字符串 → 先被 lint 拦下
 == E 只读断言：四个子命令跑过之后，任务目录、临时仓库、真实仓库零变化
 PASS E01 快照已取：任务目录 4 个文件
 PASS E02 任务目录（state.yaml 与三份资料）逐字节零变化
-PASS E03 临时仓库（工作树、索引、引用、对象库，共 32 个文件）逐字节零变化
+PASS E03 临时仓库（工作树、索引、引用、对象库，共 40 个文件）逐字节零变化
 PASS E04 真实仓库：工作树状态、HEAD、引用零变化
 PASS E05 源码不含写文件调用（fs.write*／mkdir／unlink／rename／open 等 0 处）
 PASS E06 git 子命令只有 cat-file、diff、merge-base、rev-parse（全部只读）
-RESULT PASS=104 FAIL=0 DIFF=15 DIFF_MISMATCH=0
+RESULT PASS=172 FAIL=0 DIFF=15 DIFF_MISMATCH=0
 
 # 退出码：0
