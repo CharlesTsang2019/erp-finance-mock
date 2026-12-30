@@ -54,7 +54,7 @@ GH_PR_COMMITS_MATCH=9
 实施报告 main sha256=eb35924822812462499a53b4b7f2dd621ea62d398b59e7a945d91f127cbacdad 工作树 sha256=eb35924822812462499a53b4b7f2dd621ea62d398b59e7a945d91f127cbacdad
 定向整改报告：提交历史=51c24c2 690105b 8ee9780 
 定向整改报告 8ee9780 sha256=2085aea68c8b8a5091a172ed219ceb5b38e09eac8e70aae8bd9e4eae74bb19de main sha256=2085aea68c8b8a5091a172ed219ceb5b38e09eac8e70aae8bd9e4eae74bb19de 工作树 sha256=2085aea68c8b8a5091a172ed219ceb5b38e09eac8e70aae8bd9e4eae74bb19de
-定向整改报告版本行=| 版本 | v1.2（DRAFT，待最终验收）。v1＝定向整改；v1.1 增补 X-002 小批（§5.5）；v1.2 增补复�
+定向整改报告版本行=| 版本 | v1.2（DRAFT，待最终验收）。v1＝定向整改；v1.1 增补 X-002 小批（§5.5）；v1.2 增补复审
 
 == 7. 工具 sha256、本机副本与日志结论行 ==
 证据正本工具 sha256=5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7

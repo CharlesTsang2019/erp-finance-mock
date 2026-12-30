@@ -71,7 +71,7 @@ unified diff（应只动意图行）：
 +  - timestamp: "2026-12-30T11:00:54+08:00"
 +    actor: "zcode-command"
 +    action: "BATCH_REWORK"
-+    description: "补记（L-03）定向整改轮：独立审查 PR #26（对象 37b6b88）暂不通过合并验收，提出 Q-001～Q-003 与 X-002；用户裁决 X-002 方案 A（D-013），定向整改提交 daea994�
++    description: "补记（L-03）定向整改轮：独立审查 PR #26（对象 37b6b88）暂不通过合并验收，提出 Q-001～Q-003 与 X-002；用户裁决 X-002 方案 A（D-013），定向整改提交 daea994、
 +    evidence:
 +      - "docs/zcode-output/reports/20261229_INFRA_WORKFLOW_STATE_YAML_INIT_B2_PR26_TARGETED_FIX_REPORT_v1.md"
 +      - "docs/zcode-output/evidence/state-yaml-init/diffs/fm-state.b2-rectify.diff"
@@ -148,7 +148,7 @@ diff-check exit=0
 unified diff（应只动意图行）：
 @@ -18,7 +18,7 @@
 -  next_action: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；待收口审查后 CLOSED；X-001 另立小批；B3／B4 另行接令"
-+  next_action: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；L-03 合并登记收尾已完成（state.yaml、decisions.md 已登记，收尾报告与证据见 docs/zcode-output/）；待 ChatGPT 收�
++  next_action: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；L-03 合并登记收尾已完成（state.yaml、decisions.md 已登记，收尾报告与证据见 docs/zcode-output/）；待 ChatGPT 收口
 @@ -38,6 +38,7 @@
 +        - "独立复审 PR #26（ChatGPT）：复审 v1.1 后裁定 L-01／L-02 修复、L-03 留到合并登记（D-014）；修复提交 73458bd，报告 v1.2 提交 8ee9780（同无落盘报告）@ 690105be8c948fa23c
 @@ -93,3 +94,13 @@
