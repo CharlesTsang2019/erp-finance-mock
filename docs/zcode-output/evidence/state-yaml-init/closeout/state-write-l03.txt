@@ -1,0 +1,227 @@
+# state.yaml 写入护栏全程记录（L-03 合并登记收尾；本任务状态文件正本在本地任务资料目录，不入库）
+# 依据：/impl「state.yaml 写入护栏」；工具＝docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js；状态文件＝plans/state-yaml-init-b2/state.yaml
+# 本次两次写入：W1 登记定向整改轮（reports.review[0]＋history BATCH_REWORK），W2 登记复审裁决与收尾（reports.review[1]＋task.next_action＋history APPROVED）
+# 写前基线 sha256（开工时记录）：7fc9c51166d8c2f3457117783660e0843fef705282ae2720d9b1e7f0fc15c7ad（84 行）
+
+########## W1：定向整改轮登记 ##########
+== L-03 W1 写前备份核对 ==
+4cec7e00d7f46aa9ee930b99105a55df9da64a4daba2a085cffbc0ed51295356  plans/state-yaml-init-b2/state.yaml
+7fc9c51166d8c2f3457117783660e0843fef705282ae2720d9b1e7f0fc15c7ad  plans/.verify/state-yaml-init-b2/l03/state.yaml.W1.bak
+   84  5967 plans/.verify/state-yaml-init-b2/l03/state.yaml.W1.bak
+   95  7101 plans/state-yaml-init-b2/state.yaml
+  179 13068 总计
+== 双解析器（B01 脚本） ==
+YAML_OK (js-yaml 4.3.3)
+validate exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+validate2 exit=0
+== pathdiff ==
+CHANGE batches.B01.reports.review
+  before: []
+  after : "<absent>"
+CHANGE batches.B01.reports.review[0]
+  before: "<absent>"
+  after : "独立审查 PR #26（ChatGPT）：首轮暂不通过合并验收（Q-001～Q-003、X-002）；用户裁决 X-002 方案 A（D-013），定向整改后复审（结论只在对话里转述，无落盘报告）@ 37b6b88100255fb468476f5780e21600c19037ad 打回"
+CHANGE history[4].action
+  before: "<absent>"
+  after : "BATCH_REWORK"
+CHANGE history[4].actor
+  before: "<absent>"
+  after : "zcode-command"
+CHANGE history[4].description
+  before: "<absent>"
+  after : "补记（L-03）定向整改轮：独立审查 PR #26（对象 37b6b88）暂不通过合并验收，提出 Q-001～Q-003 与 X-002；用户裁决 X-002 方案 A（D-013），定向整改提交 daea994、45537de、f5d3301，测试 172/172、既有四套无回归、476 组差分 0 不同；SonarCloud 门禁 OK、新代码问题 0 条、重复率 0.0；定向整改报告 v1.1 已入 PR #26"
+CHANGE history[4].evidence[0]
+  before: "<absent>"
+  after : "docs/zcode-output/reports/20261229_INFRA_WORKFLOW_STATE_YAML_INIT_B2_PR26_TARGETED_FIX_REPORT_v1.md"
+CHANGE history[4].evidence[1]
+  before: "<absent>"
+  after : "docs/zcode-output/evidence/state-yaml-init/diffs/fm-state.b2-rectify.diff"
+CHANGE history[4].evidence[2]
+  before: "<absent>"
+  after : "daea9949be4c08f15c77ed7a9284cc5c2ef24407"
+CHANGE history[4].evidence[3]
+  before: "<absent>"
+  after : "45537deb601e4f1a35846daef673fbc2c7f75770"
+CHANGE history[4].evidence[4]
+  before: "<absent>"
+  after : "f5d3301464eccdc1c28b8f6126e84d705938e338"
+CHANGE history[4].timestamp
+  before: "<absent>"
+  after : "2026-12-30T11:00:54+08:00"
+CHANGED_PATHS = 11
+pathdiff exit=0
+
+---- W1 护栏核对（lint／diff-check／unified diff／check-git） ----
+== L03-W1（2026-12-30T11:01:18+08:00）
+写前备份：7fc9c51166d8c2f3457117783660e0843fef705282ae2720d9b1e7f0fc15c7ad  84 行
+写后文件：4cec7e00d7f46aa9ee930b99105a55df9da64a4daba2a085cffbc0ed51295356  95 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+CHANGED_PATHS = 11（history 新增 9 条，非 history 变更 2 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -36,7 +36,8 @@
+-      review: []
++      review:
++        - "独立审查 PR #26（ChatGPT）：首轮暂不通过合并验收（Q-001～Q-003、X-002）；用户裁决 X-002 方案 A（D-013），定向整改后复审（结论只在对话里转述，无落盘报告）
+@@ -82,3 +83,13 @@
++  - timestamp: "2026-12-30T11:00:54+08:00"
++    actor: "zcode-command"
++    action: "BATCH_REWORK"
++    description: "补记（L-03）定向整改轮：独立审查 PR #26（对象 37b6b88）暂不通过合并验收，提出 Q-001～Q-003 与 X-002；用户裁决 X-002 方案 A（D-013），定向整改提交 daea994�
++    evidence:
++      - "docs/zcode-output/reports/20261229_INFRA_WORKFLOW_STATE_YAML_INIT_B2_PR26_TARGETED_FIX_REPORT_v1.md"
++      - "docs/zcode-output/evidence/state-yaml-init/diffs/fm-state.b2-rectify.diff"
++      - "daea9949be4c08f15c77ed7a9284cc5c2ef24407"
++      - "45537deb601e4f1a35846daef673fbc2c7f75770"
++      - "f5d3301464eccdc1c28b8f6126e84d705938e338"
+对账（--ref＝当前 HEAD 404ef11d48d9594df16f3bfe224f451b5413d5aa）：
+TARGET 404ef11d48d9594df16f3bfe224f451b5413d5aa（--ref 404ef11d48d9594df16f3bfe224f451b5413d5aa）
+MERGE batches.B01 404ef11d IN origin/main
+BATCH batches.B01 status=MERGED implementation_head=8ee97807d85c63805f0cb439cd62c63290a2c46e validated_commit=- reviewed_commit=- merge_commit=404ef11d48d9594df16f3bfe224f451b5413d5aa
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=0
+GIT_OK
+check-git exit=0
+
+########## W2：复审裁决与 L-03 收尾登记 ##########
+== L-03 W2 写前备份核对 ==
+226cf5c58c20c9e9cfce8ce65c4bd70702d1404a043501edac9bca3cab8d7c65  plans/state-yaml-init-b2/state.yaml
+4cec7e00d7f46aa9ee930b99105a55df9da64a4daba2a085cffbc0ed51295356  plans/.verify/state-yaml-init-b2/l03/state.yaml.W2.bak
+   95  7101 plans/.verify/state-yaml-init-b2/l03/state.yaml.W2.bak
+  106  8444 plans/state-yaml-init-b2/state.yaml
+  201 15545 总计
+== 双解析器（B01 脚本） ==
+YAML_OK (js-yaml 4.3.3)
+validate exit=0
+YAML_OK (yaml@1.10.3，独立实现交叉验证)
+validate2 exit=0
+== pathdiff ==
+CHANGE batches.B01.reports.review[1]
+  before: "<absent>"
+  after : "独立复审 PR #26（ChatGPT）：复审 v1.1 后裁定 L-01／L-02 修复、L-03 留到合并登记（D-014）；修复提交 73458bd，报告 v1.2 提交 8ee9780（同无落盘报告）@ 690105be8c948fa23ccad4a095e7161d6478d2fe 复审"
+CHANGE history[5].action
+  before: "<absent>"
+  after : "APPROVED"
+CHANGE history[5].actor
+  before: "<absent>"
+  after : "zcode-command"
+CHANGE history[5].description
+  before: "<absent>"
+  after : "补记（L-03）复审裁决与合并登记收尾：独立复审 v1.1 后裁定 L-01 修复、L-02 修复、L-03 留到合并登记时处理（D-014）；复审遗留小批提交 73458bd，定向整改报告 v1.2 提交 8ee9780；PR #26 合并（D-015，合并提交 404ef11d、PR Head 8ee9780）后完成 L-03：核对最终报告及整改历史与 GitHub 实际提交一致，补全 decisions.md 索引 D-013～D-016 与 reports.review 登记；收尾报告与证据推送 docs/zcode-output/ 供 ChatGPT 独立审查"
+CHANGE history[5].evidence[0]
+  before: "<absent>"
+  after : "docs/zcode-output/reports/20261230_INFRA_WORKFLOW_STATE_YAML_INIT_B2_MERGE_CLOSEOUT_REPORT_v1.md"
+CHANGE history[5].evidence[1]
+  before: "<absent>"
+  after : "docs/zcode-output/evidence/state-yaml-init/closeout/github-consistency.txt"
+CHANGE history[5].evidence[2]
+  before: "<absent>"
+  after : "73458bd51340ed07a45b173af39a32417191f7ad"
+CHANGE history[5].evidence[3]
+  before: "<absent>"
+  after : "8ee97807d85c63805f0cb439cd62c63290a2c46e"
+CHANGE history[5].evidence[4]
+  before: "<absent>"
+  after : "decisions.md"
+CHANGE history[5].timestamp
+  before: "<absent>"
+  after : "2026-12-30T11:01:23+08:00"
+CHANGE task.next_action
+  before: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；待收口审查后 CLOSED；X-001 另立小批；B3／B4 另行接令"
+  after : "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；L-03 合并登记收尾已完成（state.yaml、decisions.md 已登记，收尾报告与证据见 docs/zcode-output/）；待 ChatGPT 收口审查后 CLOSED；X-001 另立小批；B3／B4 另行接令"
+CHANGED_PATHS = 11
+pathdiff exit=0
+
+---- W2 护栏核对（lint／diff-check／unified diff／check-git） ----
+== L03-W2（2026-12-30T11:01:37+08:00）
+写前备份：4cec7e00d7f46aa9ee930b99105a55df9da64a4daba2a085cffbc0ed51295356  95 行
+写后文件：226cf5c58c20c9e9cfce8ce65c4bd70702d1404a043501edac9bca3cab8d7c65  106 行
+PARSERS js-yaml + yaml（双解析一致）
+LINT_OK
+lint exit=0
+CHANGED_PATHS = 11（history 新增 9 条，非 history 变更 2 处）
+DIFF_OK
+diff-check exit=0
+unified diff（应只动意图行）：
+@@ -18,7 +18,7 @@
+-  next_action: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；待收口审查后 CLOSED；X-001 另立小批；B3／B4 另行接令"
++  next_action: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；L-03 合并登记收尾已完成（state.yaml、decisions.md 已登记，收尾报告与证据见 docs/zcode-output/）；待 ChatGPT 收�
+@@ -38,6 +38,7 @@
++        - "独立复审 PR #26（ChatGPT）：复审 v1.1 后裁定 L-01／L-02 修复、L-03 留到合并登记（D-014）；修复提交 73458bd，报告 v1.2 提交 8ee9780（同无落盘报告）@ 690105be8c948fa23c
+@@ -93,3 +94,13 @@
++  - timestamp: "2026-12-30T11:01:23+08:00"
++    actor: "zcode-command"
++    action: "APPROVED"
++    description: "补记（L-03）复审裁决与合并登记收尾：独立复审 v1.1 后裁定 L-01 修复、L-02 修复、L-03 留到合并登记时处理（D-014）；复审遗留小批提交 73458bd，定向整改
++    evidence:
++      - "docs/zcode-output/reports/20261230_INFRA_WORKFLOW_STATE_YAML_INIT_B2_MERGE_CLOSEOUT_REPORT_v1.md"
++      - "docs/zcode-output/evidence/state-yaml-init/closeout/github-consistency.txt"
++      - "73458bd51340ed07a45b173af39a32417191f7ad"
++      - "8ee97807d85c63805f0cb439cd62c63290a2c46e"
++      - "decisions.md"
+对账（--ref＝当前 HEAD 404ef11d48d9594df16f3bfe224f451b5413d5aa）：
+TARGET 404ef11d48d9594df16f3bfe224f451b5413d5aa（--ref 404ef11d48d9594df16f3bfe224f451b5413d5aa）
+MERGE batches.B01 404ef11d IN origin/main
+BATCH batches.B01 status=MERGED implementation_head=8ee97807d85c63805f0cb439cd62c63290a2c46e validated_commit=- reviewed_commit=- merge_commit=404ef11d48d9594df16f3bfe224f451b5413d5aa
+EVIDENCE_SUMMARY CURRENT=0 WHITELIST=0 STALE=0 UNKNOWN=0
+GIT_OK
+check-git exit=0
+
+########## decisions.md 修改（非 state.yaml；同一任务资料目录） ##########
+写前备份：4b9b25bc39578610b2242c4bcd2c14438725bdebf463133aa0b2bd5efd703f95  528 行
+写后文件：c698bd4a0d37af874e36a4216281e167e4356c9e6feac1fdf4c630a1b8e910ce  566 行
+unified diff（索引补 D-013～D-016；文末追加 D-016）：
+--- decisions.md.bak
++++ decisions.md
+@@ -25,6 +25,10 @@
+ | D-010 | 新版工具的落点与既有测试的复跑方式 | APPROVED | 2026-12-29 | 2026-12-29 |  |
+ | D-011 | 本任务自身 state.yaml 的形态 | APPROVED | 2026-12-29 | 2026-12-29 |  |
+ | D-012 | 契约与计划的批准状态记 APPROVED | APPROVED | 2026-12-29 | 2026-12-29 |  |
++| D-013 | X-002（PR #26 新代码重复率超标）采用方案 A | APPROVED | 2026-12-29 | 2026-12-29 |  |
++| D-014 | 复审遗留 L-01／L-02／L-03 的处置 | APPROVED | 2026-12-29 | 2026-12-29 |  |
++| D-015 | PR #26 合并 | APPROVED | 2026-12-30 | 2026-12-30 |  |
++| D-016 | B2 合并登记收尾（L-03） | APPROVED | 2026-12-30 | 2026-12-30 |  |
+ 
+ ---
+ 
+@@ -526,3 +530,37 @@
+ - 决策时间：2026-12-30
+ - 决策依据/证据：本对话用户指令「开始合并」；合并提交 404ef11d48d9594df16f3bfe224f451b5413d5aa（分支尖 8ee97807d85c63805f0cb439cd62c63290a2c46e），回读核验过
+ - 替代决策 ID：
++
++## D-016 - B2 合并登记收尾（L-03）
++
++- 状态：`APPROVED`
++- 提出日期：2026-12-30
++- 提出者：用户（2026-12-30 任务书）／ZCode（登记与核对执行）
++- 涉及批次：B01
++- 关联契约/计划版本：1.0／1.0
++
++### 背景与问题
++
++独立复审遗留 L-03：本地任务资料没有登记定向整改轮与本轮裁决，口径仍是首轮实施；复审裁定留到合并登记时处理（D-014）。PR #26 已于 2026-12-30 合并（D-015），需完成 L-03 并核对最终报告、整改历史与 GitHub 实际提交一致，再发布收尾报告与证据供 ChatGPT 独立审查。
++
++### 可选方案
++
++1. 按用户 2026-12-30 任务书：只补本地 `state.yaml`、`decisions.md` 登记，新增收尾报告与必要证据入 `docs/zcode-output/`（不改 B2 已合并代码），推送 GitHub 供 ChatGPT 独立审查。
++2. 只改本地登记，不另发收尾报告。
++
++### 影响分析
++
++- 选 1：本地任务资料补全定向整改轮与复审裁决的登记（`state.yaml` 的 `reports.review`、`history`，`decisions.md` 索引补齐 D-013～D-016）；收尾报告与证据随 docs-only 任务分支发布 OPEN PR，不改已合并代码，不合并 PR，不启动 B3。
++- 选 2：独立审查方看不到 L-03 的登记与核对证据。
++
++### 建议
++
++选 1。
++
++### 决策结果
++
++- 结果：`按任务书执行方案 1`
++- 决策人：用户（2026-12-30 任务书）
++- 决策时间：2026-12-30
++- 决策依据/证据：用户 2026-12-30 任务书「B2 合并登记收尾（L-03）」；合并提交 404ef11d48d9594df16f3bfe224f451b5413d5aa、最终 PR Head 8ee97807d85c63805f0cb439cd62c63290a2c46e
++- 替代决策 ID：
