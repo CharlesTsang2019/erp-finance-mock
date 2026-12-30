@@ -1,0 +1,286 @@
+--- a/docs/zcode-output/evidence/b03-pilot-wiring/scripts/fm-state.js	（B2 改前＝main 5cf058e 的入库副本）
++++ b/docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js	（B2 扩展后）
+@@ -5,15 +5,35 @@
+ //   node fm-state.js lint       <state.yaml> [--parsers <目录>]
+ //   node fm-state.js diff-check <before.yaml> <after.yaml> --expect <路径1,路径2,...> [--parsers <目录>]
+ //   node fm-state.js check-git  <state.yaml> --repo <仓库根> --ref <当前目标> [--parsers <目录>]
+-//   --repo    要对账的 git 仓库根（check-git 必填）
++//   node fm-state.js init-verify <state.yaml> --task-dir <任务目录> [--repo <仓库根>] [--expect-initial] [--parsers <目录>]
++//   --repo    要对账的 git 仓库根（check-git 必填；init-verify 传了才核对 baseline_tree）
+ //   --ref     当前目标提交（check-git 必填）：被验分支当前 HEAD 的提交号或分支名（取法如 `git -C <仓库根> rev-parse HEAD`；已合并批次传 origin/main）。
+ //             只认这个值，不回退到 implementation_head／merge_commit 等历史记录里的提交号；缺它直接报错（退出 2），不给 CURRENT。
++//   --task-dir     V2.0 任务资料目录（init-verify 必填）：须含 task-contract.md 与 batch-plan.md
++//   --expect-initial  init-verify 专用：另验首次初始化的初始值（/init 写完临时文件与正式文件后各跑一次）
+ //   --parsers 解析器查找起点目录（沿目录向上找 node_modules/.pnpm/node_modules），默认同 --repo，否则取当前目录
+ //
+-// 只读：本脚本不写 state.yaml。history 的追加由 /impl 用 Edit 定点完成，写后再跑本脚本。
++// 只读：本脚本不写 state.yaml，也不写任何别的文件；四个子命令调用的 git 子命令都是只读的（cat-file、rev-parse、merge-base、diff）。
++//      history 的追加由 /impl 用 Edit 定点完成，写后再跑本脚本。
+ // 解析器从仓库的 pnpm 隐藏提升层借用（js-yaml 与 yaml 双引擎，交叉验证），不新增依赖。
+ // git：调用时用 git 可执行文件的绝对路径——启动时只在 PATH 的绝对路径目录里找（跳过空项与相对项），取第一个当前用户可执行的，
+-//      不交给系统按 PATH 查找；解析不到时 check-git 报错退出（退出 2）。lint 与 diff-check 不调用 git，不受影响。
++//      不交给系统按 PATH 查找；解析不到时 check-git 报错退出（退出 2）。lint 与 diff-check 不调用 git，不受影响；
++//      init-verify 只在传了 --repo 且 state 有 baseline_tree 时调用 git。
++//
++// lint 的加性可选字段（V2.0 任务才有；键不出现＝旧文件，不报，行为与以前完全一样）：
++//   task.workflow_version  出现时须为 "2.0"
++//   task.revision          出现时须形如 R1（^R\d+$）
++//   task.baseline_tree     出现时须为映射，且含 tree_oid（40 位小写十六进制）与 ref（字符串或 null）
++//
++// init-verify 的核对（V2.0 任务 state 与任务资料互核；退出码同 lint：0＝通过，1＝有不符，2＝state 解析错误或用法错误）：
++//   身份  task-contract.md 文首 yaml 代码块里的 workflow_version／task_revision ↔ task.workflow_version／task.revision；
++//         task-contract.md 的「- 任务 ID：」行 ↔ task.id。state 缺镜像字段按不符报（init-verify 只服务 V2.0 任务）。
++//   批次  batch-plan.md「批次总览」表的批次键与依赖 ↔ state 的批次键集合与每批依赖（按集合比，不看顺序）。
++//   凭证  history 里 action 为 INITIALIZED 的条目恰好一条。
++//   --expect-initial  task.status 为 READY；批次总览顺序里第一个依赖为空的批次 READY、其余批次 PENDING；
++//                     各批 git 五项全 null、reports 三个数组全空、quality_gates 五项全 PENDING；history 恰一条；baseline_tree 存在。
++//   --repo            baseline_tree.tree_oid 在仓库里存在且是 tree 对象；ref 非 null 时能解析到。
++// 任务资料读不到、取不到或解析失败，一律记为核对不符（INIT_VERIFY_FAIL 逐行给原因），不记为解析错误。
+ //
+ // check-git 的输出与判定：
+ //   TARGET 行＝当前目标 SHA；每批一行 BATCH（状态与四个提交号）；每份已登记的验证／审查证据一行 EVIDENCE <批次>.<字段> <结论>（理由）。
+@@ -38,6 +58,13 @@
+ const HISTORY_KEYS = ['timestamp', 'actor', 'action', 'description', 'evidence'];
+ const SHA_RE = /^[0-9a-f]{40}$/;
+ const BATCH_KEY_RE = /^B\d{2,3}$/;
++// V2.0 加性可选字段的形态与 init-verify 锚定的两份任务资料
++const WORKFLOW_VERSION = '2.0';
++const REVISION_RE = /^R\d+$/;
++const INITIALIZED = 'INITIALIZED';
++const INITIAL_STATUS = 'PENDING';
++const CONTRACT_FILE = 'task-contract.md';
++const PLAN_FILE = 'batch-plan.md';
+ // 纯文档白名单（D-003 首条；范围按 D-010 收紧）：只认 Markdown 文件本身，不按 plans/、docs/ 等目录放行——
+ // 目录里也有 .js／.sh／.json／.yaml 等会影响运行与验证的文件。要放行其他文件须走明确的文件路径白名单并单独决策。
+ const DOC_WHITELIST = (p) => /\.md$/i.test(p);
+@@ -54,13 +81,16 @@
+ 
+ // ---- 参数解析 ----
+ function parseArgs(argv) {
+-  const opt = { _: [], repo: null, expect: null, ref: null, parsers: null };
++  // repoGiven：调用者是否显式传了 --repo（repo 本身总会被缺省成当前目录，不能拿它判断）；init-verify 据此决定要不要核对 baseline_tree
++  const opt = { _: [], repo: null, repoGiven: false, expect: null, ref: null, parsers: null, taskDir: null, expectInitial: false };
+   for (let i = 0; i < argv.length; i++) {
+     const a = argv[i];
+-    if (a === '--repo') opt.repo = argv[++i];
++    if (a === '--repo') { opt.repo = argv[++i]; opt.repoGiven = true; }
+     else if (a === '--expect') opt.expect = argv[++i];
+     else if (a === '--ref') opt.ref = argv[++i];
+     else if (a === '--parsers') opt.parsers = argv[++i];
++    else if (a === '--task-dir') opt.taskDir = argv[++i];
++    else if (a === '--expect-initial') opt.expectInitial = true;
+     else if (a === undefined) fail('选项缺少取值：' + a);
+     else opt._.push(a);
+   }
+@@ -134,8 +164,23 @@
+   if (!['R1', 'R2', 'R3'].includes(t.risk_level)) bad('task.risk_level', '不在枚举内：' + t.risk_level);
+   if (!Array.isArray(t.blockers)) bad('task.blockers', '须为数组');
+   if (t.status === 'BLOCKED' && !(t.blockers?.length)) bad('task.blockers', '任务 BLOCKED 时不得为空');
++  lintTaskOptional(t);
+   return true;
+ }
++// V2.0 加性可选字段（不新增必填键）：键不出现＝旧文件，不报；出现即校验取值形态（显式写 null／空值也算不符，失败关闭）。
++// 放在 task 检查的最后：旧文件不产生任何 finding，findings 的顺序与以前一致
++function lintTaskOptional(t) {
++  if ('workflow_version' in t && t.workflow_version !== WORKFLOW_VERSION) bad('task.workflow_version', '须为字符串 "2.0"（YAML 里要带引号）：' + t.workflow_version);
++  if ('revision' in t && !(typeof t.revision === 'string' && REVISION_RE.test(t.revision))) bad('task.revision', '须形如 R1：' + t.revision);
++  if ('baseline_tree' in t) lintBaselineTree(t.baseline_tree);
++}
++function isTreeOid(v) { return typeof v === 'string' && SHA_RE.test(v); }
++function lintBaselineTree(bt) {
++  if (!isMapping(bt)) { bad('task.baseline_tree', '须为映射'); return; }
++  requireKeys('task.baseline_tree', bt, ['tree_oid', 'ref']);
++  if ('tree_oid' in bt && !isTreeOid(bt.tree_oid)) bad('task.baseline_tree.tree_oid', '须为 40 位小写十六进制 tree 对象号');
++  if ('ref' in bt && !(bt.ref === null || typeof bt.ref === 'string')) bad('task.baseline_tree.ref', '须为字符串或 null');
++}
+ // batches 节：返回 false＝不是非空映射，后面的检查要按批次键逐个进行
+ function lintBatches(doc) {
+   const bs = doc.batches;
+@@ -354,6 +399,181 @@
+   summary('GIT');
+ }
+ 
++// ---- init-verify ----
++// V2.0 任务 state 与任务资料的只读互核。state 先过 dualParse＋lintState（有问题即止），再按身份、批次、凭证三组核对；
++// --expect-initial 另验初始值，--repo 另验 Tree 锚点。任务资料读不到、取不到、解析失败一律记为核对不符（不走 fail），原因逐行给出。
++// 读任务目录里的一份资料（行尾统一成 \n）；读不到返回 null
++function readTaskFile(taskDir, name) {
++  try {
++    return fs.readFileSync(path.join(taskDir, name), 'utf8').replace(/\r\n?/g, '\n');
++  } catch (e) {
++    return null;
++  }
++}
++// 机器识别字段的双解析：与 dualParse 同样两个引擎交叉验证，但失败不退出——返回 null，原因写进 err.msg
++function lenientDualParse(text, P, err) {
++  let a; let b;
++  try { a = P.jsYaml.load(text, { schema: P.jsYaml.DEFAULT_SCHEMA }); } catch (e) { err.msg = 'js-yaml：' + String(e.message).split('\n')[0]; return null; }
++  try { b = P.Yaml.parse(text); } catch (e) { err.msg = 'yaml：' + String(e.message).split('\n')[0]; return null; }
++  if (stable(a) !== stable(b)) { err.msg = '双解析器结果不一致'; return null; }
++  return a;
++}
++// 契约：文首第一个 yaml 围栏块（机器识别字段）与「- 任务 ID：」行，各自核对、互不短路。返回已取到的字段（取不到的不出现）
++const YAML_FENCE_RE = /(?:^|\n)```yaml[ \t]*\n([\s\S]*?)\n```/;
++const TASK_ID_LINE_RE = /^- 任务 ID：(.*)$/;
++// 值去首尾空白；成对反引号只是排版，去掉后再比
++function plain(s) {
++  const v = s.trim();
++  return v.length > 1 && v.startsWith('`') && v.endsWith('`') ? v.slice(1, -1).trim() : v;
++}
++function contractFields(taskDir, P) {
++  const text = readTaskFile(taskDir, CONTRACT_FILE);
++  if (text === null) { bad(CONTRACT_FILE, '读不到（任务目录须含 ' + CONTRACT_FILE + '）'); return null; }
++  const c = {};
++  const m = YAML_FENCE_RE.exec(text);
++  if (!m) bad(CONTRACT_FILE, '取不到机器识别字段（文首须有 yaml 代码块）');
++  else {
++    const err = {}; const doc = lenientDualParse(m[1], P, err);
++    if (doc === null) bad(CONTRACT_FILE, '机器识别字段解析失败（' + err.msg + '）');
++    else if (!isMapping(doc) || typeof doc.workflow_version !== 'string' || typeof doc.task_revision !== 'string') bad(CONTRACT_FILE, '机器识别字段须含字符串键 workflow_version 与 task_revision');
++    else { c.workflow_version = doc.workflow_version; c.task_revision = doc.task_revision; }
++  }
++  const ids = text.split('\n').map((l) => TASK_ID_LINE_RE.exec(l)).filter(Boolean);
++  if (ids.length !== 1) bad(CONTRACT_FILE, '「- 任务 ID：」行须恰好一行，实际 ' + ids.length + ' 行');
++  else c.task_id = plain(ids[0][1]);
++  return c;
++}
++// 批次计划：「批次总览」标题下、下一个标题之前的表。按表头列名定位「批次」与「依赖」两列（列序可变）；数据行的批次键须形如 B01 且不重复；
++// 依赖列「无」＝无依赖，其余按逗号／顿号／分号／斜杠／空白拆分，每个记号须是批次键，否则该批 deps 记 null（已报不符，不参与比对）
++const OVERVIEW_HEADING_RE = /^#{1,6}[ \t]*(?:\d+[.、][ \t]*)?批次总览[ \t]*$/;
++const HEADING_RE = /^#{1,6}[ \t]/;
++const SEPARATOR_CELL_RE = /^[-: ]*$/;
++const DEPS_SPLIT_RE = /[,，、;；/\s]+/;
++const NO_DEPS = '无';
++function cells(row) { return row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((s) => s.trim()); }
++// 批次键与依赖列里的反引号只是排版，去掉后再识别
++function untick(s) { return s.replaceAll('`', ''); }
++function parseDeps(cell, id) {
++  const s = untick(cell).trim();
++  if (!s || s === NO_DEPS) return [];
++  const toks = s.split(DEPS_SPLIT_RE).filter(Boolean);
++  if (!toks.every((x) => BATCH_KEY_RE.test(x))) { bad(PLAN_FILE, '批次 ' + id + ' 的依赖列无法识别（须为「无」或批次键）：' + cell); return null; }
++  return toks;
++}
++// 数据行 → { id, deps }；分隔行（|---|---|）返回 null；批次键不合形记不符并返回 null
++function parsePlanRow(kId, kDep) {
++  return (row) => {
++    const c = cells(row);
++    if (c.every((x) => SEPARATOR_CELL_RE.test(x))) return null;
++    const id = untick(c[kId] || '').trim();
++    if (!BATCH_KEY_RE.test(id)) { bad(PLAN_FILE, '批次总览数据行的批次键须形如 B01：' + (c[kId] || '（空）')); return null; }
++    return { id, deps: parseDeps(c[kDep] || '', id) };
++  };
++}
++function planBatches(taskDir) {
++  const text = readTaskFile(taskDir, PLAN_FILE);
++  if (text === null) { bad(PLAN_FILE, '读不到（任务目录须含 ' + PLAN_FILE + '）'); return null; }
++  const lines = text.split('\n');
++  const h = lines.findIndex((l) => OVERVIEW_HEADING_RE.test(l));
++  if (h < 0) { bad(PLAN_FILE, '找不到「批次总览」标题'); return null; }
++  let end = lines.length;
++  for (let i = h + 1; i < lines.length; i++) { if (HEADING_RE.test(lines[i])) { end = i; break; } }
++  const rows = lines.slice(h + 1, end).filter((l) => l.trim().startsWith('|'));
++  if (rows.length < 2) { bad(PLAN_FILE, '批次总览下没有表（须有表头与数据行）'); return null; }
++  const head = cells(rows[0]);
++  const kId = head.indexOf('批次'); const kDep = head.indexOf('依赖');
++  if (kId < 0 || kDep < 0) { bad(PLAN_FILE, '批次总览表头须含「批次」与「依赖」两列'); return null; }
++  const plan = rows.slice(1).map(parsePlanRow(kId, kDep)).filter(Boolean);
++  if (!plan.length) bad(PLAN_FILE, '批次总览表没有数据行');
++  const ids = plan.map((b) => b.id);
++  ids.filter((id, i) => ids.indexOf(id) !== i).forEach((id) => bad(PLAN_FILE, '批次总览里批次键重复：' + id));
++  return plan;
++}
++// 身份：state 须含镜像字段，且与契约机器字段、契约任务 ID 一致（契约字段取不到的，跳过那一项，不重复报）
++function checkIdentity(t, c) {
++  const hasWv = 'workflow_version' in t; const hasRev = 'revision' in t;
++  if (!hasWv) bad('task.workflow_version', '缺失（V2.0 任务 state 须镜像契约的 workflow_version）');
++  if (!hasRev) bad('task.revision', '缺失（须镜像契约的 task_revision）');
++  if (!c) return;
++  if (hasWv && c.workflow_version !== undefined && t.workflow_version !== c.workflow_version) bad('task.workflow_version', '与契约机器字段不一致：state ' + t.workflow_version + '，契约 ' + c.workflow_version);
++  if (hasRev && c.task_revision !== undefined && t.revision !== c.task_revision) bad('task.revision', '与契约机器字段 task_revision 不一致：state ' + t.revision + '，契约 ' + c.task_revision);
++  if (c.task_id !== undefined && t.id !== c.task_id) bad('task.id', '与契约任务 ID 不一致：state ' + t.id + '，契约 ' + c.task_id);
++}
++// 批次：state 的批次键集合须与批次总览全等；每批依赖按集合相等（不看顺序）
++function sameSet(a, b) { const s = new Set(b); return a.length === b.length && a.every((x) => s.has(x)); }
++function fmtList(a) { return '[' + a.join(', ') + ']'; }
++function checkBatches(doc, plan) {
++  if (!plan) return;
++  const bs = doc.batches; const ids = new Set(Object.keys(bs)); const planIds = new Set(plan.map((b) => b.id));
++  [...ids].filter((id) => !planIds.has(id)).forEach((id) => bad('batches.' + id, '不在批次计划的批次总览里'));
++  [...planIds].filter((id) => !ids.has(id)).forEach((id) => bad(PLAN_FILE, '批次 ' + id + ' 在 state 里没有对应批次'));
++  plan.forEach((b) => {
++    const dep = isMapping(bs[b.id]) ? bs[b.id].dependencies : undefined;
++    if (b.deps !== null && Array.isArray(dep) && !sameSet(b.deps, dep)) bad('batches.' + b.id + '.dependencies', '与批次计划不一致：计划 ' + fmtList(b.deps) + '，state ' + fmtList(dep));
++  });
++}
++// 凭证：INITIALIZED 恰好一条（lint 已保证 history 是非空数组、action 是大写标识符）
++function checkInitialized(doc) {
++  const n = doc.history.filter((e) => e.action === INITIALIZED).length;
++  if (n !== 1) bad('history', 'INITIALIZED 须恰好一条，实际 ' + n + ' 条');
++}
++// 首个可执行批次＝批次总览顺序里第一个依赖为空的批次（不假定是 B01）；没有计划或找不到时返回空值
++function firstExecutable(plan) { return plan?.find((b) => b.deps?.length === 0); }
++// --expect-initial：§3.4 全部初始值＋baseline_tree 存在
++const ALL_GATE_KEYS = GATE_KEYS.concat(['merge_approval']);
++function checkInitial(doc, plan) {
++  const t = doc.task;
++  if (t.status !== 'READY') bad('task.status', '初始须为 READY，实际 ' + t.status);
++  const first = firstExecutable(plan);
++  const readyId = first?.id ?? null;
++  if (plan && !first) bad(PLAN_FILE, '没有依赖为空的批次，不存在首个可执行批次');
++  if (t.current_batch !== readyId) bad('task.current_batch', '首个可执行批次是 ' + (readyId || '（未定）') + '，实际 ' + t.current_batch);
++  Object.keys(doc.batches).forEach((id) => checkInitialBatch('batches.' + id, id, doc.batches[id], readyId));
++  if (!('baseline_tree' in t)) bad('task.baseline_tree', '初始 state 须记录初始化资料 Tree 锚点');
++  if (doc.history.length !== 1) bad('history', '初始 history 须恰好一条，实际 ' + doc.history.length + ' 条');
++}
++function checkInitialBatch(w, id, b, readyId) {
++  if (!isMapping(b)) return;  // lint 已报
++  const want = id === readyId ? 'READY' : INITIAL_STATUS;
++  if (b.status !== want) bad(w + '.status', '初始须为 ' + want + '，实际 ' + b.status);
++  if (!isMapping(b.git) || GIT_KEYS.some((k) => b.git[k] !== null)) bad(w + '.git', '初始须为映射且五项全 null');
++  REPORT_KEYS.forEach((k) => { if (Array.isArray(b.reports?.[k]) && b.reports[k].length) bad(w + '.reports.' + k, '初始须为空数组'); });
++  ALL_GATE_KEYS.forEach((k) => { if (b.quality_gates?.[k] !== INITIAL_STATUS) bad(w + '.quality_gates.' + k, '初始须为 PENDING（不得写 ' + b.quality_gates?.[k] + '）'); });
++}
++// --repo：Tree 锚点。tree_oid 须存在且是 tree 对象；ref 非 null 时须能解析到（只验可解析，不比对解析目标）。
++// ref 来自被校验的文件：形态先过 REF_RE（refs/ 开头、无前导短横与空白）才交给 git——否则以短横开头的取值会被 git 当成选项
++// （rev-parse 有 --output=<file> 这类会写文件的选项），只读就守不住了。形态不符直接记不符，不调用 git
++const REF_RE = /^refs\/[0-9A-Za-z][0-9A-Za-z/_.-]*$/;
++function checkBaselineTree(t, repo) {
++  if (!('baseline_tree' in t)) { out('NOTE task.baseline_tree 缺失，未做 Tree 锚点核对'); return; }
++  const bt = t.baseline_tree;
++  if (!isMapping(bt)) return;  // lint 已报
++  if (isTreeOid(bt.tree_oid) && git(repo, ['cat-file', '-t', bt.tree_oid]).out !== 'tree') bad('task.baseline_tree.tree_oid', '仓库中不存在该 tree 对象：' + bt.tree_oid);
++  if (bt.ref === null) return;
++  if (typeof bt.ref !== 'string' || !REF_RE.test(bt.ref)) bad('task.baseline_tree.ref', '须为 refs/ 开头的完整引用名（只含字母、数字与 / _ . -）：' + bt.ref);
++  else if (git(repo, ['rev-parse', '--verify', '--quiet', bt.ref]).status !== 0) bad('task.baseline_tree.ref', '仓库中解析不到该引用：' + bt.ref);
++}
++function initVerify(file, taskDir, repo, repoGiven, expectInitial, P) {
++  if (!taskDir) fail('init-verify 须传 --task-dir <任务目录>');
++  const { doc } = dualParse(file, P);  // 解析失败时 dualParse 自己报错退出（2）
++  lintState(doc);
++  // lint 有 finding 必须走 summary（逐行 INIT_VERIFY_FAIL＋退出 1）——不能直接 return：那样既无输出又退出 0，坏文件会被当成通过
++  if (findings.length) { summary('INIT_VERIFY'); return; }
++  const dir = path.resolve(taskDir);
++  const contract = contractFields(dir, P);
++  const plan = planBatches(dir);
++  checkIdentity(doc.task, contract);
++  checkBatches(doc, plan);
++  checkInitialized(doc);
++  if (expectInitial) checkInitial(doc, plan);
++  if (repoGiven) checkBaselineTree(doc.task, repo);
++  if (!findings.length) {
++    const first = firstExecutable(plan);
++    out('INIT_VERIFY task=' + doc.task.id + ' workflow_version=' + doc.task.workflow_version + ' revision=' + doc.task.revision + ' batches=' + Object.keys(doc.batches).join(',') + ' first_executable=' + (first ? first.id : '-') + ' history=' + doc.history.length + ' expect_initial=' + (expectInitial ? 'yes' : 'no') + ' baseline_tree=' + (repoGiven ? 'checked' : 'skipped'));
++  }
++  summary('INIT_VERIFY');
++}
++
+ // ---- 入口 ----
+ const opt = parseArgs(process.argv.slice(2));
+ opt.parsers = opt.parsers || opt.repo;
+@@ -361,4 +581,5 @@
+ if (cmd === 'lint' && f1) { const P = loadParsers(opt.parsers); lintState(dualParse(f1, P).doc); out('PARSERS js-yaml + yaml（双解析一致）'); summary('LINT'); }
+ else if (cmd === 'diff-check' && f1 && f2 && opt.expect !== null) { const P = loadParsers(opt.parsers); diffCheck(f1, f2, opt.expect.split(',').map((s) => s.trim()).filter(Boolean), P); }
+ else if (cmd === 'check-git' && f1) { const P = loadParsers(opt.parsers); checkGit(f1, path.resolve(opt.repo), opt.ref, P); }
++else if (cmd === 'init-verify' && f1) { const P = loadParsers(opt.parsers); initVerify(f1, opt.taskDir, path.resolve(opt.repo), opt.repoGiven, opt.expectInitial, P); }
+ else fail('用法见文件头注释');

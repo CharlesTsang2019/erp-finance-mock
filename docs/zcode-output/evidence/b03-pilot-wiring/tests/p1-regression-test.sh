@@ -6,9 +6,9 @@
 # 每条都走 check-git 端到端（临时 git 仓库＋合成 state.yaml），断言最终状态行与汇总行，不停留在函数返回值。
 # 表外补充用例以「Txx（补充）」标出：yml 扩展名、多文件全 .md、多文件里只混一个脚本、证据早于实施提交、--ref 取不到提交号。
 # 用法：bash p1-regression-test.sh [fm-state.js 路径] [仓库根（只借解析器；对账用的是脚本自建的临时 git 仓库）]
-# 两个参数都可省：默认取同目录上一级的 scripts/fm-state.js，仓库根取当前目录所在的仓库。
+# 两个参数都可省：fm-state.js 路径默认取 state-yaml-init 证据目录的正本（自本目录上两级，即 docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js），仓库根取当前目录所在的仓库。
 set -u
-F=${1:-$(cd "$(dirname "$0")/../scripts" && pwd)/fm-state.js}
+F=${1:-$(cd "$(dirname "$0")/../../state-yaml-init/scripts" && pwd)/fm-state.js}
 REPO=${2:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 T=$(mktemp -d /tmp/b03-p1-XXXXXX)
 PASS=0; FAIL=0
@@ -16,7 +16,7 @@ NOW=$(date +%s); ts() { date -d "@$((NOW - 3600))" '+%Y-%m-%dT%H:%M:%S%:z'; }
 ok() { PASS=$((PASS + 1)); echo "PASS $1"; }
 ng() { FAIL=$((FAIL + 1)); echo "FAIL $1 :: $2"; }
 
-echo "== 环境：临时目录 $T；工具 fm-state.js（本地工具目录，入库副本见同目录 scripts/）；Node $(node -v)、git $(git --version | cut -d' ' -f3)"
+echo "== 环境：临时目录 $T；工具 fm-state.js（默认取 state-yaml-init 证据目录的正本；可用参数指定）；Node $(node -v)、git $(git --version | cut -d' ' -f3)"
 # ---------- 临时 git 仓库 ----------
 G=$T/repo; git init -q -b main "$G"; git -C "$G" config user.name tester; git -C "$G" config user.email t@localhost
 cmt() { local msg=$1; git -C "$G" add -A; git -C "$G" commit -q -m "$msg"; git -C "$G" rev-parse HEAD; }

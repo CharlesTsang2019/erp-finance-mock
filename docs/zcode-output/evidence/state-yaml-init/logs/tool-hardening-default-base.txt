@@ -1,0 +1,25 @@
+# 命令：bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh "" <新工具> <仓库根>（基线＝脚本默认的整改前提交；定向整改后重跑）
+# 日期：2026-12-29 19:10:00 +0800；被测工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+
+== 环境：临时目录 /tmp/b03-harden-BStUCF；Node v22.23.1；git 2.47.3
+基线提交 f05e784fab46ecb94ec5ab2bf70b20a6c11b0de8：整改前工具 sha256 2dc32bff2e2afb354ab6c60648768a3e078a66107b72f08e23d416011fa70f02
+整改后工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+提交：C0=482f94d0fe00b5eccae733ca4ddba12c4a30f72e A=43c2e303f3c2bb4298ad07319b35a2290ea0076f B=86c2c46a8d677d94bdad2e113413027f1618272f D=3e3053480319f3fe09de9bed7e6fe6299b67bfef Z=bf34feb456b67fa3e94dcf905aafc426fd0b161c
+语料：基线 1 份＋变体 62 份＋diff-check 用的改后文件 5 份
+== A 差分：每份语料 7 组（lint；diff-check 基线→文件、文件→基线；check-git 的 --ref＝A／D／不存在的分支／不传）
+差分比较 476 组，输出与退出码不同 0 组
+== B 新行为与边界（各条的 PATH 都以真 git 所在目录 /usr/bin 收尾）
+PASS PATH 里没有 git：报错退出 2，不给任何证据结论
+PASS 相对路径项「.」里有同名 git：被跳过，用后面目录里的真 git
+PASS 上一条：当前目录里的同名 git 没有被执行
+PASS 靠前目录里的 git 没有执行权限：被跳过
+PASS 上一条：没有执行权限的同名文件没有被执行
+PASS 靠前目录里的 git 是个目录：被跳过
+PASS 上一条：同名目录没有被执行
+PASS 边界：PATH 靠前的绝对路径目录里放了可执行的同名 git，仍会被选用（加固不覆盖 PATH 目录本身的可信性）
+PASS 上一条：那个同名 git 确实被执行了
+PASS 对照（整改前的工具）：同一 PATH 下会执行「.」里的同名 git——相对路径项的 PATH 劫持可复现
+PASS 上一条：当前目录里的同名 git 确实被执行了
+RESULT PASS=11 FAIL=0 DIFF=476 DIFF_MISMATCH=0
+
+# 退出码：0

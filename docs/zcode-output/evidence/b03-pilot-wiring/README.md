@@ -10,7 +10,7 @@
 ## 说明
 
 - 被改造的命令位于仓库本地 `.zcode/commands/`（不入库）。本目录以「改前→改后 unified diff」公开改动；diff 标签用仓库相对路径＋版本括注。
-- 校验脚本与测试的入库副本可直接在本仓检出里复跑（默认参数不带任何本机路径）：
+- 测试的入库副本可直接在本仓检出里复跑（默认参数不带任何本机路径）。校验脚本已不在本目录（见下方清单），测试脚本默认使用新正本 `docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js`，也可以用参数指定：
 
 ```bash
 bash docs/zcode-output/evidence/b03-pilot-wiring/tests/state-lifecycle-test.sh
@@ -18,7 +18,7 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/p1-regression-test.sh
 bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh
 ```
 
-- **哪些记录属于哪一轮**：`scripts/` 与 `tests/` 下是**当前版本**（已含 P1 修订与质量门禁整改）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`；质量门禁整改轮的记录在 `sonar/`。
+- **哪些记录属于哪一轮**：`tests/` 下是**当前版本**（已含 P1 修订、质量门禁整改，以及默认工具路径改指新正本）；根下的日志与快照（`lifecycle-test.txt`、`self-check.txt`、`state-write.txt`、`state.yaml.snapshot`、`diffs/*.b03.diff`）是**修订前**的实施记录，原样保留、未覆盖，对应实施完成提交 `ee9b9d3`（当时的脚本版本见该提交）；P1 修订轮的全部记录在 `p1-revision/`；Q-105 修订轮的记录在 `q105/`；质量门禁整改轮的记录在 `sonar/`。
 
 ## 文件清单（实施轮，修订前）
 
@@ -37,7 +37,7 @@ bash docs/zcode-output/evidence/b03-pilot-wiring/tests/tool-hardening-test.sh
 
 | 文件 | 内容 |
 |---|---|
-| `scripts/fm-state.js` | state.yaml 只读校验工具（lint／diff-check／check-git），已含 P1 修订：`check-git` 的 `--ref` 必填、不回退历史提交号；纯文档白名单只认 `*.md`。质量门禁整改轮做了小范围改写（行为不变，git 改为用解析出的绝对路径调用；差分证明见 `sonar/`） |
+| `scripts/fm-state.js`（已删除） | 原为 state.yaml 只读校验工具（lint／diff-check／check-git）的入库副本，含 P1 修订与质量门禁整改。正本自 state.yaml 初始化机制 B2（PR #26）起是 `docs/zcode-output/evidence/state-yaml-init/scripts/fm-state.js`：本副本的加性超集，三项子命令行为不变（差分见该目录的 README）。本副本与正本逐段重复，已删除；删除前的版本留在 git 历史（如提交 `5cf058e4edd404ac6e9310a9e0d03191e878e217` 的同路径），`tests/tool-hardening-test.sh` 的差分基线仍从这里取 |
 | `tests/state-lifecycle-test.sh` | 生命周期测试：合成任务＋临时 git 仓库，正向写入点全过、反向用例全拦（55 条） |
 | `tests/p1-regression-test.sh` | P1 反向测试：T01～T19 及补充、对照用例（28 条），全部走 `check-git` 端到端 |
 | `tests/self-check.sh`、`tests/kept.py` | 命令文本自检（35 条）：以 Q-105 修订前的命令文本为基线，`/verify`、`/review` 各恰好改一行且只有白名单括注，其余三条命令零变化（P1 轮的断言与日志见 `p1-revision/`） |

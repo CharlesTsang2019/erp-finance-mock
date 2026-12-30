@@ -3,10 +3,10 @@
 #   写前备份与写后文件的 sha256 与行数；lint；diff-check（变更路径须与意图一一对应、history 只追加、整行注释不丢）；
 #   unified diff（看是否只动意图行）；check-git 对账（--ref 传当前 HEAD，不回退到历史记录里的提交号）。
 # 用法：bash state-write-check.sh <标签> <改前备份.yaml> <改后.yaml> <意图路径,逗号分隔> [fm-state.js 路径] [仓库根]
-# 两个可选参数默认取同目录上一级的 scripts/fm-state.js 与当前目录所在的仓库。
+# 两个可选参数都可省：fm-state.js 路径默认取 state-yaml-init 证据目录的正本（自本目录上两级），仓库根取当前目录所在的仓库。
 set -u
 L=$1; BAK=$2; S=$3; EXP=$4
-F=${5:-$(cd "$(dirname "$0")/../scripts" && pwd)/fm-state.js}
+F=${5:-$(cd "$(dirname "$0")/../../state-yaml-init/scripts" && pwd)/fm-state.js}
 R=$(cd "${6:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}" && pwd)
 case $BAK in /*) ;; *) BAK=$PWD/$BAK;; esac
 case $S in /*) ;; *) S=$PWD/$S;; esac

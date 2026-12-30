@@ -1,0 +1,189 @@
+# 命令：bash docs/zcode-output/evidence/state-yaml-init/tests/b2-tool-extension-test.sh（B2 新测试；定向整改后含 F 段重跑）
+# 日期：2026-12-29 19:11:09 +0800；被测工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+
+== 环境：临时目录 /tmp/init-b2-4AwYLq；Node v22.23.1；git 2.47.3
+基线提交 5cf058e4edd404ac6e9310a9e0d03191e878e217：改前工具 sha256 6d0387fd87c8728e4436118579fb08c82a193b361efec718bdedefa14b626713
+被测工具 sha256 5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+Tree 快照 f7051bf7946febcbf53ba3efd5f75d6c8a41703d（引用 refs/zcode/task-baselines/synth-001/R1）；提交 C0=cdabf991f3a0dde5f7b6c1a8bbd49a260653f199
+== A 新键 lint（合法＝OK；畸形＝FAIL 且指明位置；旧工具对同一批畸形文件 OK）
+PASS A01 workflow_version 为 "1.0"：FAIL 并指明位置
+PASS A01（对照）旧工具：OK
+PASS A02 workflow_version 不带引号（数字）：FAIL
+PASS A02（对照）旧工具：OK
+PASS A03 workflow_version 显式为空：FAIL（失败关闭）
+PASS A03（对照）旧工具：OK
+PASS A04 revision 为 "R"：FAIL
+PASS A04（对照）旧工具：OK
+PASS A05 revision 为数字：FAIL
+PASS A05（对照）旧工具：OK
+PASS A06 revision 小写：FAIL
+PASS A06（对照）旧工具：OK
+PASS A07 revision 为 R12：OK
+PASS A08 baseline_tree 为 null：FAIL 须为映射
+PASS A08（对照）旧工具：OK
+PASS A09 baseline_tree 为字符串：FAIL 须为映射
+PASS A09（对照）旧工具：OK
+PASS A10 baseline_tree 缺 ref 键：FAIL 缺少键
+PASS A10（对照）旧工具：OK
+PASS A11 tree_oid 大写：FAIL
+PASS A11（对照）旧工具：OK
+PASS A12 tree_oid 39 位：FAIL
+PASS A12（对照）旧工具：OK
+PASS A13 tree_oid 是模板占位串：FAIL
+PASS A13（对照）旧工具：OK
+PASS A14 ref 为数字：FAIL 须为字符串或 null
+PASS A14（对照）旧工具：OK
+PASS A15 ref 为 null（引用建立失败的降级形态）：OK
+PASS A16 新旧错误并存：先旧 finding、后新键 finding、末行条数
+== B 差分：B03 真实快照与含合法新键的 V2.0 文件，每份 7 组；真实快照另加一组对真实仓库的 check-git
+差分比较 15 组，输出与退出码不同 0 组
+== C init-verify 正向
+PASS C01 基本：身份、批次、凭证全对
+PASS C01 结论行：任务身份、批次、首个可执行批次、参数开关如实
+PASS C02 --repo：tree_oid 与 ref 都在仓库里
+PASS C02 结论行：baseline_tree=checked
+PASS C03 --expect-initial：§3.4 初始值全对
+PASS C04 --expect-initial --repo：/init 安装后的调用组合
+PASS C05 首个可执行批次是 B02（不假定 B01）
+PASS C05 结论行：first_executable=B02
+PASS C06 引用建立失败的降级形态（ref 为 null，tree_oid 仍有效）
+PASS C07 无 baseline_tree 的 V2.0 state：--repo 下给 NOTE、不算错
+PASS C07 NOTE 行如实说明未核对
+PASS C08 初始化之后的状态：基本核对通过（INITIALIZED 仍恰一条）
+PASS C08 同一状态加 --expect-initial：不再是初始值，FAIL
+PASS C09 批次总览列序互换（依赖列在前）：按表头列名定位，仍通过
+PASS C10 依赖按集合比（state 与计划顺序不同）：通过
+PASS C11 契约任务 ID 带反引号：去排版后再比，通过
+PASS C12 任务资料为 CRLF 行尾：通过
+PASS C13 依赖列带反引号与半角逗号：通过
+PASS C14 三位批次键 B103／B104：通过
+== D init-verify 反向（每项都被拦下并指明原因）
+PASS D01 缺 task-contract.md
+PASS D02 契约没有 yaml 代码块（机器识别字段）
+PASS D03 机器识别字段解析失败：记为核对不符（退出 1），不是解析错误
+PASS D04 机器识别字段是列表
+PASS D05 契约 workflow_version 不带引号（数字）
+PASS D06 契约缺 task_revision
+PASS D07 契约 workflow_version 是 "1.0"：与 state 镜像不一致
+PASS D08 契约 task_revision 是 R2
+PASS D09 契约任务 ID 是别的任务
+PASS D10 契约没有任务 ID 行
+PASS D11 契约任务 ID 行有两行（有歧义）
+PASS D12 缺 batch-plan.md
+PASS D13 批次计划没有「批次总览」标题
+PASS D14 批次总览下没有表（表头与数据行都删掉）
+PASS D15 表头没有「依赖」列
+PASS D16 数据行批次键不合形
+PASS D17 批次键重复
+PASS D18 依赖列不是批次键（「前一批」）
+PASS D19 state 有计划里没有的批次
+PASS D20 state 缺计划里的批次
+PASS D21 state 的依赖与计划不一致
+PASS D22 history 没有 INITIALIZED
+PASS D23 history 有两条 INITIALIZED
+PASS D24 旧式 state（没有镜像字段）：init-verify 报缺失
+PASS D24 同时报 revision 缺失
+PASS D24 对照：同一旧式文件 lint 通过（旧文件行为不变）
+PASS D25 state 的新键不合形：先被 lint 拦下
+PASS D26 state 解析失败：退出 2（沿用 dualParse）
+PASS D27 --expect-initial：任务不是 READY
+PASS D28 --expect-initial：当前批次指向 B02（lint 能过，首个可执行批次其实是 B01）
+PASS D29 --expect-initial：两个批次 READY
+PASS D30 --expect-initial：登记了提交号
+PASS D31 --expect-initial：报告数组非空
+PASS D32 --expect-initial：闸写成 NOT_REQUIRED
+PASS D33 --expect-initial：merge_approval 写成 NOT_REQUIRED
+PASS D34 --expect-initial：history 有两条
+PASS D35 --expect-initial：缺 baseline_tree
+PASS D36 --expect-initial：没有依赖为空的批次（B01 与 B02 互为依赖）
+PASS D37 --expect-initial：git 为 null——先被 lint 拦下（缺少键），同样退出 1
+PASS D38 --repo：tree_oid 在仓库里不存在
+PASS D39 --repo：tree_oid 是提交号（不是 tree）
+PASS D40 --repo：ref 解析不到
+PASS D41 --repo：ref 是选项形态（--output=<文件>）：形态不符即拦下，不交给 git
+PASS D41 注入目标文件不存在（工具没有写文件）
+PASS D42 ref 是短横开头（-h）：同样拦下
+PASS D43 缺 --task-dir：用法错误，退出 2
+PASS D44 缺 state.yaml 参数：用法错误，退出 2
+PASS D45 --repo 指向非 git 目录：tree_oid 核不过（失败关闭）
+PASS D46 lint 不过的 state（与本命令自己的检查无关的枚举错）：逐行 INIT_VERIFY_FAIL＋退出 1，不得静默退出 0
+PASS D47 批次总览只有表头、没有数据行
+== F 定向整改（Q-001 引用与 tree_oid 一致性；Q-002 版本与目标分支；Q-003 INITIALIZED 证据）
+PASS F01 Q-001 反向：ref 解析到另一棵 tree（能解析，但不是 tree_oid）
+PASS F01 只报这一条（tree_oid 本身在仓库里）
+PASS F02 Q-001 边界：同一文件不传 --repo → 不核 Tree 锚点
+PASS F03 Q-001 反向：ref 指向分支 refs/heads/main（提交的 tree 不是资料 tree）
+PASS F03 恰一条
+PASS F04 Q-001 正向：ref 经提交间接锚定，该提交的 tree 恰为 tree_oid → 通过
+PASS F04 结论行：baseline_tree=checked
+PASS F05 Q-001 正向：带注解标签指向 tree（解析到底才是 tree）→ 通过
+PASS F06 Q-001 正向：符号引用跟随到 tree_oid → 通过
+PASS F07 Q-001 反向：ref 指向 blob（能解析，到不了 tree）
+PASS F07 恰一条（不报成「解析不到该引用」）
+PASS F08 Q-001 降级：ref 为 null 且 tree_oid 不存在 → 只报 tree_oid 一条，不去解析引用
+PASS F08 恰一条（降级规则保留）
+PASS F09 Q-001 反向：tree_oid 不存在、引用能解析 → 引用一致性照样核，两条都报
+PASS F09 两条（tree_oid 不存在＋引用不一致）
+PASS F10 Q-002 反向：契约版本 2.0，state 是 1.0
+PASS F10 恰一条
+PASS F11 Q-002 反向：state 的 contract_version 是数字（不带引号），资料里是字符串 → 不等，消息里看得出类型
+PASS F11 两条（契约版本与计划的对应契约版本都核出）
+PASS F12 Q-002 反向：计划版本 1.1，state 是 1.0
+PASS F12 恰一条
+PASS F13 Q-002 反向：计划的对应契约版本 2.0，state 的 contract_version 是 1.0
+PASS F13 恰一条（契约自身的版本行仍一致）
+PASS F14 Q-002 反向：契约与计划一起改成 2.0，state 没跟 → 契约、计划两处都报
+PASS F14 契约版本一处也报
+PASS F14 两条
+PASS F15 Q-002 正向：契约、计划、state 的契约版本一起改成 2.0 → 通过
+PASS F16 Q-002 反向：契约文首没有「契约版本」行
+PASS F16 恰一条
+PASS F17 Q-002 反向：「契约版本」行不在文首引用块（挪到文末）→ 不认（只认规范位置，不全文搜索）
+PASS F18 Q-002 反向：文首引用块里「契约版本」有两行（歧义）
+PASS F19 Q-002 反向：「契约版本」取值为空
+PASS F20 Q-002 反向：计划没有「计划版本」行
+PASS F21 Q-002 反向：「计划版本」取值为空
+PASS F22 Q-002 反向：计划没有「对应契约版本」行
+PASS F23 Q-002 反向：「对应契约版本」取值为空
+PASS F24 Q-002 正向：契约目标分支带括注说明（真实语料写法），分支名与 state 一致 → 通过
+PASS F25 Q-002 正向：目标分支带反引号排版 → 通过
+PASS F26 Q-002 正向：反引号后跟括注 → 通过
+PASS F27 Q-002 正向：契约没有「- 目标分支：」规范字段 → 目标分支与源分支都不核，正文出现别的分支名也不报
+PASS F28 Q-002 反向：契约目标分支是 develop，state 是 main
+PASS F28 恰一条
+PASS F29 Q-002 反向：带括注的 develop 仍判不等（括注不参与，分支名才是取值）
+PASS F30 Q-002 反向：state 自己把说明写进了分支名 → 与契约的 main 不等
+PASS F31 Q-002 反向：契约「目标分支」有两行（歧义）
+PASS F32 Q-002 反向：「目标分支」取值为空（未载明）
+PASS F33 Q-002 反向：「目标分支」只有括注、没有分支名
+PASS F34 Q-002 反向：正文别处出现 main，但「目标分支」行是 develop → 以字段行为准，报不一致（不全文搜索）
+PASS F34 恰一条
+PASS F35 Q-003 正向：三份资料齐全，另有 Tree 引用与分支名，顺序任意 → 通过
+PASS F36 Q-003 正向：证据条目带反引号排版 → 通过
+PASS F37 Q-003 反向：缺 decisions.md
+PASS F37 恰一条
+PASS F38 Q-003 反向：只剩 task-contract.md → 报缺两份
+PASS F39 Q-003 反向：evidence 为空数组 → 三份都缺
+PASS F40 Q-003 反向：evidence 为 null → 先被 lint 拦下（须为数组），退出 1
+PASS F41 Q-003 反向：条目是空白串 → 该条无效
+PASS F41 同时报缺 decisions.md
+PASS F41 两条
+PASS F42 Q-003 反向：写成路径不算（凭证按文件名引用）
+PASS F43 Q-003 反向：文件名写错
+PASS F44 Q-003 反向：证据列了 decisions.md，但任务目录里没有这个文件 → 证据无效
+PASS F44 恰一条（列了但文件不在）
+PASS F45 Q-003 反向：task-contract.md 不在 → 读不到＋证据无效
+PASS F45 证据无效也报
+PASS F45 两条
+PASS F46 Q-003 正向：非 INITIALIZED 条目的 evidence 为空 → 不受检（只核 INITIALIZED）
+PASS F47 Q-003 反向：条目不是字符串 → 先被 lint 拦下
+== E 只读断言：四个子命令跑过之后，任务目录、临时仓库、真实仓库零变化
+PASS E01 快照已取：任务目录 4 个文件
+PASS E02 任务目录（state.yaml 与三份资料）逐字节零变化
+PASS E03 临时仓库（工作树、索引、引用、对象库，共 40 个文件）逐字节零变化
+PASS E04 真实仓库：工作树状态、HEAD、引用零变化
+PASS E05 源码不含写文件调用（fs.write*／mkdir／unlink／rename／open 等 0 处）
+PASS E06 git 子命令只有 cat-file、diff、merge-base、rev-parse（全部只读）
+RESULT PASS=172 FAIL=0 DIFF=15 DIFF_MISMATCH=0
+
+# 退出码：0
