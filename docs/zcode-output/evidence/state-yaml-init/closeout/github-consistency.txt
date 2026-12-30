@@ -1,0 +1,109 @@
+# state.yaml 首次初始化机制 B2：合并登记收尾（L-03）一致性核对
+# 生成时间：2026-12-30T11:06:22+08:00
+# 环境：v22.23.1；git version 2.47.3；gh 2.108.0
+# 核对基准：main＝origin/main＝404ef11d48d9594df16f3bfe224f451b5413d5aa；PR #26 最终 Head＝8ee97807d85c63805f0cb439cd62c63290a2c46e；基线＝5cf058e4edd404ac6e9310a9e0d03191e878e217
+
+== 1. PR #26 状态（gh pr view，只读） ==
+state=MERGED mergeCommit=404ef11d48d9594df16f3bfe224f451b5413d5aa headRefOid=8ee97807d85c63805f0cb439cd62c63290a2c46e headRefName=feat/state-yaml-init-b2 baseRefName=main mergedAt=2026-12-30T00:45:14Z pr=#26
+
+== 2. 本地引用 ==
+main=404ef11d48d9594df16f3bfe224f451b5413d5aa
+origin/main=404ef11d48d9594df16f3bfe224f451b5413d5aa
+PR_HEAD=8ee97807d85c63805f0cb439cd62c63290a2c46e 存在=commit
+MERGE=404ef11d48d9594df16f3bfe224f451b5413d5aa 存在=commit
+BASE=5cf058e4edd404ac6e9310a9e0d03191e878e217 存在=commit
+
+== 3. 合并提交双亲、树相等与祖先关系 ==
+404ef11d48d9594df16f3bfe224f451b5413d5aa 5cf058e4edd404ac6e9310a9e0d03191e878e217 8ee97807d85c63805f0cb439cd62c63290a2c46e
+tree(MERGE)=9f68b1225efa733bc8dadb1b43b6716a5f7e5891
+tree(MERGE^1)=7b4693e93857bb842ca29e15e691e27b280c71af
+tree(MERGE^2)=9f68b1225efa733bc8dadb1b43b6716a5f7e5891
+tree(PR_HEAD)=9f68b1225efa733bc8dadb1b43b6716a5f7e5891
+MERGE^2=8ee97807d85c63805f0cb439cd62c63290a2c46e
+diff PR_HEAD..MERGE 文件数=0
+PR_HEAD 在 origin/main 历史内：是
+MERGE 在 origin/main 历史内：是
+BASE 是 PR_HEAD 祖先：是
+
+== 4. PR #26 提交清单（5cf058e4edd404ac6e9310a9e0d03191e878e217..8ee97807d85c63805f0cb439cd62c63290a2c46e 与 gh commits 对照） ==
+git rev-list --reverse 5cf058e4edd404ac6e9310a9e0d03191e878e217..8ee97807d85c63805f0cb439cd62c63290a2c46e：
+  622ec2abeb0fb9a22ce5ff85e611d208cc616afb feat: state.yaml 校验工具新增 init-verify 与 V2.0 加性字段校验
+  37b6b88100255fb468476f5780e21600c19037ad docs: 新增 state.yaml 初始化机制 B2 工具扩展实施报告
+  daea9949be4c08f15c77ed7a9284cc5c2ef24407 fix: init-verify 严格核验 Tree 引用、版本分支与初始化证据
+  45537deb601e4f1a35846daef673fbc2c7f75770 fix: 消除定向整改新代码的 SonarCloud 问题
+  51c24c2efa65674aa0a534cccc7ed482f80b1675 docs: 新增 B2 工具扩展批定向整改报告并更新证据说明
+  f5d3301464eccdc1c28b8f6126e84d705938e338 fix: 删除 B03 证据目录的旧校验脚本副本并改注 README，消除新代码重复
+  690105be8c948fa23ccad4a095e7161d6478d2fe docs: 定向整改报告升 v1.1，增补 X-002 小批的复跑与门禁实测
+  73458bd51340ed07a45b173af39a32417191f7ad fix: B03 既有测试默认使用新的校验脚本正本，并修正证据目录说明
+  8ee97807d85c63805f0cb439cd62c63290a2c46e docs: 定向整改报告升 v1.2，增补复审遗留 L-01／L-02 小批的验证与门禁实测
+GH_PR_COMMITS_MATCH=9
+
+== 5. 报告与任务资料引用的提交核对 ==
+  622ec2ab 存在=commit 在PR_HEAD历史内=是 文件数=13 标题=feat: state.yaml 校验工具新增 init-verify 与 V2.0 加性字段校验
+  37b6b881 存在=commit 在PR_HEAD历史内=是 文件数=2 标题=docs: 新增 state.yaml 初始化机制 B2 工具扩展实施报告
+  daea9949 存在=commit 在PR_HEAD历史内=是 文件数=10 标题=fix: init-verify 严格核验 Tree 引用、版本分支与初始化证据
+  45537deb 存在=commit 在PR_HEAD历史内=是 文件数=10 标题=fix: 消除定向整改新代码的 SonarCloud 问题
+  51c24c2e 存在=commit 在PR_HEAD历史内=是 文件数=3 标题=docs: 新增 B2 工具扩展批定向整改报告并更新证据说明
+  f5d33014 存在=commit 在PR_HEAD历史内=是 文件数=2 标题=fix: 删除 B03 证据目录的旧校验脚本副本并改注 README，消除新代码重复
+  690105be 存在=commit 在PR_HEAD历史内=是 文件数=1 标题=docs: 定向整改报告升 v1.1，增补 X-002 小批的复跑与门禁实测
+  73458bd5 存在=commit 在PR_HEAD历史内=是 文件数=7 标题=fix: B03 既有测试默认使用新的校验脚本正本，并修正证据目录说明
+  8ee97807 存在=commit 在PR_HEAD历史内=是 文件数=1 标题=docs: 定向整改报告升 v1.2，增补复审遗留 L-01／L-02 小批的验证与门禁实测
+
+== 6. 报告最终版本与 GitHub 合并态一致 ==
+实施报告：创建提交=37b6b88；后续修改提交=51c24c2 
+实施报告 main sha256=eb35924822812462499a53b4b7f2dd621ea62d398b59e7a945d91f127cbacdad 工作树 sha256=eb35924822812462499a53b4b7f2dd621ea62d398b59e7a945d91f127cbacdad
+定向整改报告：提交历史=51c24c2 690105b 8ee9780 
+定向整改报告 8ee9780 sha256=2085aea68c8b8a5091a172ed219ceb5b38e09eac8e70aae8bd9e4eae74bb19de main sha256=2085aea68c8b8a5091a172ed219ceb5b38e09eac8e70aae8bd9e4eae74bb19de 工作树 sha256=2085aea68c8b8a5091a172ed219ceb5b38e09eac8e70aae8bd9e4eae74bb19de
+定向整改报告版本行=| 版本 | v1.2（DRAFT，待最终验收）。v1＝定向整改；v1.1 增补 X-002 小批（§5.5）；v1.2 增补复审
+
+== 7. 工具 sha256、本机副本与日志结论行 ==
+证据正本工具 sha256=5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7
+本机运行副本 sha256=5ec4e2da0a299b228edfef36b463ac222b8c04ae99a1c3e4fe8559decc8f60f7（与证据正本一致=是）
+入库日志结论行：
+b2-tool-extension-test.txt:RESULT PASS=172 FAIL=0 DIFF=15 DIFF_MISMATCH=0
+p1-regression-test.txt:RESULT PASS=28 FAIL=0 TOTAL=28
+self-check.txt:RESULT PASS=35 FAIL=0 TOTAL=35
+state-lifecycle-test.txt:RESULT PASS=55 FAIL=0 TOTAL=55
+tool-hardening-default-base.txt:RESULT PASS=11 FAIL=0 DIFF=476 DIFF_MISMATCH=0
+tool-hardening-diff-base-main.txt:RESULT PASS=9 FAIL=2 DIFF=476 DIFF_MISMATCH=0
+
+== 8. 本地 state.yaml 关键字段（与 GitHub 对照） ==
+  status: "MERGED" # PLANNING | PENDING_APPROVAL | READY | IN_PROGRESS | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+  next_action: "B01 已合并（PR #26，合并提交 404ef11d，2026-12-30）；L-03 合并登记收尾已完成（state.yaml、decisions.md 已登记，收尾报告与证据见 docs/zcode-output/）；待 ChatGPT 收口审查后 CLOSED；X-001 另立小批；B3／B4 另行接令"
+    status: "MERGED" # PENDING | READY | IMPLEMENTING | IMPLEMENTED | VERIFYING | REVIEWING | REWORK | BLOCKED | READY_TO_MERGE | MERGED | CLOSED | CANCELLED
+      baseline_commit: "5cf058e4edd404ac6e9310a9e0d03191e878e217"
+      implementation_head: "8ee97807d85c63805f0cb439cd62c63290a2c46e"
+      merge_commit: "404ef11d48d9594df16f3bfe224f451b5413d5aa"
+      implementation:
+      verification: []
+      review:
+      implementation: "PASSED" # NOT_REQUIRED | PENDING | RUNNING | PASSED | FAILED | BLOCKED | STALE
+      verification: "NOT_REQUIRED"
+      review: "PENDING"
+      merge_approval: "APPROVED" # PENDING | APPROVED | REJECTED | NOT_REQUIRED
+state.yaml sha256=226cf5c58c20c9e9cfce8ce65c4bd70702d1404a043501edac9bca3cab8d7c65 行数=106
+state.yaml 引用提交存在性：
+  37b6b881 存在=commit
+  404ef11d 存在=commit
+  45537deb 存在=commit
+  5cf058e4 存在=commit
+  622ec2ab 存在=commit
+  690105be 存在=commit
+  73458bd5 存在=commit
+  8ee97807 存在=commit
+  daea9949 存在=commit
+  f5d33014 存在=commit
+
+== 9. 本地 decisions.md 索引与决策条目 ==
+索引行数=16 条目数=16
+| D-013 | X-002（PR #26 新代码重复率超标）采用方案 A | APPROVED | 2026-12-29 | 2026-12-29 |  |
+| D-014 | 复审遗留 L-01／L-02／L-03 的处置 | APPROVED | 2026-12-29 | 2026-12-29 |  |
+| D-015 | PR #26 合并 | APPROVED | 2026-12-30 | 2026-12-30 |  |
+| D-016 | B2 合并登记收尾（L-03） | APPROVED | 2026-12-30 | 2026-12-30 |  |
+decisions.md sha256=c698bd4a0d37af874e36a4216281e167e4356c9e6feac1fdf4c630a1b8e910ce 行数=566
+
+== 10. 改动面（任务分支相对 main 仅新增 docs/zcode-output/ 材料） ==
+当前分支=feat/state-yaml-init-b2-closeout
+## feat/state-yaml-init-b2-closeout
+?? docs/zcode-output/evidence/state-yaml-init/closeout/
+?? docs/zcode-output/reports/20261230_INFRA_WORKFLOW_STATE_YAML_INIT_B2_MERGE_CLOSEOUT_REPORT_v1.md
