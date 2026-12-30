@@ -345,8 +345,8 @@ if book.enabledPeriod != target id:
 | 仓库 | `CharlesTsang2019/erp-finance-mock` |
 | 分支 | `feat/bench-m6-kimi` |
 | 报告路径 | `docs/zcode-output/reports/benchmark/P03_KIMI_SURVEY.md` |
-| 报告初版提交 SHA | 待提交后回填；最终分支尖以 PR 回读为准 |
-| PR 地址 | 待创建后以 `CharlesTsang2019/erp-finance-mock#PR号` 简写回填 |
+| 报告初版提交 SHA | `ce2150a37661df281ee53ee78c9b808caa2a29fb`；发布记录补充提交及最终分支尖以 PR 回读为准 |
+| PR 地址 | `CharlesTsang2019/erp-finance-mock#34`（GitHub PR 简写，目标 `main`，OPEN） |
 | 合并状态 | 按任务要求保持 OPEN、不合并；合并须另行授权 |
 
 最终分支尖、完整 PR 链接及本地/GitHub 一致性核验登记在本地方案批次报告与交付信息中，避免在文件内部写入无法自指的最终提交哈希。
