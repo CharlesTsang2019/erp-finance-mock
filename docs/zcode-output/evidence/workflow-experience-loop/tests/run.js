@@ -45,7 +45,13 @@ const WRITE_METHODS = new Set([
   'opendir',
   'createWriteStream',
 ]);
-/** 捕获 fs 成员调用与 Sync 后缀调用，方法名交给 WRITE_METHODS 判定，避免超长交替正则。 */
+/**
+ * 捕获 fs 成员调用与 Sync 后缀调用，方法名交给 WRITE_METHODS 判定，避免超长交替正则。
+ * 覆盖边界：只认字面量 fs.／fs.promises. 成员调用与 *Sync( 后缀调用；
+ * 漏检：解构赋值、别名、require('node:fs').xxx 直调、shell 重定向（execSync('… > f')）；
+ * 误报：fs.openSync(p,'r') 等只读调用（open／opendir 在方法表，不区分读写模式）。
+ * 对脚本现有写法（const fs = require('node:fs') ＋ fs.xxxSync）够用；回归保护靠 WRITE_CALL_SAMPLES 自检样例。
+ */
 const CALL_RE = /\bfs(?:\.promises)?\.([A-Za-z]+)\s*\(|\b([A-Za-z]+Sync)\s*\(/g;
 
 function findWriteCalls(source) {
@@ -53,10 +59,17 @@ function findWriteCalls(source) {
   for (const match of source.matchAll(CALL_RE)) {
     const name = match[1] || match[2];
     const base = name.endsWith('Sync') ? name.slice(0, -4) : name;
-    if (WRITE_METHODS.has(base) || WRITE_METHODS.has(name)) hits.push(name);
+    if (WRITE_METHODS.has(base)) hits.push(name);
   }
   return hits;
 }
+
+/** 自检样例（两写一读）：防日后改正则或方法表后断言空转仍报 PASS。 */
+const WRITE_CALL_SAMPLES = [
+  { source: "fs.writeFileSync('x', 'y');", hits: ['writeFileSync'] },
+  { source: "fs.promises.writeFile('x', 'y');", hits: ['writeFile'] },
+  { source: "const text = fs.readFileSync('x', 'utf8');", hits: [] },
+];
 
 function fixture(name) {
   return path.join(FIXTURES, name);
@@ -88,6 +101,8 @@ const LINT_CASES = [
   { name: 'finding-invalid', fixture: 'finding-invalid.md', exit: 1, codes: ['L20'] },
   { name: 'settle-invalid', fixture: 'settle-invalid.md', exit: 1, codes: ['L22'] },
   { name: 'missing-heading', fixture: 'missing-heading.md', exit: 2 },
+  { name: 'meta-dup', fixture: 'meta-dup.md', exit: 1, codes: ['L01'] },
+  { name: 'verified-format', fixture: 'verified-format.md', exit: 1, codes: ['L14', 'L19'] },
 ];
 const USAGE_CASES = [
   { name: 'usage-no-args', args: [], exit: 2 },
@@ -103,6 +118,10 @@ const USAGE_CASES = [
     exit: 2,
   },
   { name: 'usage-ledger-missing', args: ['lint', fixture('no-such-file.md')], exit: 2 },
+];
+const META_GUARD_CASES = [
+  { name: 'meta-guard-invalid', fixture: 'meta-invalid.md' },
+  { name: 'meta-guard-dup', fixture: 'meta-dup.md' },
 ];
 
 function emit(line) {
@@ -211,6 +230,22 @@ function checkUsage(testCase) {
   return [];
 }
 
+/** 元信息守卫：元信息不合法或重复时，stats／hot 须退出 2、stderr 带前缀且 stdout 为空。 */
+function checkMetaGuard(testCase) {
+  const problems = [];
+  ['stats', 'hot'].forEach((command) => {
+    const result = runScript([command, fixture(testCase.fixture)]);
+    if (result.status !== 2) {
+      problems.push(`${command} 退出码 ${result.status}≠2`);
+      return;
+    }
+    if (!result.stderr.startsWith(STDERR_PREFIX))
+      problems.push(`${command} 结构错误应写 stderr 且以 fm-exp: 起头`);
+    if (result.stdout !== '') problems.push(`${command} 结构错误时不应有 stdout 输出`);
+  });
+  return problems;
+}
+
 /** 目录内全部文件的 sha256 汇总，用来断言测试没有改动夹具与期望。 */
 function treeDigest(dir) {
   const parts = [];
@@ -264,15 +299,31 @@ function main() {
   USAGE_CASES.forEach((testCase) => {
     results.push({ name: testCase.name, problems: checkUsage(testCase) });
   });
+  META_GUARD_CASES.forEach((testCase) => {
+    results.push({ name: testCase.name, problems: checkMetaGuard(testCase) });
+  });
   const unchanged = treeDigest(testsDir) === digestBefore;
   results.push({
     name: 'read-only（夹具与期望文件跑前跑后 sha256 一致）',
     problems: unchanged ? [] : ['测试改动了 tests/ 目录下的文件'],
   });
   const writeCalls = findWriteCalls(fs.readFileSync(SCRIPT, 'utf8'));
+  const sourceProblems = writeCalls.length
+    ? [`脚本源码含疑似写文件调用：${writeCalls.join('、')}`]
+    : [];
+  WRITE_CALL_SAMPLES.forEach((sample) => {
+    const hits = findWriteCalls(sample.source);
+    if (hits.join(',') !== sample.hits.join(',')) {
+      sourceProblems.push(
+        `静态断言自检样例不符：「${sample.source}」期望 ${
+          sample.hits.join(',') || '无命中'
+        }，实际 ${hits.join(',') || '无命中'}`,
+      );
+    }
+  });
   results.push({
     name: 'read-only-source（脚本源码静态扫描无写文件调用）',
-    problems: writeCalls.length ? [`脚本源码含疑似写文件调用：${writeCalls.join('、')}`] : [],
+    problems: sourceProblems,
   });
   process.exit(report(results));
 }

@@ -12,6 +12,8 @@
  * 问题行格式：✗ <编号> 行<N>：<说明>；同一行同一编号的多条说明合并成一行。
  * L10 只管条目表自身的编号格式与重复；「退役编号不得仍在条目表」由 L24 在退役表行上报。
  * 「自上次复盘起」＝日期严格晚于「上次复盘」的日期（上次复盘为「无」时取全部行）。
+ * L19 校验验证记录片段格式；非法片段不参与 L14 计数。元信息行重复时取值保留首现，L01 报错。
+ * stats／hot 输出前先过元信息预检（口径同 L01），不过按结构错误退出 2，不输出任何内容。
  */
 'use strict';
 
@@ -156,19 +158,25 @@ function isSeparatorRow(line) {
   return cells.length > 0 && cells.every((cell) => SEPARATOR_CELL_RE.test(cell));
 }
 
+function setMeta(meta, key, lineKey, label, value, number) {
+  if (meta[key] === null) {
+    meta[key] = value;
+    meta[lineKey] = number;
+  } else {
+    meta.duplicates.push({ label, line: number, firstLine: meta[lineKey] });
+  }
+}
+
 function readMetaLine(line, number, meta) {
   const review = META_REVIEW_RE.exec(line);
   const resident = META_RESIDENT_RE.exec(line);
   const active = META_ACTIVE_RE.exec(line);
   if (review) {
-    meta.lastReview = review[1].trim();
-    meta.lastReviewLine = number;
+    setMeta(meta, 'lastReview', 'lastReviewLine', '上次复盘', review[1].trim(), number);
   } else if (resident) {
-    meta.residentLimit = resident[1].trim();
-    meta.residentLine = number;
+    setMeta(meta, 'residentLimit', 'residentLine', '常驻规则上限', resident[1].trim(), number);
   } else if (active) {
-    meta.activeLimit = active[1].trim();
-    meta.activeLine = number;
+    setMeta(meta, 'activeLimit', 'activeLine', '活动条目上限', active[1].trim(), number);
   }
 }
 
@@ -191,6 +199,7 @@ function parseLedger(file) {
     residentLine: 1,
     activeLimit: null,
     activeLine: 1,
+    duplicates: [],
   };
   const sections = [];
   let current = null;
@@ -307,6 +316,30 @@ function checkMeta(ledger, issues) {
   if (active) {
     addIssue(issues, 'L01', meta.activeLine, active);
   }
+  meta.duplicates.forEach((dup) => {
+    addIssue(
+      issues,
+      'L01',
+      dup.line,
+      `「${dup.label}」重复（首现行 ${dup.firstLine}），取值保留首现`,
+    );
+  });
+}
+
+/** stats／hot 元信息预检：口径同 L01；不过按结构错误退出 2，不输出任何内容。 */
+function validateMeta(ledger) {
+  const { meta } = ledger;
+  const problems = [
+    reviewProblem(meta.lastReview),
+    limitProblem(meta.residentLimit, '常驻规则上限'),
+    limitProblem(meta.activeLimit, '活动条目上限'),
+  ].filter(Boolean);
+  meta.duplicates.forEach((dup) => {
+    problems.push(`「${dup.label}」重复（首现行 ${dup.firstLine}）`);
+  });
+  if (problems.length) {
+    stopUsage(`${problems.join('；')}（账本结构错误）`);
+  }
 }
 
 function checkHeadingOrder(ledger, issues) {
@@ -338,6 +371,18 @@ function verifiedItems(text) {
     .map((item) => VERIFIED_ITEM_RE.exec(item.trim()))
     .filter(Boolean)
     .map((match) => ({ task: match[1].trim(), good: match[2] === '好' }));
+}
+
+/** L19：验证记录片段格式；「-」或空＝尚无验证，空片段忽略，非法片段逐个上报。 */
+function verifiedFormatProblem(text) {
+  if (!text || text === NEVER) {
+    return null;
+  }
+  const bad = text
+    .split(/[；;]\s*/)
+    .map((item) => item.trim())
+    .filter((item) => item && !VERIFIED_ITEM_RE.test(item));
+  return bad.length ? `验证记录片段「${bad.join('」「')}」须为「任务名:好／坏」` : null;
 }
 
 function destStartsWith(dest, prefixes) {
@@ -396,6 +441,10 @@ function checkEntryRow(row, seen, issues) {
   }
   if (!DEST_RE.test(cells[ENTRY.dest])) {
     addIssue(issues, 'L13', row.line, `去向「${cells[ENTRY.dest]}」格式不合法`);
+  }
+  const verifiedFormat = verifiedFormatProblem(cells[ENTRY.verified]);
+  if (verifiedFormat) {
+    addIssue(issues, 'L19', row.line, verifiedFormat);
   }
   const maturity = maturityProblem(cells[ENTRY.maturity], cells[ENTRY.verified], cells[ENTRY.dest]);
   if (maturity) {
@@ -705,6 +754,7 @@ function main() {
     emit(issues.length ? `LINT_FAIL ${issues.length}` : 'LINT_OK');
     process.exit(issues.length ? EXIT_LINT : 0);
   }
+  validateMeta(ledger);
   if (cli.command === 'stats') {
     runStats(ledger, cli.inbox);
   } else {
