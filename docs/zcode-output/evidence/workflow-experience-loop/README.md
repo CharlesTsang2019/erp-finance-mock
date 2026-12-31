@@ -38,6 +38,10 @@
 | `tests/expected/valid-full.stats.txt` | 满形态夹具的 `stats` 期望输出（含收件箱行数） | `b8cb02ca57ca2444` |
 | `tests/expected/valid-full.hot.txt` | 满形态夹具的 `hot` 期望输出 | `00bc866e2fdb2a5f` |
 | `logs/tests.txt` | 最近一次测试日志 | `cc77eb9bba53ce5a` |
+| `logs/first-run/stats.txt` | 首跑结算后的账本 stats 输出（B02） | `804b348bed3e7ec9` |
+| `logs/first-run/lint.txt` | 首跑结算后的账本 lint 输出（B02） | `00f8027709ba9692` |
+| `logs/first-run/disposition-summary.md` | 首跑处置摘要（类别与计数，B02） | `0a4495d82ce7c3b2` |
+| `logs/first-run/memory-index-baseline.txt` | 记忆索引改前改后基线（B02，验收③） | `5f5af952b4fbd3ef` |
 
 ## 3. 用法（在仓库根执行；`<账本>` 是本地文件路径）
 
