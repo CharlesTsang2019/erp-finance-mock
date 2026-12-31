@@ -14,7 +14,7 @@
 | 文件 | 说明 | sha256（前 16 位） |
 |---|---|---|
 | `scripts/fm-exp.js` | 校验脚本正本，715 行 | `422563ed0f64e064` |
-| `tests/run.js` | 测试运行器：逐夹具比对退出码与问题编号集合，合法夹具另比对 `stats`／`hot` 输出；含两项只读断言 | `0f99dca50433b5c4` |
+| `tests/run.js` | 测试运行器：逐夹具比对退出码与问题编号集合，合法夹具另比对 `stats`／`hot` 输出；含两项只读断言 | `edf770a0bf0e8023` |
 | `tests/fixtures/valid-empty.md` | 合法夹具：空表 | `5570e4c3f1b7c600` |
 | `tests/fixtures/valid-full.md` | 合法夹具：满形态（S1～S4、各去向、五表均有数据、上次复盘已设） | `2dbc3b82392d9ed3` |
 | `tests/fixtures/inbox-sample.md` | 收件箱样例（2 行），供 `stats --inbox` 比对 | `ebb5395f1b2369e1` |
@@ -58,5 +58,5 @@ node docs/zcode-output/evidence/workflow-experience-loop/tests/run.js
 
 - 环境：Node v22.23.1；2026-12-31 执行，日志 `logs/tests.txt`。
 - 结果：24 项全过（17 项 lint 夹具、5 项用法错误、2 项只读断言）。
-- 只读断言（两项均为 `run.js` 的机器断言）：①夹具与期望文件在测试前后的摘要一致；②脚本源码静态扫描无写文件调用（`WRITE_CALL_RE` 覆盖 node:fs 写类 API 的 Sync 变体、异步全名与 fs 上下文短名；stdout／stderr 输出不计）。
+- 只读断言（两项均为 `run.js` 的机器断言）：①夹具与期望文件在测试前后的摘要一致；②脚本源码静态扫描无写文件调用（短正则 `CALL_RE` 捕获 fs 成员调用与 Sync 后缀调用，方法名对照写侧方法表 `WRITE_METHODS` 判定；stdout／stderr 输出不在 fs 上下文、不计；不用超长交替正则，避免正则复杂度超标）。
 - 静态检查：项目 prettier 配置通过；ESLint（显式指定项目配置）0 问题；Sonar 片段自查在修正 4 类问题后脚本自身 0 条。
