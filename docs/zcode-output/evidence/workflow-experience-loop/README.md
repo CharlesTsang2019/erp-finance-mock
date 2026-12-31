@@ -14,7 +14,7 @@
 | 文件 | 说明 | sha256（前 16 位） |
 |---|---|---|
 | `scripts/fm-exp.js` | 校验脚本正本，715 行 | `422563ed0f64e064` |
-| `tests/run.js` | 测试运行器：逐夹具比对退出码与问题编号集合，合法夹具另比对 `stats`／`hot` 输出 | `aa58596df3755b6d` |
+| `tests/run.js` | 测试运行器：逐夹具比对退出码与问题编号集合，合法夹具另比对 `stats`／`hot` 输出；含两项只读断言 | `edf770a0bf0e8023` |
 | `tests/fixtures/valid-empty.md` | 合法夹具：空表 | `5570e4c3f1b7c600` |
 | `tests/fixtures/valid-full.md` | 合法夹具：满形态（S1～S4、各去向、五表均有数据、上次复盘已设） | `2dbc3b82392d9ed3` |
 | `tests/fixtures/inbox-sample.md` | 收件箱样例（2 行），供 `stats --inbox` 比对 | `ebb5395f1b2369e1` |
@@ -30,14 +30,18 @@
 | `tests/fixtures/memory-missing.md` | 记忆文件不存在 → L18（配合 `--memory-dir`） | `ac21d3a240dd34c1` |
 | `tests/fixtures/meta-invalid.md` | 元信息三行不合法 → L01 | `0ece55d10d19125e` |
 | `tests/fixtures/heading-order.md` | 二级标题顺序不符 → L02 | `aff0d113909ca509` |
-| `tests/fixtures/finding-invalid.md` | 流程性发现行日期与关联条目不合法 → L20 | `7557591cd14f909` |
+| `tests/fixtures/finding-invalid.md` | 流程性发现行日期与关联条目不合法 → L20 | `7557591cd14f9093` |
 | `tests/fixtures/settle-invalid.md` | 结算记录行日期与计数列不合法 → L22 | `f1e719934fa0aacc` |
-| `tests/fixtures/missing-heading.md` | 缺二级标题 → 结构错误，退出 2 | `c7c13fbaad1841b` |
+| `tests/fixtures/missing-heading.md` | 缺二级标题 → 结构错误，退出 2 | `c7c13fbaad1841bf` |
 | `tests/expected/valid-empty.stats.txt` | 空表夹具的 `stats` 期望输出 | `f441e9f4b1f2948f` |
 | `tests/expected/valid-empty.hot.txt` | 空表夹具的 `hot` 期望输出 | `22952d6da5082a73` |
 | `tests/expected/valid-full.stats.txt` | 满形态夹具的 `stats` 期望输出（含收件箱行数） | `b8cb02ca57ca2444` |
 | `tests/expected/valid-full.hot.txt` | 满形态夹具的 `hot` 期望输出 | `00bc866e2fdb2a5f` |
-| `logs/tests.txt` | 最近一次测试日志 | `68b81cc814cc0791` |
+| `logs/tests.txt` | 最近一次测试日志 | `cc77eb9bba53ce5a` |
+| `logs/first-run/stats.txt` | 首跑结算后的账本 stats 输出（B02） | `804b348bed3e7ec9` |
+| `logs/first-run/lint.txt` | 首跑结算后的账本 lint 输出（B02） | `00f8027709ba9692` |
+| `logs/first-run/disposition-summary.md` | 首跑处置摘要（类别与计数，B02） | `0a4495d82ce7c3b2` |
+| `logs/first-run/memory-index-baseline.txt` | 记忆索引改前改后基线（B02，验收③） | `5f5af952b4fbd3ef` |
 
 ## 3. 用法（在仓库根执行；`<账本>` 是本地文件路径）
 
@@ -53,6 +57,6 @@ node docs/zcode-output/evidence/workflow-experience-loop/tests/run.js
 ## 4. 测试结果摘要
 
 - 环境：Node v22.23.1；2026-12-31 执行，日志 `logs/tests.txt`。
-- 结果：23 项全过（17 项 lint 夹具、5 项用法错误、1 项只读断言）。
-- 只读断言：夹具与期望文件在测试前后的摘要一致；脚本源码不含任何写文件调用。
+- 结果：24 项全过（17 项 lint 夹具、5 项用法错误、2 项只读断言）。
+- 只读断言（两项均为 `run.js` 的机器断言）：①夹具与期望文件在测试前后的摘要一致；②脚本源码静态扫描无写文件调用（短正则 `CALL_RE` 捕获 fs 成员调用与 Sync 后缀调用，方法名对照写侧方法表 `WRITE_METHODS` 判定；stdout／stderr 输出不在 fs 上下文、不计；不用超长交替正则，避免正则复杂度超标）。
 - 静态检查：项目 prettier 配置通过；ESLint（显式指定项目配置）0 问题；Sonar 片段自查在修正 4 类问题后脚本自身 0 条。

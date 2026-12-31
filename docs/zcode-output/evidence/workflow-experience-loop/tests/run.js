@@ -19,6 +19,44 @@ const EXPECTED = path.join(__dirname, 'expected');
 const ISSUE_LINE_RE = /^✗ (L\d+) 行([1-9]\d*)：\S/;
 const LINT_OK = 'LINT_OK';
 const STDERR_PREFIX = 'fm-exp: ';
+/** 静态断言用：node:fs 写侧方法名表；stdout／stderr 的 write 不在 fs 上下文，不会命中。 */
+const WRITE_METHODS = new Set([
+  'writeFile',
+  'appendFile',
+  'write',
+  'writev',
+  'truncate',
+  'ftruncate',
+  'unlink',
+  'rm',
+  'rmdir',
+  'mkdir',
+  'mkdtemp',
+  'rename',
+  'copyFile',
+  'cp',
+  'symlink',
+  'link',
+  'chmod',
+  'chown',
+  'utimes',
+  'futimes',
+  'open',
+  'opendir',
+  'createWriteStream',
+]);
+/** 捕获 fs 成员调用与 Sync 后缀调用，方法名交给 WRITE_METHODS 判定，避免超长交替正则。 */
+const CALL_RE = /\bfs(?:\.promises)?\.([A-Za-z]+)\s*\(|\b([A-Za-z]+Sync)\s*\(/g;
+
+function findWriteCalls(source) {
+  const hits = [];
+  for (const match of source.matchAll(CALL_RE)) {
+    const name = match[1] || match[2];
+    const base = name.endsWith('Sync') ? name.slice(0, -4) : name;
+    if (WRITE_METHODS.has(base) || WRITE_METHODS.has(name)) hits.push(name);
+  }
+  return hits;
+}
 
 function fixture(name) {
   return path.join(FIXTURES, name);
@@ -97,9 +135,11 @@ function parseIssues(stdout) {
   return { summary, malformed, codes };
 }
 
-/** 字符串升序比较函数，显式给出以免依赖默认排序的隐式转换。 */
+/** 字符串升序比较函数，显式给出以免依赖默认排序的隐式转换；相等返回 0。 */
 function compareText(a, b) {
-  return a < b ? -1 : 1;
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
 }
 
 function sorted(values) {
@@ -176,7 +216,7 @@ function treeDigest(dir) {
   const parts = [];
   const walk = (current) => {
     fs.readdirSync(current, { withFileTypes: true })
-      .sort((a, b) => (a.name < b.name ? -1 : 1))
+      .sort((a, b) => compareText(a.name, b.name))
       .forEach((entry) => {
         const full = path.join(current, entry.name);
         if (entry.isDirectory()) {
@@ -228,6 +268,11 @@ function main() {
   results.push({
     name: 'read-only（夹具与期望文件跑前跑后 sha256 一致）',
     problems: unchanged ? [] : ['测试改动了 tests/ 目录下的文件'],
+  });
+  const writeCalls = findWriteCalls(fs.readFileSync(SCRIPT, 'utf8'));
+  results.push({
+    name: 'read-only-source（脚本源码静态扫描无写文件调用）',
+    problems: writeCalls.length ? [`脚本源码含疑似写文件调用：${writeCalls.join('、')}`] : [],
   });
   process.exit(report(results));
 }

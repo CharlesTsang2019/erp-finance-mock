@@ -24,5 +24,6 @@ PASS usage-unknown-option
 PASS usage-flag-not-allowed
 PASS usage-ledger-missing
 PASS read-only（夹具与期望文件跑前跑后 sha256 一致）
-Tests: 23/23
+PASS read-only-source（脚本源码静态扫描无写文件调用）
+Tests: 24/24
 RESULT: ALL_PASS
