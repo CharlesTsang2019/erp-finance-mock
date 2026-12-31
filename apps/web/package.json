@@ -8,7 +8,8 @@
     "build": "max build",
     "tsc": "tsc --noEmit",
     "jest": "jest",
-    "openapi": "max openapi"
+    "openapi": "max openapi",
+    "start:finance-mock": "max dev"
   },
   "browserslist": [
     "> 1%",

@@ -36,6 +36,7 @@ pnpm dev
 | `pnpm jest` | 运行全部单元测试 |
 | `pnpm jest src/pages/FinanceMock src/utils` | 只跑共享模块与契约文件的单测 |
 | `pnpm openapi` | 按接口契约 `apps/web/src/pages/FinanceMock/contract/finance-openapi.json` 重新生成 `apps/web/src/services/finance/`（生成物勿手改） |
+| `pnpm start:finance-mock` | 启动带 Mock 接口的演示（等同 `pnpm dev`；设置 `MOCK=none` 可关闭 Mock） |
 
 开发服务器和生产构建都是纯前端页面：**生产构建不自带任何 mock 服务或后端**，演示数据只存在于访问者自己的浏览器里，清掉浏览器数据即恢复种子数据。
 

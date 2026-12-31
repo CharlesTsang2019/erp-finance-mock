@@ -19,6 +19,8 @@ export default defineConfig({
   jsMinifierOptions: { drop: ['console', 'debugger'] },
   // 请求底座：提供 request 方法；成功判定与失败提示统一在 src/requestErrorConfig.ts
   request: {},
+  // Mock 处理器：层③位于共享前缀内，须显式纳入扫描（默认只扫 mock/**）；dev 下默认启用，MOCK=none 关闭
+  mock: { include: ['src/pages/FinanceMock/mock/**/*.ts'] },
   // 接口契约生成链路：pnpm openapi 按契约重新生成 src/services/finance/（生成物勿手改）
   // umi 4.6.82 不再按 package.json 自动发现插件，max preset 也不内置 openapi——须显式注册
   plugins: ['@umijs/max-plugin-openapi'],
