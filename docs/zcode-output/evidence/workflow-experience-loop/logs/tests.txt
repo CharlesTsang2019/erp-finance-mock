@@ -1,5 +1,5 @@
 script: scripts/fm-exp.js
-sha256: 422563ed0f64e064f163ba163b511d133a7f48a826f4db26df14da026a5fd1c8
+sha256: 98aad4a449a94ed4667daa1aadde4f5d4adc8246606feafe43b68cbc08c0a214
 node: v22.23.1
 PASS valid-empty
 PASS valid-full
@@ -18,12 +18,16 @@ PASS heading-order
 PASS finding-invalid
 PASS settle-invalid
 PASS missing-heading
+PASS meta-dup
+PASS verified-format
 PASS usage-no-args
 PASS usage-unknown-command
 PASS usage-unknown-option
 PASS usage-flag-not-allowed
 PASS usage-ledger-missing
+PASS meta-guard-invalid
+PASS meta-guard-dup
 PASS read-only（夹具与期望文件跑前跑后 sha256 一致）
 PASS read-only-source（脚本源码静态扫描无写文件调用）
-Tests: 24/24
+Tests: 28/28
 RESULT: ALL_PASS
