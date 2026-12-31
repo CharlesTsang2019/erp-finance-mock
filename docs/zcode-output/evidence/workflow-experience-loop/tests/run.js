@@ -93,12 +93,17 @@ function parseIssues(stdout) {
   const malformed = body.filter((line) => !ISSUE_LINE_RE.test(line));
   const codes = [
     ...new Set(body.map((line) => ISSUE_LINE_RE.exec(line)?.[1]).filter(Boolean)),
-  ].sort();
+  ].sort(compareText);
   return { summary, malformed, codes };
 }
 
+/** 字符串升序比较函数，显式给出以免依赖默认排序的隐式转换。 */
+function compareText(a, b) {
+  return a < b ? -1 : 1;
+}
+
 function sorted(values) {
-  return values.slice().sort();
+  return values.slice().sort(compareText);
 }
 
 function describe(values) {

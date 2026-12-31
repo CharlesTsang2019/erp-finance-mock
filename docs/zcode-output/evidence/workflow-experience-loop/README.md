@@ -14,7 +14,7 @@
 | 文件 | 说明 | sha256（前 16 位） |
 |---|---|---|
 | `scripts/fm-exp.js` | 校验脚本正本，715 行 | `422563ed0f64e064` |
-| `tests/run.js` | 测试运行器：逐夹具比对退出码与问题编号集合，合法夹具另比对 `stats`／`hot` 输出 | `8d8fc981e1877436` |
+| `tests/run.js` | 测试运行器：逐夹具比对退出码与问题编号集合，合法夹具另比对 `stats`／`hot` 输出 | `aa58596df3755b6d` |
 | `tests/fixtures/valid-empty.md` | 合法夹具：空表 | `5570e4c3f1b7c600` |
 | `tests/fixtures/valid-full.md` | 合法夹具：满形态（S1～S4、各去向、五表均有数据、上次复盘已设） | `2dbc3b82392d9ed3` |
 | `tests/fixtures/inbox-sample.md` | 收件箱样例（2 行），供 `stats --inbox` 比对 | `ebb5395f1b2369e1` |
