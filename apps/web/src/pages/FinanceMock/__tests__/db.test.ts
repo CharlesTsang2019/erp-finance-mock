@@ -76,7 +76,7 @@ describe('FinanceMock 内存仓库基座', () => {
       COLLECTIONS.forEach((key) => {
         expect(`${FIN_MOCK_NS}${key}` in snapshot).toBe(true);
       });
-      expect((snapshot[`${FIN_MOCK_NS}vouchers`] as MockVoucher[]).length).toBe(5);
+      expect(snapshot[`${FIN_MOCK_NS}vouchers`] as MockVoucher[]).toHaveLength(5);
     });
 
     it('快照是深拷贝：改动快照不影响内存仓库', () => {
