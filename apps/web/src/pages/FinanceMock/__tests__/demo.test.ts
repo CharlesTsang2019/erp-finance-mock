@@ -62,6 +62,27 @@ describe('FinanceMock 演示数据管理（重置／导出／导入）', () => {
       expect(dbGet('vouchers')).toHaveLength(5);
       expect(dbNextSeq()).toBe(6);
     });
+
+    it('导入集合形状非法的备份报错且不落任何键', () => {
+      dbSet('vouchers', dbGet('vouchers').slice(0, 1));
+      const backup = JSON.stringify({
+        [FIN_MOCK_KEYS.seedVersion]: 2,
+        [`${FIN_MOCK_NS}subjects`]: [],
+        [`${FIN_MOCK_NS}vouchers`]: { id: 'broken' },
+      });
+      expect(messageOf(importDemo(backup))).toContain('应为数组');
+      expect(dbGet('vouchers')).toHaveLength(1);
+      expect(dbGet('subjects').length).toBeGreaterThan(0);
+    });
+
+    it('导入后新发号不与快照内凭证重号（__seq 缺失）', () => {
+      const backup = JSON.stringify({
+        [FIN_MOCK_KEYS.seedVersion]: 2,
+        [`${FIN_MOCK_NS}vouchers`]: [{ id: '12' }],
+      });
+      dataOf(importDemo(backup));
+      expect(dbNextSeq()).toBe(13);
+    });
   });
 
   it('resetDemo 回种子', () => {

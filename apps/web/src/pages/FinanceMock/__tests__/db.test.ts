@@ -10,6 +10,7 @@ import {
 } from '../mock-data/db';
 import { SEED_VOUCHERS } from '../mock-data/seeds/seedVouchers';
 import type { MockVoucher } from '../mock-data/types';
+import { messageOf } from './testHelpers';
 
 /** 全部集合键（与 db.ts 的 COLLECTION_KEYS 一致） */
 const COLLECTIONS = [
@@ -107,6 +108,66 @@ describe('FinanceMock 内存仓库基座', () => {
       dbSet('vouchers', []);
       dbRestore({ [`${FIN_MOCK_NS}subjects`]: dbGet('subjects') });
       expect(dbGet('vouchers')).toHaveLength(5);
+    });
+
+    it('集合键非数组（对象／null／标量）→ 失败且整包不落键', () => {
+      [{}, null, 'x'].forEach((bad) => {
+        dbSet('vouchers', dbGet('vouchers').slice(0, 1));
+        const seqBefore = dbNextSeq();
+        const subjectsBefore = dbGet('subjects');
+        const result = dbRestore({
+          [FIN_MOCK_KEYS.seedVersion]: 2,
+          [`${FIN_MOCK_NS}subjects`]: [],
+          [`${FIN_MOCK_NS}vouchers`]: bad,
+        });
+        expect(messageOf(result)).toBe('备份文件数据格式不正确（finMock.vouchers 应为数组）');
+        expect(dbGet('vouchers')).toHaveLength(1);
+        expect(dbGet('subjects')).toBe(subjectsBefore);
+        expect(dbNextSeq()).toBe(seqBefore + 1);
+      });
+    });
+
+    it('book 为数组或 null → 失败且整包不落键', () => {
+      [[], null].forEach((bad) => {
+        const vouchersBefore = dbGet('vouchers');
+        const result = dbRestore({ [`${FIN_MOCK_NS}book`]: bad, [`${FIN_MOCK_NS}vouchers`]: [] });
+        expect(messageOf(result)).toBe('备份文件数据格式不正确（finMock.book 应为对象）');
+        expect(dbGet('vouchers')).toBe(vouchersBefore);
+      });
+    });
+
+    it('发号计数抬到凭证最大数值 id：快照 __seq 缺失也不重号', () => {
+      dbRestore({ [`${FIN_MOCK_NS}vouchers`]: [{ id: '12' }, { id: '12-e1' }] });
+      expect(dbNextSeq()).toBe(13);
+    });
+
+    it('发号计数取 max(快照 __seq、凭证最大数值 id)', () => {
+      dbRestore({ [`${FIN_MOCK_NS}vouchers`]: [{ id: '12' }], [FIN_MOCK_KEYS.seq]: 3 });
+      expect(dbNextSeq()).toBe(13);
+      dbRestore({ [`${FIN_MOCK_NS}vouchers`]: [{ id: '12' }], [FIN_MOCK_KEYS.seq]: 40 });
+      expect(dbNextSeq()).toBe(41);
+    });
+
+    it('凭证最大数值 id 低于种子最大号时仍从 6 起', () => {
+      dbRestore({ [`${FIN_MOCK_NS}vouchers`]: [{ id: '2' }] });
+      expect(dbNextSeq()).toBe(6);
+    });
+
+    it('科目编码等非凭证集合的数值 id 不抬号', () => {
+      dbRestore({
+        [`${FIN_MOCK_NS}subjects`]: [{ id: '100202' }],
+        [`${FIN_MOCK_NS}vouchers`]: [],
+      });
+      expect(dbNextSeq()).toBe(6);
+    });
+
+    it('__seq 非有限数按缺失处理，小数向下取整', () => {
+      dbRestore({ [`${FIN_MOCK_NS}vouchers`]: [{ id: '9' }], [FIN_MOCK_KEYS.seq]: '7' });
+      expect(dbNextSeq()).toBe(10);
+      dbRestore({ [`${FIN_MOCK_NS}vouchers`]: [], [FIN_MOCK_KEYS.seq]: Infinity });
+      expect(dbNextSeq()).toBe(6);
+      dbRestore({ [FIN_MOCK_KEYS.seq]: 7.9 });
+      expect(dbNextSeq()).toBe(8);
     });
   });
 

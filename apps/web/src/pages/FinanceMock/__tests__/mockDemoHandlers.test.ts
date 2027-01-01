@@ -62,4 +62,21 @@ describe('FinanceMock 演示数据 Mock 处理器', () => {
     expect(body.code).toBe(500);
     expect(body.message).toBe('备份文件不是合法 JSON');
   });
+
+  it('导入集合形状非法：code 500＋data:null＋message，现有数据不变', () => {
+    dbSet('vouchers', dbGet('vouchers').slice(0, 1));
+    const content = JSON.stringify({
+      [FIN_MOCK_KEYS.seedVersion]: 2,
+      [`${FIN_MOCK_NS}vouchers`]: { id: 'broken' },
+    });
+    const body = envelope(
+      callRoute(routes, 'POST /api/finance/demo/import', { body: { content } }),
+    );
+    expect(body).toEqual({
+      code: 500,
+      message: '备份文件数据格式不正确（finMock.vouchers 应为数组）',
+      data: null,
+    });
+    expect(dbGet('vouchers')).toHaveLength(1);
+  });
 });

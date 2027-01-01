@@ -30,12 +30,11 @@ export function exportDemo(): BizResult<Record<string, unknown>> {
   return ok(dbSnapshot());
 }
 
-/** 导入快照：先校验，再整包替换（只认已知集合键） */
+/** 导入快照：先校验原文，再校验集合形状；任一不过即整包拒绝（不落键） */
 export function importDemo(content: string): BizResult<boolean> {
   const parsed = parseSnapshot(content);
   if (!parsed.ok) {
     return parsed;
   }
-  dbRestore(parsed.data);
-  return ok(true);
+  return dbRestore(parsed.data);
 }
