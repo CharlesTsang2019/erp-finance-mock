@@ -1,5 +1,5 @@
 import { roundAmount } from '../constants';
-import { SEED_VOUCHER_TEMPLATES } from '../constants/seedVoucherTemplates';
+import { SEED_VOUCHER_TEMPLATES } from '../mock-data/seeds/seedVoucherTemplates';
 import { FIN_MOCK_KEYS, finMockLoad, finMockSave } from './storage';
 import { nowString, withDelay, withDelayError } from './mockApi';
 import { entrySubjectIssue, loadSubjects } from './subjectApi';

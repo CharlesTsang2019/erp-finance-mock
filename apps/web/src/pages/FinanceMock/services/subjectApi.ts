@@ -1,5 +1,5 @@
-import { SEED_SUBJECTS } from '../constants/seedSubjects';
-import { SEED_VOUCHERS } from '../constants/seedVouchers';
+import { SEED_SUBJECTS } from '../mock-data/seeds/seedSubjects';
+import { SEED_VOUCHERS } from '../mock-data/seeds/seedVouchers';
 import { FIN_MOCK_KEYS, finMockLoad, finMockSave } from './storage';
 import { withDelay, withDelayError } from './mockApi';
 import type { ApiRes, MockSubject, MockVoucher, SubjectFilter, SubjectInput } from './types';

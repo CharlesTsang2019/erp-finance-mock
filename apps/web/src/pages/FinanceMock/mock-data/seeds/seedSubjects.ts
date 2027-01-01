@@ -1,9 +1,4 @@
-import type {
-  MockAuxDimension,
-  MockDirection,
-  MockSubject,
-  MockSubjectCategory,
-} from '../services/types';
+import type { MockAuxDimension, MockDirection, MockSubject, MockSubjectCategory } from '../types';
 
 /**
  * 科目种子：小企业会计准则常用科目（一级 4 位为主，个别二级演示级次）。

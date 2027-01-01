@@ -1,5 +1,5 @@
 import { DEFAULT_PERIOD } from '../constants';
-import { SEED_SETTINGS } from '../constants/seedSettings';
+import { SEED_SETTINGS } from '../mock-data/seeds/seedSettings';
 import { FIN_MOCK_KEYS, finMockLoad, finMockSave } from './storage';
 import { nowString, withDelay, withDelayError } from './mockApi';
 import type { ApiRes, MockBook, MockPeriod, MockPeriodStatus } from './types';

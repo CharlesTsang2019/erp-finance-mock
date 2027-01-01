@@ -6,7 +6,7 @@ import { listVouchers, saveVoucher } from '../services/voucherApi';
 import type { MockVoucher, VoucherInput } from '../services/types';
 import VoucherFormModal from '../Vouchers/VoucherFormModal';
 import type { VoucherFormMode } from '../Vouchers/VoucherFormModal';
-import { SEED_SUBJECTS } from '../constants/seedSubjects';
+import { SEED_SUBJECTS } from '../mock-data/seeds/seedSubjects';
 
 // 科目下拉在 jsdom 下每个选项渲染代价极高（css-var 主题逐选项全量计算），
 // 测试期间把种子裁剪到两条必需科目，交互路径不变

@@ -1,4 +1,4 @@
-import { DEFAULT_PERIOD } from './index';
+import { DEFAULT_PERIOD } from '../../shared/config';
 import type {
   MockAuxItem,
   MockBook,
@@ -6,7 +6,7 @@ import type {
   MockPartnerMapping,
   MockPayAccount,
   MockPeriod,
-} from '../services/types';
+} from '../types';
 
 /**
  * 基础设置域种子（账套参数、会计期间、辅助核算档案、往来单位对照、付款账户、现金流量项目）。
