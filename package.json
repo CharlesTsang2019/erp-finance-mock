@@ -13,6 +13,7 @@
     "tsc": "pnpm --filter ./apps/web tsc",
     "jest": "pnpm --filter ./apps/web jest",
     "openapi": "pnpm --filter ./apps/web openapi",
+    "start:finance-mock": "pnpm --filter ./apps/web start:finance-mock",
     "test": "pnpm jest"
   }
 }

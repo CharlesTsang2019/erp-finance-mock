@@ -5,7 +5,11 @@
     "version": "0.1.0",
     "description": "ERP 财务模块演示应用的接口契约，是接口的唯一事实源。约定：全部路径以 /api/finance/ 开头；tag 即业务域；响应统一为业务信封 { code, message, data }，成功 code 为 200（普通成功）、201（创建成功）或 0（兼容历史形态），业务失败 code 为 500 并给出中文 message；分页数据为 { list, total, pages, page, size }，页码从 1 起；业务状态用大写下划线字符串枚举；日期 YYYY-MM-DD、期间 YYYY-MM、时间戳 YYYY-MM-DD HH:mm:ss、金额为两位小数的 number。契约按业务域随批次追加，已发布端点只做向后兼容的字段追加，破坏性变更须换评审。"
   },
-  "tags": [{ "name": "voucher", "description": "凭证" }],
+  "tags": [
+    { "name": "voucher", "description": "凭证" },
+    { "name": "settings", "description": "基础设置" },
+    { "name": "demo", "description": "演示数据管理" }
+  ],
   "paths": {
     "/api/finance/vouchers": {
       "get": {
@@ -283,6 +287,1068 @@
           }
         }
       }
+    },
+    "/api/finance/book": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "账套参数详情",
+        "operationId": "getBook",
+        "responses": {
+          "200": {
+            "description": "成功：账套参数（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BookResult" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["settings"],
+        "summary": "更新账套参数",
+        "operationId": "updateBook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BookInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：更新后的账套参数（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BookResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/periods": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "会计期间列表（分页）",
+        "operationId": "listPeriods",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页会计期间（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PeriodPageResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/periods/{id}/enable": {
+      "post": {
+        "tags": ["settings"],
+        "summary": "启用会计期间",
+        "operationId": "enablePeriod",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "会计期间，如 2027-01",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：启用后的会计期间（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PeriodResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/subjects": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "会计科目列表（分页）",
+        "operationId": "listSubjects",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "编码或名称模糊匹配",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "科目类别",
+            "schema": { "$ref": "#/components/schemas/SubjectCategory" }
+          },
+          {
+            "name": "sealed",
+            "in": "query",
+            "required": false,
+            "description": "是否封存",
+            "schema": { "type": "boolean" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页会计科目（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SubjectPageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["settings"],
+        "summary": "新增会计科目",
+        "operationId": "createSubject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SubjectInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新增的会计科目（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SubjectResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/subjects/{code}": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "编辑会计科目",
+        "operationId": "updateSubject",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "科目编码",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SubjectInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：编辑后的会计科目（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SubjectResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["settings"],
+        "summary": "删除会计科目",
+        "operationId": "deleteSubject",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "科目编码",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/subjects/{code}/seal": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "封存／取消封存会计科目",
+        "operationId": "sealSubject",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "科目编码",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SealSubjectInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：封存状态变更后的会计科目（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SubjectResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/aux-dims": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "辅助核算档案列表（分页）",
+        "operationId": "listAuxItems",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "dimension",
+            "in": "query",
+            "required": false,
+            "description": "辅助维度",
+            "schema": { "$ref": "#/components/schemas/AuxDimension" }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "编码或名称模糊匹配",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页辅助核算档案（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuxItemPageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["settings"],
+        "summary": "新增辅助核算档案",
+        "operationId": "createAuxItem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuxItemInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新增的辅助核算档案（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuxItemResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/aux-dims/{id}": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "编辑辅助核算档案",
+        "operationId": "updateAuxItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "档案 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuxItemInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：编辑后的辅助核算档案（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuxItemResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["settings"],
+        "summary": "删除辅助核算档案",
+        "operationId": "deleteAuxItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "档案 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/aux-dims/{id}/enabled": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "启用／停用辅助核算档案",
+        "operationId": "toggleAuxItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "档案 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EnabledInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：启用状态变更后的辅助核算档案（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuxItemResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/partner-mappings": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "往来单位对照列表（分页）",
+        "operationId": "listPartnerMappings",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "编码或名称模糊匹配",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页往来单位对照（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PartnerMappingPageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["settings"],
+        "summary": "新增往来单位对照",
+        "operationId": "createPartnerMapping",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PartnerMappingInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新增的往来单位对照（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PartnerMappingResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/partner-mappings/{id}": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "编辑往来单位对照",
+        "operationId": "updatePartnerMapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "对照记录 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PartnerMappingInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：编辑后的往来单位对照（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PartnerMappingResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["settings"],
+        "summary": "删除往来单位对照",
+        "operationId": "deletePartnerMapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "对照记录 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/partner-mappings/{id}/enabled": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "启用／停用往来单位对照",
+        "operationId": "togglePartnerMapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "对照记录 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EnabledInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：启用状态变更后的往来单位对照（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PartnerMappingResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/payment-accounts": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "付款方式与银行账户列表（分页）",
+        "operationId": "listPaymentAccounts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "账户类型",
+            "schema": { "$ref": "#/components/schemas/PayAccountType" }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "编码或名称模糊匹配",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页付款方式与银行账户（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentAccountPageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["settings"],
+        "summary": "新增付款方式与银行账户",
+        "operationId": "createPaymentAccount",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PaymentAccountInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新增的付款方式与银行账户（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentAccountResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/payment-accounts/{id}": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "编辑付款方式与银行账户",
+        "operationId": "updatePaymentAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "账户 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PaymentAccountInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：编辑后的付款方式与银行账户（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentAccountResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["settings"],
+        "summary": "删除付款方式与银行账户",
+        "operationId": "deletePaymentAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "账户 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/payment-accounts/{id}/enabled": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "启用／停用付款方式与银行账户",
+        "operationId": "togglePaymentAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "账户 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EnabledInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：启用状态变更后的付款方式与银行账户（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentAccountResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/cash-flow-items": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "现金流量项目列表（分页）",
+        "operationId": "listCashFlowItems",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "现金流量类别",
+            "schema": { "$ref": "#/components/schemas/CashFlowCategory" }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "编码或名称模糊匹配",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页现金流量项目（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CashFlowItemPageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["settings"],
+        "summary": "新增现金流量项目",
+        "operationId": "createCashFlowItem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CashFlowItemInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新增的现金流量项目（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CashFlowItemResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/cash-flow-items/{id}": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "编辑现金流量项目",
+        "operationId": "updateCashFlowItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "项目 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CashFlowItemInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：编辑后的现金流量项目（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CashFlowItemResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["settings"],
+        "summary": "删除现金流量项目",
+        "operationId": "deleteCashFlowItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "项目 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/voucher-templates": {
+      "get": {
+        "tags": ["settings"],
+        "summary": "凭证模板列表（分页）",
+        "operationId": "listVoucherTemplates",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "页码，从 1 起；缺省 1",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "每页条数；缺省 20",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "编码或名称模糊匹配",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "applicableType",
+            "in": "query",
+            "required": false,
+            "description": "适用单据类型",
+            "schema": { "$ref": "#/components/schemas/DocType" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：分页凭证模板（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherTemplatePageResult" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["settings"],
+        "summary": "新增凭证模板",
+        "operationId": "createVoucherTemplate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VoucherTemplateInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：新增的凭证模板（信封 code 201）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherTemplateResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/voucher-templates/{id}": {
+      "put": {
+        "tags": ["settings"],
+        "summary": "编辑凭证模板",
+        "operationId": "updateVoucherTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "模板 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VoucherTemplateInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：编辑后的凭证模板（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VoucherTemplateResult" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["settings"],
+        "summary": "删除凭证模板",
+        "operationId": "deleteVoucherTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "模板 ID",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功：是否删除（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/demo/reset": {
+      "post": {
+        "tags": ["demo"],
+        "summary": "重置演示数据",
+        "operationId": "resetDemoData",
+        "responses": {
+          "200": {
+            "description": "成功：是否重置（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/demo/export": {
+      "get": {
+        "tags": ["demo"],
+        "summary": "导出演示数据快照",
+        "operationId": "exportDemoData",
+        "responses": {
+          "200": {
+            "description": "成功：演示数据快照（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DemoSnapshotResult" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/demo/import": {
+      "post": {
+        "tags": ["demo"],
+        "summary": "导入演示数据快照",
+        "operationId": "importDemoData",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DemoImportInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功：是否导入（信封 code 200）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooleanResult" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -431,6 +1497,715 @@
           },
           "message": { "type": "string", "description": "提示信息" },
           "data": { "type": "boolean", "description": "处理结果" }
+        }
+      },
+      "PeriodStatus": {
+        "type": "string",
+        "description": "会计期间状态：未开始／已启用／已关闭",
+        "enum": ["NOT_STARTED", "ENABLED", "CLOSED"]
+      },
+      "SubjectCategory": {
+        "type": "string",
+        "description": "会计科目类别：资产／负债／权益／成本／损益",
+        "enum": ["ASSET", "LIABILITY", "EQUITY", "COST", "PROFIT_LOSS"]
+      },
+      "Direction": {
+        "type": "string",
+        "description": "借贷方向",
+        "enum": ["DEBIT", "CREDIT"]
+      },
+      "AuxDimension": {
+        "type": "string",
+        "description": "辅助核算维度",
+        "enum": ["CUSTOMER", "SUPPLIER", "DEPARTMENT", "EMPLOYEE", "PROJECT"]
+      },
+      "PartnerDimension": {
+        "type": "string",
+        "description": "往来单位类型",
+        "enum": ["CUSTOMER", "SUPPLIER"]
+      },
+      "PayAccountType": {
+        "type": "string",
+        "description": "付款方式与银行账户类型：现金／银行／承兑",
+        "enum": ["CASH", "BANK", "ACCEPTANCE"]
+      },
+      "CashFlowCategory": {
+        "type": "string",
+        "description": "现金流量类别：经营／投资／筹资",
+        "enum": ["OPERATION", "INVESTING", "FINANCING"]
+      },
+      "DocType": {
+        "type": "string",
+        "description": "单据类型：应收／应付／收款／付款",
+        "enum": ["AR", "AP", "RECEIPT", "PAYMENT"]
+      },
+      "Book": {
+        "type": "object",
+        "description": "账套参数",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "standard",
+          "enabledPeriod",
+          "subjectLevelPattern",
+          "voucherNoMode",
+          "autoPostAfterAudit",
+          "makerAuditorSeparate",
+          "cashFlowRequired",
+          "ledgerIncludeUnposted",
+          "postAllBeforeClose",
+          "negativeReclass",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "description": "账套 ID" },
+          "code": { "type": "string", "description": "账套编码" },
+          "name": { "type": "string", "description": "账套名称" },
+          "standard": { "type": "string", "description": "会计准则" },
+          "enabledPeriod": { "type": "string", "description": "当前启用期间，如 2026-12" },
+          "subjectLevelPattern": {
+            "type": "string",
+            "description": "科目级次规则，如 4-2-2-2"
+          },
+          "voucherNoMode": { "type": "string", "description": "凭证号模式" },
+          "autoPostAfterAudit": {
+            "type": "boolean",
+            "description": "审核后自动过账"
+          },
+          "makerAuditorSeparate": {
+            "type": "boolean",
+            "description": "制单与审核是否分离"
+          },
+          "cashFlowRequired": {
+            "type": "boolean",
+            "description": "凭证是否必填现金流量项目"
+          },
+          "ledgerIncludeUnposted": {
+            "type": "boolean",
+            "description": "账表是否包含未过账凭证"
+          },
+          "postAllBeforeClose": {
+            "type": "boolean",
+            "description": "期末关闭前是否要求全部过账"
+          },
+          "negativeReclass": {
+            "type": "boolean",
+            "description": "负数余额是否重分类"
+          },
+          "updatedAt": { "type": "string", "description": "更新时间，YYYY-MM-DD HH:mm:ss" }
+        }
+      },
+      "BookInput": {
+        "type": "object",
+        "description": "更新账套参数入参（全部可空，空值表示不修改）",
+        "properties": {
+          "name": { "type": "string", "description": "账套名称" },
+          "standard": { "type": "string", "description": "会计准则" },
+          "enabledPeriod": { "type": "string", "description": "当前启用期间，如 2026-12" },
+          "subjectLevelPattern": {
+            "type": "string",
+            "description": "科目级次规则，如 4-2-2-2"
+          },
+          "voucherNoMode": { "type": "string", "description": "凭证号模式" },
+          "autoPostAfterAudit": {
+            "type": "boolean",
+            "description": "审核后自动过账"
+          },
+          "ledgerIncludeUnposted": {
+            "type": "boolean",
+            "description": "账表是否包含未过账凭证"
+          },
+          "postAllBeforeClose": {
+            "type": "boolean",
+            "description": "期末关闭前是否要求全部过账"
+          },
+          "negativeReclass": {
+            "type": "boolean",
+            "description": "负数余额是否重分类"
+          }
+        }
+      },
+      "Period": {
+        "type": "object",
+        "description": "会计期间",
+        "required": ["id", "yearMonth", "status"],
+        "properties": {
+          "id": { "type": "string", "description": "会计期间，如 2026-12" },
+          "yearMonth": { "type": "string", "description": "期间年月，如 2026-12" },
+          "status": { "$ref": "#/components/schemas/PeriodStatus" }
+        }
+      },
+      "Subject": {
+        "type": "object",
+        "description": "会计科目",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "level",
+          "category",
+          "direction",
+          "isCash",
+          "isProfitLoss",
+          "sealed",
+          "auxDimensions"
+        ],
+        "properties": {
+          "id": { "type": "string", "description": "科目 ID" },
+          "code": { "type": "string", "description": "科目编码" },
+          "name": { "type": "string", "description": "科目名称" },
+          "level": { "type": "integer", "description": "科目级次，从 1 起" },
+          "parentCode": { "type": "string", "description": "上级科目编码；一级科目为空" },
+          "category": { "$ref": "#/components/schemas/SubjectCategory" },
+          "direction": { "$ref": "#/components/schemas/Direction" },
+          "isCash": { "type": "boolean", "description": "是否现金等价物科目" },
+          "isProfitLoss": { "type": "boolean", "description": "是否损益类科目" },
+          "sealed": { "type": "boolean", "description": "是否封存" },
+          "auxDimensions": {
+            "type": "array",
+            "description": "启用的辅助核算维度",
+            "items": { "$ref": "#/components/schemas/AuxDimension" }
+          }
+        }
+      },
+      "SubjectInput": {
+        "type": "object",
+        "description": "新增／编辑会计科目入参；编辑时编码不可改",
+        "required": [
+          "code",
+          "name",
+          "category",
+          "direction",
+          "isCash",
+          "isProfitLoss",
+          "auxDimensions"
+        ],
+        "properties": {
+          "code": { "type": "string", "description": "科目编码" },
+          "name": { "type": "string", "description": "科目名称" },
+          "category": { "$ref": "#/components/schemas/SubjectCategory" },
+          "direction": { "$ref": "#/components/schemas/Direction" },
+          "isCash": { "type": "boolean", "description": "是否现金等价物科目" },
+          "isProfitLoss": { "type": "boolean", "description": "是否损益类科目" },
+          "auxDimensions": {
+            "type": "array",
+            "description": "启用的辅助核算维度",
+            "items": { "$ref": "#/components/schemas/AuxDimension" }
+          }
+        }
+      },
+      "SealSubjectInput": {
+        "type": "object",
+        "description": "封存／取消封存会计科目入参",
+        "required": ["sealed"],
+        "properties": {
+          "sealed": { "type": "boolean", "description": "目标封存状态" }
+        }
+      },
+      "AuxItem": {
+        "type": "object",
+        "description": "辅助核算档案",
+        "required": ["id", "code", "name", "dimension", "enabled"],
+        "properties": {
+          "id": { "type": "string", "description": "档案 ID" },
+          "code": { "type": "string", "description": "档案编码" },
+          "name": { "type": "string", "description": "档案名称" },
+          "dimension": { "$ref": "#/components/schemas/AuxDimension" },
+          "enabled": { "type": "boolean", "description": "是否启用" }
+        }
+      },
+      "AuxItemInput": {
+        "type": "object",
+        "description": "新增／编辑辅助核算档案入参；编辑时维度不可改",
+        "required": ["dimension", "code", "name"],
+        "properties": {
+          "dimension": { "$ref": "#/components/schemas/AuxDimension" },
+          "code": { "type": "string", "description": "档案编码" },
+          "name": { "type": "string", "description": "档案名称" }
+        }
+      },
+      "EnabledInput": {
+        "type": "object",
+        "description": "启用／停用入参",
+        "required": ["enabled"],
+        "properties": {
+          "enabled": { "type": "boolean", "description": "目标启用状态" }
+        }
+      },
+      "PartnerMapping": {
+        "type": "object",
+        "description": "往来单位对照",
+        "required": ["id", "partnerCode", "partnerName", "dimItemId", "dimension", "enabled"],
+        "properties": {
+          "id": { "type": "string", "description": "对照记录 ID" },
+          "partnerCode": { "type": "string", "description": "往来单位编码" },
+          "partnerName": { "type": "string", "description": "往来单位名称" },
+          "dimItemId": { "type": "string", "description": "关联的辅助核算档案 ID" },
+          "dimension": { "$ref": "#/components/schemas/PartnerDimension" },
+          "enabled": { "type": "boolean", "description": "是否启用" }
+        }
+      },
+      "PartnerMappingInput": {
+        "type": "object",
+        "description": "新增／编辑往来单位对照入参",
+        "required": ["partnerCode", "partnerName", "dimItemId", "dimension"],
+        "properties": {
+          "partnerCode": { "type": "string", "description": "往来单位编码" },
+          "partnerName": { "type": "string", "description": "往来单位名称" },
+          "dimItemId": { "type": "string", "description": "关联的辅助核算档案 ID" },
+          "dimension": { "$ref": "#/components/schemas/PartnerDimension" }
+        }
+      },
+      "PaymentAccount": {
+        "type": "object",
+        "description": "付款方式与银行账户",
+        "required": ["id", "name", "currency", "type", "enabled"],
+        "properties": {
+          "id": { "type": "string", "description": "账户 ID" },
+          "name": { "type": "string", "description": "账户名称" },
+          "currency": { "type": "string", "description": "币种" },
+          "type": { "$ref": "#/components/schemas/PayAccountType" },
+          "accountNo": { "type": "string", "description": "账号；现金类可空" },
+          "subjectCode": { "type": "string", "description": "对应科目编码；可空" },
+          "enabled": { "type": "boolean", "description": "是否启用" }
+        }
+      },
+      "PaymentAccountInput": {
+        "type": "object",
+        "description": "新增／编辑付款方式与银行账户入参",
+        "required": ["type", "name", "currency"],
+        "properties": {
+          "type": { "$ref": "#/components/schemas/PayAccountType" },
+          "name": { "type": "string", "description": "账户名称" },
+          "currency": { "type": "string", "description": "币种" },
+          "accountNo": { "type": "string", "description": "账号；现金类可空" },
+          "subjectCode": { "type": "string", "description": "对应科目编码；可空" }
+        }
+      },
+      "CashFlowItem": {
+        "type": "object",
+        "description": "现金流量项目",
+        "required": ["id", "code", "name", "category"],
+        "properties": {
+          "id": { "type": "string", "description": "项目 ID" },
+          "code": { "type": "string", "description": "项目编码" },
+          "name": { "type": "string", "description": "项目名称" },
+          "category": { "$ref": "#/components/schemas/CashFlowCategory" }
+        }
+      },
+      "CashFlowItemInput": {
+        "type": "object",
+        "description": "新增／编辑现金流量项目入参",
+        "required": ["code", "name", "category"],
+        "properties": {
+          "code": { "type": "string", "description": "项目编码" },
+          "name": { "type": "string", "description": "项目名称" },
+          "category": { "$ref": "#/components/schemas/CashFlowCategory" }
+        }
+      },
+      "TemplateEntry": {
+        "type": "object",
+        "description": "凭证模板分录行",
+        "required": ["id", "subjectCode", "subjectName", "amountExpr", "direction", "demoAmount"],
+        "properties": {
+          "id": { "type": "string", "description": "分录行 ID" },
+          "subjectCode": { "type": "string", "description": "科目编码" },
+          "subjectName": { "type": "string", "description": "科目名称（冗余存展示）" },
+          "amountExpr": { "type": "string", "description": "金额表达式（演示用固定写法）" },
+          "direction": { "$ref": "#/components/schemas/Direction" },
+          "demoAmount": { "type": "number", "description": "样例金额（试算展示用，两位小数）" },
+          "auxDimension": { "$ref": "#/components/schemas/AuxDimension" },
+          "summaryExpr": { "type": "string", "description": "摘要表达式；可空" }
+        }
+      },
+      "TemplateEntryInput": {
+        "type": "object",
+        "description": "凭证模板分录行入参：id 可缺省，由服务端发号",
+        "required": ["direction", "subjectCode", "amountExpr", "demoAmount"],
+        "properties": {
+          "id": { "type": "string", "description": "分录行 ID（缺省由服务端发号）" },
+          "subjectCode": { "type": "string", "description": "科目编码" },
+          "subjectName": { "type": "string", "description": "科目名称（冗余存展示）" },
+          "amountExpr": { "type": "string", "description": "金额表达式（演示用固定写法）" },
+          "direction": { "$ref": "#/components/schemas/Direction" },
+          "demoAmount": { "type": "number", "description": "样例金额（试算展示用，两位小数）" },
+          "auxDimension": { "$ref": "#/components/schemas/AuxDimension" },
+          "summaryExpr": { "type": "string", "description": "摘要表达式；可空" }
+        }
+      },
+      "VoucherTemplate": {
+        "type": "object",
+        "description": "凭证模板",
+        "required": ["id", "code", "name", "applicableTypes", "entries", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "description": "模板 ID" },
+          "code": { "type": "string", "description": "模板编码" },
+          "name": { "type": "string", "description": "模板名称" },
+          "applicableTypes": {
+            "type": "array",
+            "description": "适用单据类型",
+            "items": { "$ref": "#/components/schemas/DocType" }
+          },
+          "entries": {
+            "type": "array",
+            "description": "模板分录",
+            "items": { "$ref": "#/components/schemas/TemplateEntry" }
+          },
+          "createdAt": { "type": "string", "description": "创建时间，YYYY-MM-DD HH:mm:ss" },
+          "updatedAt": { "type": "string", "description": "更新时间，YYYY-MM-DD HH:mm:ss" }
+        }
+      },
+      "VoucherTemplateInput": {
+        "type": "object",
+        "description": "新增／编辑凭证模板入参",
+        "required": ["code", "name", "applicableTypes", "entries"],
+        "properties": {
+          "code": { "type": "string", "description": "模板编码" },
+          "name": { "type": "string", "description": "模板名称" },
+          "applicableTypes": {
+            "type": "array",
+            "description": "适用单据类型",
+            "items": { "$ref": "#/components/schemas/DocType" }
+          },
+          "entries": {
+            "type": "array",
+            "description": "模板分录",
+            "items": { "$ref": "#/components/schemas/TemplateEntryInput" }
+          }
+        }
+      },
+      "DemoSnapshot": {
+        "type": "object",
+        "description": "演示数据快照：键为 finMock.* 前缀的存储键，值为任意 JSON 数据",
+        "additionalProperties": true
+      },
+      "DemoImportInput": {
+        "type": "object",
+        "description": "导入演示数据快照入参",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "string", "description": "备份文件原文" }
+        }
+      },
+      "BookResult": {
+        "type": "object",
+        "description": "业务信封：账套参数",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/Book" }
+        }
+      },
+      "PeriodPage": {
+        "type": "object",
+        "description": "会计期间分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页会计期间",
+            "items": { "$ref": "#/components/schemas/Period" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "PeriodResult": {
+        "type": "object",
+        "description": "业务信封：会计期间",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/Period" }
+        }
+      },
+      "PeriodPageResult": {
+        "type": "object",
+        "description": "业务信封：会计期间分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/PeriodPage" }
+        }
+      },
+      "SubjectPage": {
+        "type": "object",
+        "description": "会计科目分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页会计科目",
+            "items": { "$ref": "#/components/schemas/Subject" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "SubjectResult": {
+        "type": "object",
+        "description": "业务信封：会计科目",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/Subject" }
+        }
+      },
+      "SubjectPageResult": {
+        "type": "object",
+        "description": "业务信封：会计科目分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/SubjectPage" }
+        }
+      },
+      "AuxItemPage": {
+        "type": "object",
+        "description": "辅助核算档案分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页辅助核算档案",
+            "items": { "$ref": "#/components/schemas/AuxItem" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "AuxItemResult": {
+        "type": "object",
+        "description": "业务信封：辅助核算档案",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/AuxItem" }
+        }
+      },
+      "AuxItemPageResult": {
+        "type": "object",
+        "description": "业务信封：辅助核算档案分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/AuxItemPage" }
+        }
+      },
+      "PartnerMappingPage": {
+        "type": "object",
+        "description": "往来单位对照分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页往来单位对照",
+            "items": { "$ref": "#/components/schemas/PartnerMapping" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "PartnerMappingResult": {
+        "type": "object",
+        "description": "业务信封：往来单位对照",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/PartnerMapping" }
+        }
+      },
+      "PartnerMappingPageResult": {
+        "type": "object",
+        "description": "业务信封：往来单位对照分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/PartnerMappingPage" }
+        }
+      },
+      "PaymentAccountPage": {
+        "type": "object",
+        "description": "付款方式与银行账户分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页付款方式与银行账户",
+            "items": { "$ref": "#/components/schemas/PaymentAccount" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "PaymentAccountResult": {
+        "type": "object",
+        "description": "业务信封：付款方式与银行账户",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/PaymentAccount" }
+        }
+      },
+      "PaymentAccountPageResult": {
+        "type": "object",
+        "description": "业务信封：付款方式与银行账户分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/PaymentAccountPage" }
+        }
+      },
+      "CashFlowItemPage": {
+        "type": "object",
+        "description": "现金流量项目分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页现金流量项目",
+            "items": { "$ref": "#/components/schemas/CashFlowItem" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "CashFlowItemResult": {
+        "type": "object",
+        "description": "业务信封：现金流量项目",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/CashFlowItem" }
+        }
+      },
+      "CashFlowItemPageResult": {
+        "type": "object",
+        "description": "业务信封：现金流量项目分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/CashFlowItemPage" }
+        }
+      },
+      "VoucherTemplatePage": {
+        "type": "object",
+        "description": "凭证模板分页数据",
+        "required": ["list", "total", "pages", "page", "size"],
+        "properties": {
+          "list": {
+            "type": "array",
+            "description": "当前页凭证模板",
+            "items": { "$ref": "#/components/schemas/VoucherTemplate" }
+          },
+          "total": { "type": "integer", "description": "总条数" },
+          "pages": { "type": "integer", "description": "总页数" },
+          "page": { "type": "integer", "description": "当前页码，从 1 起" },
+          "size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "VoucherTemplateResult": {
+        "type": "object",
+        "description": "业务信封：凭证模板",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/VoucherTemplate" }
+        }
+      },
+      "VoucherTemplatePageResult": {
+        "type": "object",
+        "description": "业务信封：凭证模板分页",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/VoucherTemplatePage" }
+        }
+      },
+      "DemoSnapshotResult": {
+        "type": "object",
+        "description": "业务信封：演示数据快照",
+        "required": ["code", "message", "data"],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码：成功为 200、201（创建成功）或 0；失败为 500"
+          },
+          "message": { "type": "string", "description": "提示信息" },
+          "data": { "$ref": "#/components/schemas/DemoSnapshot" }
         }
       }
     }
