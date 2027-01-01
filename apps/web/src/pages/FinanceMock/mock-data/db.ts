@@ -2,6 +2,7 @@ import { SEED_SETTINGS } from './seeds/seedSettings';
 import { SEED_SUBJECTS } from './seeds/seedSubjects';
 import { SEED_VOUCHERS } from './seeds/seedVouchers';
 import { SEED_VOUCHER_TEMPLATES } from './seeds/seedVoucherTemplates';
+import { fail, ok, type BizResult } from './shared/result';
 import type {
   MockAuxItem,
   MockBook,
@@ -65,6 +66,11 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T; // NOSONAR 单测的 jsdom 运行时没有 structuredClone
 }
 
+/** 非数组对象判定（快照 book 的形状；也用于识别带 id 的记录） */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function seedStore(): Store {
   return clone({
     subjects: SEED_SUBJECTS,
@@ -116,8 +122,50 @@ export function dbSnapshot(): Record<string, unknown> {
   return clone(snapshot);
 }
 
-/** 整包恢复（调用方先校验；只认已知集合键，其余键忽略） */
-export function dbRestore(snapshot: Record<string, unknown>): void {
+/**
+ * 校验快照各集合键的形状：数组集合须为数组、book 须为非数组对象；缺键不校验。
+ * 合法返回 undefined，否则返回失败文案（纯函数，不动仓库）。
+ */
+function snapshotShapeError(snapshot: Record<string, unknown>): string | undefined {
+  const bad = COLLECTION_KEYS.find((key) => {
+    const value = snapshot[FIN_MOCK_NS + key];
+    return value !== undefined && !(key === 'book' ? isObject(value) : Array.isArray(value));
+  });
+  if (bad === undefined) {
+    return undefined;
+  }
+  const expected = bad === 'book' ? '对象' : '数组';
+  return `备份文件数据格式不正确（${FIN_MOCK_NS}${bad} 应为${expected}）`;
+}
+
+/** 记录 id 的数值：number 或纯数字字符串；其余（如 '6-e1'）记 0 */
+function numericId(record: unknown): number {
+  if (!isObject(record)) {
+    return 0;
+  }
+  const { id } = record;
+  if (typeof id === 'number') {
+    return Number.isFinite(id) ? Math.floor(id) : 0;
+  }
+  return typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : 0;
+}
+
+/** 集合内最大的数值 id（发号计数只被凭证 id 派生，故只对凭证集合调用） */
+function maxNumericId(list: readonly unknown[]): number {
+  return list.reduce<number>((max, item) => Math.max(max, numericId(item)), 0);
+}
+
+/**
+ * 整包恢复：先校验集合形状，非法则整包拒绝且不落任何键（业务失败，与「缺种子版本」同口径）；
+ * 只认已知集合键，其余键忽略。
+ * 恢复后发号计数抬到 max(快照 __seq、凭证最大数值 id、种子最大号)，
+ * 防新凭证与快照内凭证重号。
+ */
+export function dbRestore(snapshot: Record<string, unknown>): BizResult<boolean> {
+  const shapeError = snapshotShapeError(snapshot);
+  if (shapeError !== undefined) {
+    return fail(shapeError);
+  }
   dbReset();
   COLLECTION_KEYS.forEach((key) => {
     const value = snapshot[FIN_MOCK_NS + key];
@@ -126,7 +174,8 @@ export function dbRestore(snapshot: Record<string, unknown>): void {
     }
   });
   const seqValue = snapshot[FIN_MOCK_KEYS.seq];
-  if (typeof seqValue === 'number') {
-    seq = seqValue;
-  }
+  const snapshotSeq =
+    typeof seqValue === 'number' && Number.isFinite(seqValue) ? Math.floor(seqValue) : 0;
+  seq = Math.max(snapshotSeq, maxNumericId(dbGet('vouchers')), SEED_MAX_SEQ);
+  return ok(true);
 }
