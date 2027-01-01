@@ -1,5 +1,5 @@
-import type { MockVoucher } from '../services/types';
-import { DEFAULT_PERIOD } from './index';
+import type { MockVoucher } from '../types';
+import { DEFAULT_PERIOD } from '../../shared/config';
 
 /**
  * 凭证种子：5 张不同状态（DRAFT×2、APPROVED×1、POSTED×2），借贷全部平衡。

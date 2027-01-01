@@ -1,5 +1,5 @@
-import { SEED_SUBJECTS } from '../constants/seedSubjects';
-import { SEED_VOUCHERS } from '../constants/seedVouchers';
+import { SEED_SUBJECTS } from '../mock-data/seeds/seedSubjects';
+import { SEED_VOUCHERS } from '../mock-data/seeds/seedVouchers';
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;

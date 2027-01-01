@@ -23,7 +23,7 @@ import {
   loadPeriods,
   currentEnabledPeriod,
 } from '../services/periodApi';
-import { SEED_SETTINGS } from '../constants/seedSettings';
+import { SEED_SETTINGS } from '../mock-data/seeds/seedSettings';
 
 describe('FinanceMock settingsApi（期间/账套/辅助档案/对照/账户/现金流项目）', () => {
   beforeEach(() => {

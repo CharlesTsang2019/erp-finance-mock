@@ -3,7 +3,7 @@ import { FIN_MOCK_KEYS, finMockLoad, finMockNextSeq, finMockSave } from './stora
 import { nowString, withDelay, withDelayError } from './mockApi';
 import { entrySubjectIssue, subjectName } from './subjectApi';
 import type { ApiRes, MockVoucher, MockVoucherStatus, VoucherFilter, VoucherInput } from './types';
-import { SEED_VOUCHERS } from '../constants/seedVouchers';
+import { SEED_VOUCHERS } from '../mock-data/seeds/seedVouchers';
 
 /** 种子已占用的最大号（种子重灌时同步发号计数，防新凭证与种子重号） */
 const SEED_MAX_SEQ = Math.max(...SEED_VOUCHERS.map((v) => Number(v.id)));

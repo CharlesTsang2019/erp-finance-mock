@@ -1,4 +1,4 @@
-import { FIN_MOCK_SEED_VERSION } from '../constants';
+import { FIN_MOCK_SEED_VERSION } from '../mock-data/db';
 
 /**
  * FinanceMock localStorage 基座。

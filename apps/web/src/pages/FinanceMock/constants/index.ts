@@ -9,14 +9,10 @@ import type {
   MockVoucherStatus,
 } from '../services/types';
 
-/** localStorage 键命名空间前缀 */
-export const FIN_MOCK_NS = 'finMock.';
-
-/** 种子版本：种子结构演进时升级触发重灌（D3：科目增属性＋基础设置域新键，升 2） */
-export const FIN_MOCK_SEED_VERSION = 2;
-
-/** 默认会计期间 */
-export const DEFAULT_PERIOD = '2026-12';
+// 通用纯函数的事实源在 shared/：本文件只做转出口，页面与手写 service 继续从 constants 取
+export { DEFAULT_PERIOD } from '../shared/config';
+export { formatVoucherNo } from '../shared/voucherNo';
+export { roundAmount } from '../shared/amount';
 
 /** 凭证状态 → 中文标签 */
 export const VOUCHER_STATUS_LABELS: Record<MockVoucherStatus, string> = {
@@ -38,16 +34,6 @@ export const VOUCHER_STATUS_COLORS: Record<MockVoucherStatus, string> = {
   POSTED: 'success',
   REVERSED: 'error',
 };
-
-/** 发号格式：记-${seq 4 位} */
-export function formatVoucherNo(seq: number): string {
-  return `记-${String(seq).padStart(4, '0')}`;
-}
-
-/** 金额归一到两位小数 */
-export function roundAmount(value: number): number {
-  return Math.round((Number(value) || 0) * 100) / 100;
-}
 
 /** ========= 基础设置域 UI 常量（D3） ========= */
 

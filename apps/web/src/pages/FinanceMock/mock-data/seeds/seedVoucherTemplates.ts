@@ -1,4 +1,4 @@
-import type { MockVoucherTemplate } from '../services/types';
+import type { MockVoucherTemplate } from '../types';
 
 /**
  * 凭证模板种子：需求 v1 §4.3 的四张默认模板（应收单/应付单/收款单/付款单）。

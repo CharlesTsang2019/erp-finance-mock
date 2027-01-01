@@ -1,4 +1,4 @@
-import { SEED_SETTINGS } from '../constants/seedSettings';
+import { SEED_SETTINGS } from '../mock-data/seeds/seedSettings';
 import { FIN_MOCK_KEYS, finMockLoad, finMockSave } from './storage';
 import { withDelay, withDelayError } from './mockApi';
 import { subjectName } from './subjectApi';
