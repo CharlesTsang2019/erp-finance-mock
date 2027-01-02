@@ -325,6 +325,16 @@ export interface CashFlowItemInput {
   category: MockCashFlowCategory;
 }
 
+/** 启停端点请求体（契约 EnabledInput） */
+export interface EnabledInput {
+  enabled: boolean;
+}
+
+/** 科目封存端点请求体（契约 SealSubjectInput） */
+export interface SealSubjectInput {
+  sealed: boolean;
+}
+
 /** 凭证模板列表过滤条件 */
 export interface VoucherTemplateFilter {
   /** 编码/名称模糊 */
