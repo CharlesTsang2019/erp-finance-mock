@@ -10,6 +10,7 @@ import { App, Alert, Button, Card, Form, Input, Select, Space, Tag } from 'antd'
 import React, { useCallback, useEffect, useState } from 'react';
 import DemoWatermark from '../../components/DemoWatermark';
 import MockSubjectSelect from '../../components/MockSubjectSelect';
+import { listSubjects } from '@/services/finance/settings';
 import { ConfirmActionButton, LinkActionButton } from '../../components/listActions';
 import { PAY_ACCOUNT_TYPE_LABELS, PAY_ACCOUNT_TYPE_OPTIONS } from '../../constants';
 import {
@@ -39,6 +40,16 @@ const PayAccountsPage: React.FC = () => {
   const [appliedFilter, setAppliedFilter] = useState<SearchFormValues>({});
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<MockPayAccount | undefined>(undefined);
+  // 科目列表取一次传给科目选择器（选择器自身不取数）
+  const [subjects, setSubjects] = useState<FinanceAPI.Subject[]>([]);
+
+  useEffect(() => {
+    listSubjects({ page: 1, size: 200 })
+      .then((res) => setSubjects(res.data.list))
+      .catch(() => {
+        // 失败已由拦截器统一提示
+      });
+  }, []);
 
   const loadRows = useCallback(async () => {
     setLoading(true);
@@ -257,7 +268,7 @@ const PayAccountsPage: React.FC = () => {
           rules={[{ required: true, message: '请输入币种' }]}
         />
         <Form.Item name="subjectCode" label="对应科目">
-          <MockSubjectSelect placeholder="请选择对应科目（可选）" />
+          <MockSubjectSelect subjects={subjects} placeholder="请选择对应科目（可选）" />
         </Form.Item>
       </ModalForm>
     </>

@@ -1,8 +1,10 @@
 import { Select } from 'antd';
 import React from 'react';
-import { entrySubjectOptions } from '../services/subjectApi';
+import { entrySubjectOptions } from '../shared/subject';
 
 interface MockSubjectSelectProps {
+  /** 科目列表（父页面取一次后传入，选择器自身不取数） */
+  subjects: FinanceAPI.Subject[];
   value?: string;
   onChange?: (value: string) => void;
   disabled?: boolean;
@@ -14,9 +16,9 @@ interface MockSubjectSelectProps {
  * 科目选择（形态照抄 DictSelect：Select＋showSearch＋optionFilterProp）。
  * 数据源＝entrySubjectOptions（PR #17 F-02：仅未封存的末级科目可记账）；
  * 受控 value/onChange，可直接用作行内编辑控件。
- * 原 SUBJECT_MAP/subjectLabel 导出已迁 services/subjectApi（D3，科目主档入存储）。
  */
 const MockSubjectSelect: React.FC<MockSubjectSelectProps> = ({
+  subjects,
   value,
   onChange,
   disabled,
@@ -31,7 +33,10 @@ const MockSubjectSelect: React.FC<MockSubjectSelectProps> = ({
     style={{ width: '100%', ...style }}
     showSearch
     optionFilterProp="label"
-    options={entrySubjectOptions().map((s) => ({ value: s.code, label: `${s.code} ${s.name}` }))}
+    options={entrySubjectOptions(subjects).map((s) => ({
+      value: s.code,
+      label: `${s.code} ${s.name}`,
+    }))}
   />
 );
 
