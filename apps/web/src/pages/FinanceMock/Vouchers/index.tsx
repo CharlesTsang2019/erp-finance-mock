@@ -33,11 +33,17 @@ type VoucherListFilter = Omit<
   'page' | 'size' | 'sourceType' | 'sourceId'
 >;
 
+/** 筛选内容是否相同：两处对象都由 handleSearch 产出、键序一致，undefined 值序列化后自动省略 */
+const sameFilter = (a: VoucherListFilter, b: VoucherListFilter) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * 凭证管理列表（列表页范式照抄 PaymentReceived）：
  * 查询表单 Card＋ProTable（search=false、全列 width、scroll x max-content），服务端分页；
  * 行操作按状态显隐：DRAFT＝编辑/审核/删除；APPROVED＝过账；POSTED＝红冲/查看；REVERSED＝查看。
  * 取数一律走生成 Service：resolve 即成功、失败由拦截器统一提示；行操作经 ActionGuard 防重复提交。
+ * 服务端分页走 fork ProTable：请求只在 params 内容变化时触发、页码不随 params 变空回退；
+ * 查询／重置／删行三处的显式刷新与回页见各 handler 注释。
  */
 const VouchersPage: React.FC = () => {
   const { message } = App.useApp();
@@ -48,6 +54,8 @@ const VouchersPage: React.FC = () => {
   const [actingKey, setActingKey] = useState<string>();
   const [subjects, setSubjects] = useState<FinanceAPI.Subject[]>([]);
   const [appliedFilter, setAppliedFilter] = useState<VoucherListFilter>({});
+  // 最近一次列表响应「实际展示页」的页码与行数：删行后据此判断当前页是否会空
+  const lastPageRef = useRef({ current: 1, count: 0 });
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<VoucherFormMode>('create');
   const [target, setTarget] = useState<FinanceAPI.Voucher | undefined>(undefined);
@@ -79,19 +87,34 @@ const VouchersPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  /** 行动作统一走法：同 key 在途直接短路；成功提示并刷新，失败已由拦截器提示 */
-  const runRowAction = async (key: string, action: () => Promise<unknown>, successTip: string) => {
+  /**
+   * 行动作统一走法：同 key 在途直接短路；成功提示并刷新，失败已由拦截器提示。
+   * removesRow＝该动作会删掉一行：当前页只剩这一行且不在第 1 页时，删完本页必空，先退回上一页再取数
+   */
+  const runRowAction = async (
+    key: string,
+    action: () => Promise<unknown>,
+    successTip: string,
+    removesRow = false,
+  ) => {
     if (!guard.current.tryStart(key)) return;
     setActingKey(key);
     try {
       await action();
       message.success(successTip);
-      actionRef.current?.reload();
+      const last = lastPageRef.current;
+      if (removesRow && last.current > 1 && last.count <= 1) {
+        // 翻页本身会触发请求，不再 reload（叠加就是双请求）
+        actionRef.current?.setPageInfo?.({ current: last.current - 1 });
+      } else {
+        actionRef.current?.reload();
+      }
     } catch {
       // 拦截器已提示
     } finally {
       guard.current.finish(key);
-      setActingKey(undefined);
+      // 并发行动作：只清自己的在途标记，别把另一行仍在途的按钮解禁
+      setActingKey((k) => (k === key ? undefined : k));
     }
   };
 
@@ -121,20 +144,32 @@ const VouchersPage: React.FC = () => {
       `delete:${row.id}`,
       () => deleteVoucher({ id: row.id }),
       `凭证 ${row.voucherNo} 已删除`,
+      true,
     );
 
   const handleSearch = () => {
     const values = searchForm.getFieldsValue();
-    setAppliedFilter({
+    const next: VoucherListFilter = {
       period: values.period ? dayjs(values.period).format('YYYY-MM') : undefined,
       status: values.status,
       keyword: values.keyword?.trim() || undefined,
-    });
+    };
+    // fork ProTable 按 stringify(params) 深比较触发请求：条件没变不会重查，
+    // 「点查询即刷新」须显式 reload；条件变了交给 params 触发（再 reload 就是双请求）
+    if (sameFilter(next, appliedFilter)) {
+      actionRef.current?.reload();
+    } else {
+      setAppliedFilter(next);
+    }
   };
 
   const handleReset = () => {
     searchForm.resetFields();
-    setAppliedFilter({});
+    if (!sameFilter(appliedFilter, {})) setAppliedFilter({});
+    // params 变空时 ProTable 不回第 1 页（只在 params 非空时重置页码），显式回第 1 页；
+    // 条件没变时 params 不触发，显式刷新。多路触发同属一次点击，防抖只保留最后一次，净请求 1 次
+    actionRef.current?.setPageInfo?.({ current: 1 });
+    actionRef.current?.reload();
   };
 
   /** 导出当前筛选的全集：列表是服务端分页，另取一次全量（单次上限 200 条）再组装行 */
@@ -274,12 +309,17 @@ const VouchersPage: React.FC = () => {
             options={false}
             params={{ ...appliedFilter }}
             request={async (params) => {
+              const page = params.current ?? 1;
+              const size = params.pageSize ?? 10;
               try {
-                const res = await listVouchers({
-                  ...appliedFilter,
-                  page: params.current ?? 1,
-                  size: params.pageSize ?? 10,
-                });
+                let res = await listVouchers({ ...appliedFilter, page, size });
+                let shownPage = page;
+                // 当前页越界（如数据被外部缩减）：回退到最后一页有数据的页码，不留空表
+                if (res.data.total > 0 && res.data.list.length === 0 && page > 1) {
+                  shownPage = Math.max(1, res.data.pages);
+                  res = await listVouchers({ ...appliedFilter, page: shownPage, size });
+                }
+                lastPageRef.current = { current: shownPage, count: res.data.list.length };
                 return { data: res.data.list, total: res.data.total, success: true };
               } catch {
                 return { data: [], total: 0, success: false }; // 失败已由拦截器统一提示
