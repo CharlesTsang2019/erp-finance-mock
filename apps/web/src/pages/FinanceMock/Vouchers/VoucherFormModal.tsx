@@ -9,10 +9,10 @@ import { App, Form, Modal, Table } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PERIOD, roundAmount } from '../constants';
-import { subjectLabel, subjectName } from '../services/subjectApi';
+import { ActionGuard } from '../shared/actionGuard';
+import { subjectLabel, subjectName } from '../shared/subject';
 import { useDetailModalStyles } from '@/styles/useDetailModalStyles';
-import { saveVoucher } from '../services/voucherApi';
-import type { MockVoucher, VoucherInput } from '../services/types';
+import { createVoucher, updateVoucher } from '@/services/finance/voucher';
 import {
   buildEntryColumns,
   formatAmount,
@@ -26,7 +26,9 @@ interface VoucherFormModalProps {
   open: boolean;
   mode: VoucherFormMode;
   /** edit/view 态的目标凭证 */
-  voucher?: MockVoucher;
+  voucher?: FinanceAPI.Voucher;
+  /** 科目列表（父页面取一次后传入；分录列选项与科目名回填用） */
+  subjects: FinanceAPI.Subject[];
   onClose: () => void;
   /** 保存成功后回调（父级刷新列表） */
   onSuccess: () => void;
@@ -57,11 +59,14 @@ const VoucherFormEditor: React.FC<VoucherFormModalProps> = ({
   open,
   mode,
   voucher,
+  subjects,
   onClose,
   onSuccess,
 }) => {
   const { message } = App.useApp();
   const [form] = Form.useForm<VoucherFormValues>();
+  // 防重复提交：同 key 在途直接短路（弹窗按钮自带 loading，这里是处理器级兜底）
+  const guard = useRef(new ActionGuard());
 
   const initialValues: VoucherFormValues = useMemo(() => {
     if (mode === 'edit' && voucher) {
@@ -141,29 +146,35 @@ const VoucherFormEditor: React.FC<VoucherFormModalProps> = ({
       message.error('每条分录都必须选择科目');
       return false;
     }
-    const input: VoucherInput = {
-      id: mode === 'edit' ? voucher?.id : undefined,
+    const body: FinanceAPI.VoucherInput = {
       period: values.period ? dayjs(values.period).format('YYYY-MM') : DEFAULT_PERIOD,
       voucherDate: values.voucherDate ? dayjs(values.voucherDate).format('YYYY-MM-DD') : '',
       summary: values.summary ?? '',
       entries: rows.map((r) => ({
         id: String(r.id),
         subjectCode: r.subjectCode ?? '',
-        subjectName: subjectName(r.subjectCode ?? '') ?? '',
+        subjectName: subjectName(subjects, r.subjectCode ?? '') ?? '',
         summary: r.summary,
         debit: Number(r.debit ?? 0),
         credit: Number(r.credit ?? 0),
       })),
     };
-    const res = await saveVoucher(input);
-    if (res.code === 200) {
+    if (!guard.current.tryStart('save')) return false;
+    try {
+      // 新建与编辑分列；resolve 即成功（创建成功信封 code 201 由拦截器放行），不判 code
+      if (mode === 'edit' && voucher) {
+        await updateVoucher({ id: voucher.id }, body);
+      } else {
+        await createVoucher(body);
+      }
       message.success(mode === 'edit' ? '凭证已更新' : '凭证已保存为草稿');
       onSuccess();
-      onClose();
-      return true;
+      return true; // 返回真值后 ModalForm 自行关闭并经 onOpenChange 回调 onClose
+    } catch {
+      return false; // 拦截器已提示；保持弹窗
+    } finally {
+      guard.current.finish('save');
     }
-    message.error(res.message);
-    return false;
   };
 
   return (
@@ -203,7 +214,7 @@ const VoucherFormEditor: React.FC<VoucherFormModalProps> = ({
         name="entries"
         rowKey="id"
         headerTitle="借贷分录"
-        columns={buildEntryColumns()}
+        columns={buildEntryColumns(subjects)}
         recordCreatorProps={{
           newRecordType: 'dataSource',
           position: 'bottom',
@@ -242,6 +253,7 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
   open,
   mode,
   voucher,
+  subjects,
   onClose,
   onSuccess,
 }) => {
@@ -294,7 +306,7 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
                   title: '科目',
                   dataIndex: 'subjectCode',
                   width: 200,
-                  render: (v) => subjectLabel(v) || '—',
+                  render: (v) => subjectLabel(subjects, v) || '—',
                 },
                 {
                   title: '借方金额',
@@ -337,6 +349,7 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
       open={open}
       mode={mode}
       voucher={voucher}
+      subjects={subjects}
       onClose={onClose}
       onSuccess={onSuccess}
     />

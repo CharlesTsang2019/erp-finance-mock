@@ -1,12 +1,28 @@
 import { App } from 'antd';
-import React, { act } from 'react';
-import { createRoot, Root } from 'react-dom/client';
-import { finMockReset } from '../services/storage';
-import { listVouchers, saveVoucher } from '../services/voucherApi';
-import type { MockVoucher, VoucherInput } from '../services/types';
+import * as ReactNS from 'react';
+import { createRoot } from 'react-dom/client';
+import { createVoucher, updateVoucher } from '@/services/finance/voucher';
+import { DEFAULT_PERIOD } from '../constants';
 import VoucherFormModal from '../Vouchers/VoucherFormModal';
-import type { VoucherFormMode } from '../Vouchers/VoucherFormModal';
 import { SEED_SUBJECTS } from '../mock-data/seeds/seedSubjects';
+
+// 页面只经生成 Service 取数：这里整体替身，不触达请求层（resolve＝成功，reject＝业务失败）
+jest.mock('@/services/finance/voucher', () => ({
+  createVoucher: jest.fn(),
+  updateVoucher: jest.fn(),
+}));
+
+const createVoucherMock = jest.mocked(createVoucher);
+const updateVoucherMock = jest.mocked(updateVoucher);
+
+// 含 jest.mock 的文件会先过一遍不做 TS 剥离的 Babel 提升，两条约束随之而来：
+// ① 类型标注里不得出现任何导入绑定（import type 也不行），只能用全局类型（FinanceAPI.*）或由本地函数推导；
+// ② 导入绑定会被改名而 JSX 留给 esbuild 按经典运行时编译，须另留一个名为 React 的本地绑定
+const React = ReactNS;
+const { act } = ReactNS;
+
+type VoucherFormMode = 'create' | 'edit' | 'view';
+const mount = (el: HTMLElement) => createRoot(el);
 
 // 科目下拉在 jsdom 下每个选项渲染代价极高（css-var 主题逐选项全量计算），
 // 测试期间把种子裁剪到两条必需科目，交互路径不变
@@ -39,24 +55,63 @@ if (typeof window.ResizeObserver === 'undefined') {
 }
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
+/* ---------------- 夹具 ---------------- */
+
+/** 最小草稿凭证（编辑态回填用；两条分录的科目即裁剪后种子的 1001／6001） */
+const draftVoucher: FinanceAPI.Voucher = {
+  id: 'v-1',
+  voucherNo: '记-0001',
+  period: '2026-12',
+  voucherDate: '2026-12-24',
+  status: 'DRAFT',
+  summary: '原始摘要',
+  entries: [
+    {
+      id: 'e1',
+      subjectCode: '1001',
+      subjectName: '库存现金',
+      summary: '收银行',
+      debit: 100,
+      credit: 0,
+    },
+    {
+      id: 'e2',
+      subjectCode: '6001',
+      subjectName: '主营业务收入',
+      summary: '确认收入',
+      debit: 0,
+      credit: 100,
+    },
+  ],
+  createdAt: '2026-12-24 10:00:00',
+  updatedAt: '2026-12-24 10:00:00',
+};
+
+/** 成功信封：创建成功 code 201，其余 200 */
+function okResult(voucher: FinanceAPI.Voucher, code = 200): FinanceAPI.VoucherResult {
+  return { code, message: 'ok', data: voucher };
+}
+
 /* ---------------- 渲染与交互辅助 ---------------- */
 
 /** 模拟父组件持有一份 props，多次 renderCurrent 复用同一个弹窗实例（form store 随实例存续） */
 const modalProps: {
   open: boolean;
   mode: VoucherFormMode;
-  voucher?: MockVoucher;
+  voucher?: FinanceAPI.Voucher;
+  subjects: FinanceAPI.Subject[];
   onClose: () => void;
   onSuccess: () => void;
 } = {
   open: false,
   mode: 'create',
+  subjects: SEED_SUBJECTS,
   onClose: () => {},
   onSuccess: () => {},
 };
 
 let container: HTMLDivElement;
-let root: Root;
+let root: ReturnType<typeof mount>;
 
 const renderCurrent = () => {
   act(() => {
@@ -66,6 +121,7 @@ const renderCurrent = () => {
           open={modalProps.open}
           mode={modalProps.mode}
           voucher={modalProps.voucher}
+          subjects={modalProps.subjects}
           onClose={modalProps.onClose}
           onSuccess={modalProps.onSuccess}
         />
@@ -74,7 +130,7 @@ const renderCurrent = () => {
   });
 };
 
-const openModal = (mode: VoucherFormMode = 'create', voucher?: MockVoucher) => {
+const openModal = (mode: VoucherFormMode = 'create', voucher?: FinanceAPI.Voucher) => {
   modalProps.open = true;
   modalProps.mode = mode;
   modalProps.voucher = voucher;
@@ -120,6 +176,11 @@ function entryRows(): HTMLElement[] {
 /** 新增分录行按钮 */
 function creatorButton() {
   return qa('button').find((b) => b.textContent?.includes('新增分录行'));
+}
+
+/** 弹窗底部主按钮（保存） */
+function submitButton(): HTMLElement {
+  return qa('.ant-modal-footer button').find((b) => b.className.includes('primary'))!;
 }
 
 /** 在指定行内选科目：聚焦该行选择器搜索输入→输入编码→回车。
@@ -171,6 +232,17 @@ function firstRowSummaryValue(): string | undefined {
   return inputByPlaceholder('分录摘要', entryRows()[0])?.value;
 }
 
+/** 按新建流程填一张可提交的凭证：摘要＋两条分录（借 1001／贷 6001，各 100） */
+async function fillValidVoucher(summary: string) {
+  setInputValue(inputByPlaceholder('如：收到客户货款')!, summary);
+  fillRow(entryRows()[0], '收银行', '100');
+  await pickSubject(entryRows()[0], '1001 库存现金');
+  click(creatorButton()!);
+  await settle();
+  setInputValue(inputByPlaceholder('贷方金额', entryRows()[1])!, '100');
+  await pickSubject(entryRows()[1], '6001 主营业务收入');
+}
+
 /* ---------------- 用例 ---------------- */
 
 beforeEach(() => {
@@ -180,10 +252,11 @@ beforeEach(() => {
     fullSubjects[subjectIndex('1001')],
     fullSubjects[subjectIndex('6001')],
   );
-  finMockReset();
+  createVoucherMock.mockReset();
+  updateVoucherMock.mockReset();
   container = document.createElement('div');
   document.body.appendChild(container);
-  root = createRoot(container);
+  root = mount(container);
   modalProps.open = false;
   modalProps.mode = 'create';
   modalProps.voucher = undefined;
@@ -262,33 +335,119 @@ describe('VoucherFormModal 组件测试', () => {
   it('新建凭证可提交为草稿（新建流程可用）', async () => {
     const onSuccess = jest.fn();
     modalProps.onSuccess = onSuccess;
+    createVoucherMock.mockResolvedValue(okResult(draftVoucher, 201));
     openModal();
     await settle();
-    setInputValue(inputByPlaceholder('如：收到客户货款')!, '测试收款');
-    fillRow(entryRows()[0], '收银行', '100');
-    await pickSubject(entryRows()[0], '1001 库存现金');
-    click(creatorButton()!);
-    await settle();
-    setInputValue(inputByPlaceholder('贷方金额', entryRows()[1])!, '100');
-    await pickSubject(entryRows()[1], '6001 主营业务收入');
-    const submitBtn = qa('.ant-modal-footer button').find((b) => b.className.includes('primary'));
-    click(submitBtn!);
+    await fillValidVoucher('测试收款');
+    click(submitButton());
     await settle(200);
-    await settle(200);
-    expect(onSuccess).toHaveBeenCalled();
-    const res = await listVouchers();
-    const created = res.data.find((v) => v.summary === '测试收款');
-    expect(created).toBeTruthy();
-    expect(created?.status).toBe('DRAFT');
-    expect(created?.entries).toHaveLength(2);
-    expect(created?.entries[0].subjectCode).toBe('1001');
-    expect(created?.entries[0].debit).toBe(100);
-    expect(created?.entries[1].subjectCode).toBe('6001');
-    expect(created?.entries[1].credit).toBe(100);
+    expect(createVoucherMock).toHaveBeenCalledTimes(1);
+    const body = createVoucherMock.mock.calls[0][0];
+    expect(body.period).toBe(DEFAULT_PERIOD);
+    expect(body.voucherDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.summary).toBe('测试收款');
+    expect(body.entries).toHaveLength(2);
+    expect(body.entries[0]).toMatchObject({
+      subjectCode: '1001',
+      subjectName: '库存现金',
+      summary: '收银行',
+      debit: 100,
+      credit: 0,
+    });
+    expect(body.entries[1]).toMatchObject({
+      subjectCode: '6001',
+      subjectName: '主营业务收入',
+      debit: 0,
+      credit: 100,
+    });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   }, 120000); // 科目下拉打开在 jsdom 下单次约 20s（antd v6 css-var 主题渲染顽疾，与本组件逻辑无关），放宽超时
 
   it('编辑草稿：回填字段、修改摘要后保存仍为草稿', async () => {
-    const input: VoucherInput = {
+    updateVoucherMock.mockResolvedValue(okResult(draftVoucher));
+    openModal('edit', draftVoucher);
+    await settle();
+    const summaryInput = inputByPlaceholder('如：收到客户货款')!;
+    expect(summaryInput.value).toBe('原始摘要');
+    expect(firstRowSummaryValue()).toBe('收银行');
+    // 修改摘要后保存
+    setInputValue(summaryInput, '修改后的摘要');
+    click(submitButton());
+    await settle(200);
+    expect(updateVoucherMock).toHaveBeenCalledTimes(1);
+    const body = updateVoucherMock.mock.calls[0][1];
+    expect(body.summary).toBe('修改后的摘要');
+    expect(body.period).toBe('2026-12');
+    expect(body.entries).toHaveLength(2);
+    expect(body.entries[0].debit).toBe(100);
+  });
+
+  it('保存连点两次只提交一次（ActionGuard 短路）', async () => {
+    let resolveSave: (value: FinanceAPI.VoucherResult) => void = () => {};
+    createVoucherMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    const onSuccess = jest.fn();
+    modalProps.onSuccess = onSuccess;
+    openModal();
+    await settle();
+    await fillValidVoucher('连点验证');
+    click(submitButton());
+    click(submitButton());
+    await settle(200);
+    expect(createVoucherMock).toHaveBeenCalledTimes(1);
+    resolveSave(okResult(draftVoucher, 201));
+    await settle(200);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  }, 120000);
+
+  it('创建成功（信封 code 201）走成功分支：onSuccess、onClose 各一次', async () => {
+    createVoucherMock.mockResolvedValue(okResult(draftVoucher, 201));
+    const onSuccess = jest.fn();
+    const onClose = jest.fn();
+    modalProps.onSuccess = onSuccess;
+    modalProps.onClose = onClose;
+    openModal();
+    await settle();
+    await fillValidVoucher('成功分支');
+    click(submitButton());
+    await settle(200);
+    expect(createVoucherMock).toHaveBeenCalledTimes(1);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  }, 120000);
+
+  it('创建失败（reject）保持弹窗：onSuccess、onClose 均未调用', async () => {
+    createVoucherMock.mockRejectedValue(new Error('借贷不平衡'));
+    const onSuccess = jest.fn();
+    const onClose = jest.fn();
+    modalProps.onSuccess = onSuccess;
+    modalProps.onClose = onClose;
+    openModal();
+    await settle();
+    await fillValidVoucher('失败分支');
+    click(submitButton());
+    await settle(200);
+    expect(createVoucherMock).toHaveBeenCalledTimes(1);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    // 弹窗仍在（表单还渲染着）
+    expect(inputByPlaceholder('如：收到客户货款')).toBeTruthy();
+  }, 120000);
+
+  it('编辑态调用 updateVoucher({ id }, body) 而非 createVoucher', async () => {
+    updateVoucherMock.mockResolvedValue(okResult(draftVoucher));
+    openModal('edit', draftVoucher);
+    await settle();
+    click(submitButton());
+    await settle(200);
+    expect(updateVoucherMock).toHaveBeenCalledTimes(1);
+    const [params, body] = updateVoucherMock.mock.calls[0];
+    expect(params).toEqual({ id: 'v-1' });
+    expect(body).toEqual({
       period: '2026-12',
       voucherDate: '2026-12-24',
       summary: '原始摘要',
@@ -310,29 +469,7 @@ describe('VoucherFormModal 组件测试', () => {
           credit: 100,
         },
       ],
-    };
-    const saved = await saveVoucher(input);
-    expect(saved.code).toBe(200);
-    openModal('edit', saved.data);
-    await settle();
-    const summaryInput = inputByPlaceholder('如：收到客户货款')!;
-    expect(summaryInput.value).toBe('原始摘要');
-    expect(firstRowSummaryValue()).toBe('收银行');
-    // 修改摘要后保存
-    setInputValue(summaryInput, '修改后的摘要');
-    const submitBtn = qa('.ant-modal-footer button').find((b) => b.className.includes('primary'));
-    await act(async () => {
-      click(submitBtn!);
-      await new Promise((r) => {
-        setTimeout(r, 100);
-      });
     });
-    await settle(100);
-    const res = await listVouchers();
-    const updated = res.data.find((v) => v.id === saved.data.id);
-    expect(updated?.summary).toBe('修改后的摘要');
-    expect(updated?.status).toBe('DRAFT');
-    expect(updated?.entries).toHaveLength(2);
-    expect(updated?.entries[0].debit).toBe(100);
+    expect(createVoucherMock).not.toHaveBeenCalled();
   });
 });

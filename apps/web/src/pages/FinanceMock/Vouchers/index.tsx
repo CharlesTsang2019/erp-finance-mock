@@ -1,61 +1,65 @@
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
+import type { ActionType } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { App, Button, Card, DatePicker, Form, Input, Popconfirm, Select, Space } from 'antd';
+import { App, Button, Card, DatePicker, Form, Input, Select, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { DEFAULT_PERIOD, VOUCHER_STATUS_LABELS, VOUCHER_STATUS_OPTIONS } from '../constants';
+import { ConfirmActionButton, LinkActionButton } from '../components/listActions';
+import DemoWatermark from '../components/DemoWatermark';
+import { ActionGuard } from '../shared/actionGuard';
 import {
   auditVoucher,
   deleteVoucher,
   listVouchers,
   postVoucher,
   reverseVoucher,
-} from '../services/voucherApi';
-import type { MockVoucher, MockVoucherStatus, VoucherFilter } from '../services/types';
+} from '@/services/finance/voucher';
+import { listSubjects } from '@/services/finance/settings';
 import { downloadExcelWorkbook } from '@/utils/excelExport';
-import DemoWatermark from '../components/DemoWatermark';
 import VoucherFormModal, { VoucherFormMode } from './VoucherFormModal';
 import { creditTotal, debitTotal, voucherListColumns } from './voucherColumns';
 
 interface SearchFormValues {
   period?: Dayjs | null;
-  status?: MockVoucherStatus;
+  status?: FinanceAPI.VoucherStatus;
   keyword?: string;
 }
 
+/** 查询条件（分页参数由 ProTable 传入；来源单据反查参数本期不开放） */
+type VoucherListFilter = Omit<
+  FinanceAPI.listVouchersParams,
+  'page' | 'size' | 'sourceType' | 'sourceId'
+>;
+
 /**
  * 凭证管理列表（列表页范式照抄 PaymentReceived）：
- * 查询表单 Card＋ProTable（search=false、全列 width、scroll x max-content）；
+ * 查询表单 Card＋ProTable（search=false、全列 width、scroll x max-content），服务端分页；
  * 行操作按状态显隐：DRAFT＝编辑/审核/删除；APPROVED＝过账；POSTED＝红冲/查看；REVERSED＝查看。
+ * 取数一律走生成 Service：resolve 即成功、失败由拦截器统一提示；行操作经 ActionGuard 防重复提交。
  */
 const VouchersPage: React.FC = () => {
   const { message } = App.useApp();
   const [searchForm] = Form.useForm<SearchFormValues>();
-  const [rows, setRows] = useState<MockVoucher[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [appliedFilter, setAppliedFilter] = useState<VoucherFilter>({});
+  const actionRef = useRef<ActionType>();
+  const guard = useRef(new ActionGuard());
+  // 在途动作 key（＝`动作:id`），用于禁用对应行按钮
+  const [actingKey, setActingKey] = useState<string>();
+  const [subjects, setSubjects] = useState<FinanceAPI.Subject[]>([]);
+  const [appliedFilter, setAppliedFilter] = useState<VoucherListFilter>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<VoucherFormMode>('create');
-  const [target, setTarget] = useState<MockVoucher | undefined>(undefined);
+  const [target, setTarget] = useState<FinanceAPI.Voucher | undefined>(undefined);
 
-  const loadRows = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await listVouchers(appliedFilter);
-      if (res.code === 200) {
-        setRows(res.data);
-      } else {
-        message.error(res.message || '加载凭证列表失败');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [appliedFilter, message]);
-
+  // 科目列表取一次，供分录列选项与查看态科目名回填
   useEffect(() => {
-    loadRows();
-  }, [loadRows]);
+    listSubjects({ page: 1, size: 200 })
+      .then((res) => setSubjects(res.data.list))
+      .catch(() => {
+        // 失败已由拦截器统一提示
+      });
+  }, []);
 
   const openCreate = () => {
     setTarget(undefined);
@@ -63,57 +67,61 @@ const VouchersPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const openEdit = (row: MockVoucher) => {
+  const openEdit = (row: FinanceAPI.Voucher) => {
     setTarget(row);
     setModalMode('edit');
     setModalOpen(true);
   };
 
-  const openView = (row: MockVoucher) => {
+  const openView = (row: FinanceAPI.Voucher) => {
     setTarget(row);
     setModalMode('view');
     setModalOpen(true);
   };
 
-  const handleAudit = async (row: MockVoucher) => {
-    const res = await auditVoucher(row.id);
-    if (res.code === 200) {
-      message.success(`凭证 ${row.voucherNo} 已审核`);
-      loadRows();
-    } else {
-      message.error(res.message);
+  /** 行动作统一走法：同 key 在途直接短路；成功提示并刷新，失败已由拦截器提示 */
+  const runRowAction = async (key: string, action: () => Promise<unknown>, successTip: string) => {
+    if (!guard.current.tryStart(key)) return;
+    setActingKey(key);
+    try {
+      await action();
+      message.success(successTip);
+      actionRef.current?.reload();
+    } catch {
+      // 拦截器已提示
+    } finally {
+      guard.current.finish(key);
+      setActingKey(undefined);
     }
   };
 
-  const handlePost = async (row: MockVoucher) => {
-    const res = await postVoucher(row.id);
-    if (res.code === 200) {
-      message.success(`凭证 ${row.voucherNo} 已过账`);
-      loadRows();
-    } else {
-      message.error(res.message);
-    }
-  };
+  const handleAudit = (row: FinanceAPI.Voucher) =>
+    runRowAction(
+      `audit:${row.id}`,
+      () => auditVoucher({ id: row.id }),
+      `凭证 ${row.voucherNo} 已审核`,
+    );
 
-  const handleReverse = async (row: MockVoucher) => {
-    const res = await reverseVoucher(row.id);
-    if (res.code === 200) {
-      message.success(`凭证 ${row.voucherNo} 已红冲，并生成红字冲销凭证 ${row.voucherNo}-R`);
-      loadRows();
-    } else {
-      message.error(res.message);
-    }
-  };
+  const handlePost = (row: FinanceAPI.Voucher) =>
+    runRowAction(
+      `post:${row.id}`,
+      () => postVoucher({ id: row.id }),
+      `凭证 ${row.voucherNo} 已过账`,
+    );
 
-  const handleDelete = async (row: MockVoucher) => {
-    const res = await deleteVoucher(row.id);
-    if (res.code === 200) {
-      message.success(`凭证 ${row.voucherNo} 已删除`);
-      loadRows();
-    } else {
-      message.error(res.message);
-    }
-  };
+  const handleReverse = (row: FinanceAPI.Voucher) =>
+    runRowAction(
+      `reverse:${row.id}`,
+      () => reverseVoucher({ id: row.id }),
+      `凭证 ${row.voucherNo} 已红冲，并生成红字冲销凭证 ${row.voucherNo}-R`,
+    );
+
+  const handleDelete = (row: FinanceAPI.Voucher) =>
+    runRowAction(
+      `delete:${row.id}`,
+      () => deleteVoucher({ id: row.id }),
+      `凭证 ${row.voucherNo} 已删除`,
+    );
 
   const handleSearch = () => {
     const values = searchForm.getFieldsValue();
@@ -129,97 +137,96 @@ const VouchersPage: React.FC = () => {
     setAppliedFilter({});
   };
 
-  const handleExport = () => {
-    downloadExcelWorkbook({
-      fileName: `凭证管理_${dayjs().format('YYYYMMDD_HHmmss')}`,
-      sheets: [
-        {
-          name: '凭证',
-          columns: [
-            { key: 'voucherNo', title: '凭证号', type: 'text' },
-            { key: 'period', title: '期间', type: 'text' },
-            { key: 'voucherDate', title: '凭证日期', type: 'text' },
-            { key: 'statusLabel', title: '状态' },
-            { key: 'summary', title: '摘要' },
-            { key: 'debitTotal', title: '借方合计', type: 'amount' },
-            { key: 'creditTotal', title: '贷方合计', type: 'amount' },
-            { key: 'createdAt', title: '创建时间', type: 'text' },
-          ],
-          rows: rows.map((r) => ({
-            voucherNo: r.voucherNo,
-            period: r.period,
-            voucherDate: r.voucherDate,
-            statusLabel: VOUCHER_STATUS_LABELS[r.status],
-            summary: r.summary,
-            debitTotal: debitTotal(r),
-            creditTotal: creditTotal(r),
-            createdAt: r.createdAt,
-          })),
-        },
-      ],
-    });
+  /** 导出当前筛选的全集：列表是服务端分页，另取一次全量（单次上限 200 条）再组装行 */
+  const handleExport = async () => {
+    try {
+      const res = await listVouchers({ ...appliedFilter, page: 1, size: 200 });
+      downloadExcelWorkbook({
+        fileName: `凭证管理_${dayjs().format('YYYYMMDD_HHmmss')}`,
+        sheets: [
+          {
+            name: '凭证',
+            columns: [
+              { key: 'voucherNo', title: '凭证号', type: 'text' },
+              { key: 'period', title: '期间', type: 'text' },
+              { key: 'voucherDate', title: '凭证日期', type: 'text' },
+              { key: 'statusLabel', title: '状态' },
+              { key: 'summary', title: '摘要' },
+              { key: 'debitTotal', title: '借方合计', type: 'amount' },
+              { key: 'creditTotal', title: '贷方合计', type: 'amount' },
+              { key: 'createdAt', title: '创建时间', type: 'text' },
+            ],
+            rows: res.data.list.map((r) => ({
+              voucherNo: r.voucherNo,
+              period: r.period,
+              voucherDate: r.voucherDate,
+              statusLabel: VOUCHER_STATUS_LABELS[r.status],
+              summary: r.summary,
+              debitTotal: debitTotal(r),
+              creditTotal: creditTotal(r),
+              createdAt: r.createdAt,
+            })),
+          },
+        ],
+      });
+    } catch {
+      // 拦截器已提示
+    }
   };
 
-  // 操作列（页面内组装，按状态显隐）
+  // 操作列（页面内组装，按状态显隐；在途动作的按钮禁用）
   const actionColumn = {
     title: '操作',
     valueType: 'option' as const,
     width: 200,
     fixed: 'right' as const,
-    render: (_: unknown, record: MockVoucher) => {
+    render: (_: unknown, record: FinanceAPI.Voucher) => {
+      const pending = (action: string) => actingKey === `${action}:${record.id}`;
       const doms: React.ReactNode[] = [];
       if (record.status === 'DRAFT') {
         doms.push(
-          <a key="edit" onClick={() => openEdit(record)}>
-            编辑
-          </a>,
-        );
-        doms.push(
-          <Popconfirm
+          <LinkActionButton key="edit" label="编辑" onClick={() => openEdit(record)} />,
+          <ConfirmActionButton
             key="audit"
             title={`确认审核凭证 ${record.voucherNo}？`}
+            label="审核"
             onConfirm={() => handleAudit(record)}
-          >
-            <a>审核</a>
-          </Popconfirm>,
-        );
-        doms.push(
-          <Popconfirm
+            disabled={pending('audit')}
+          />,
+          <ConfirmActionButton
             key="delete"
             title={`确认删除凭证 ${record.voucherNo}？`}
+            label="删除"
+            danger
             onConfirm={() => handleDelete(record)}
-          >
-            <a style={{ color: 'red' }}>删除</a>
-          </Popconfirm>,
+            disabled={pending('delete')}
+          />,
         );
       }
       if (record.status === 'APPROVED') {
         doms.push(
-          <Popconfirm
+          <ConfirmActionButton
             key="post"
             title={`确认过账凭证 ${record.voucherNo}？过账后需红冲才能撤销`}
+            label="过账"
             onConfirm={() => handlePost(record)}
-          >
-            <a>过账</a>
-          </Popconfirm>,
+            disabled={pending('post')}
+          />,
         );
       }
       if (record.status === 'POSTED') {
         doms.push(
-          <Popconfirm
+          <ConfirmActionButton
             key="reverse"
             title={`确认红冲凭证 ${record.voucherNo}？将生成红字冲销凭证`}
+            label="红冲"
+            danger
             onConfirm={() => handleReverse(record)}
-          >
-            <a style={{ color: 'red' }}>红冲</a>
-          </Popconfirm>,
+            disabled={pending('reverse')}
+          />,
         );
       }
-      doms.push(
-        <a key="view" onClick={() => openView(record)}>
-          查看
-        </a>,
-      );
+      doms.push(<LinkActionButton key="view" label="查看" onClick={() => openView(record)} />);
       return doms;
     },
   };
@@ -259,21 +266,39 @@ const VouchersPage: React.FC = () => {
           </Form>
         </Card>
         <Card styles={{ body: { paddingTop: 8 } }}>
-          <ProTable<MockVoucher>
+          <ProTable<FinanceAPI.Voucher>
+            actionRef={actionRef}
             rowKey="id"
             headerTitle="凭证列表"
             search={false}
             options={false}
-            loading={loading}
-            dataSource={rows}
+            params={{ ...appliedFilter }}
+            request={async (params) => {
+              try {
+                const res = await listVouchers({
+                  ...appliedFilter,
+                  page: params.current ?? 1,
+                  size: params.pageSize ?? 10,
+                });
+                return { data: res.data.list, total: res.data.total, success: true };
+              } catch {
+                return { data: [], total: 0, success: false }; // 失败已由拦截器统一提示
+              }
+            }}
             columns={[...voucherListColumns, actionColumn]}
             scroll={{ x: 'max-content' }}
-            pagination={{ pageSize: 10, showSizeChanger: false }}
+            pagination={{ defaultPageSize: 10, showSizeChanger: false }}
             toolBarRender={() => [
               <Button key="new" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
                 新建凭证
               </Button>,
-              <Button key="export" icon={<DownloadOutlined />} onClick={handleExport}>
+              <Button
+                key="export"
+                icon={<DownloadOutlined />}
+                onClick={() => {
+                  void handleExport();
+                }}
+              >
                 导出 Excel
               </Button>,
             ]}
@@ -283,8 +308,9 @@ const VouchersPage: React.FC = () => {
           open={modalOpen}
           mode={modalMode}
           voucher={target}
+          subjects={subjects}
           onClose={() => setModalOpen(false)}
-          onSuccess={loadRows}
+          onSuccess={() => actionRef.current?.reload()}
         />
       </DemoWatermark>
     </PageContainer>
