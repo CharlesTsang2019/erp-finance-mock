@@ -15,7 +15,7 @@ import {
   subjectName,
 } from '../shared/subject';
 import type { MockSubject, SubjectInput } from '../mock-data/types';
-import { dataOf, messageOf } from './testHelpers';
+import { dataOf, messageOf, sortedStrings } from './testHelpers';
 
 function input(partial: Partial<SubjectInput>): SubjectInput {
   return {
@@ -66,7 +66,7 @@ describe('FinanceMock subjectRepository（内存仓库）', () => {
 
     it('列表过滤：keyword 编码/名称模糊、category、sealed', () => {
       const byKw = dataOf(listSubjects({ keyword: '库存' }));
-      expect(byKw.list.map((s) => s.code).sort()).toEqual(['1001', '1405']);
+      expect(sortedStrings(byKw.list.map((s) => s.code))).toEqual(['1001', '1405']);
       const byCategory = dataOf(listSubjects({ category: 'PROFIT_LOSS' }));
       expect(byCategory.list).toHaveLength(5);
       const bySealed = dataOf(listSubjects({ sealed: true }));

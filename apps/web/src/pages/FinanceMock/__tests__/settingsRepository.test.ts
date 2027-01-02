@@ -26,7 +26,7 @@ import {
 } from '../mock-data/settings/payAccount';
 import { enablePeriod, listPeriods } from '../mock-data/settings/period';
 import { SEED_SETTINGS } from '../mock-data/seeds/seedSettings';
-import { dataOf, messageOf } from './testHelpers';
+import { dataOf, messageOf, sortedStrings } from './testHelpers';
 
 describe('FinanceMock settingsRepository（期间/账套/辅助档案/对照/账户/现金流项目）', () => {
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('FinanceMock settingsRepository（期间/账套/辅助档案/对照/账
       expect(page.list).toHaveLength(6);
       expect(page.list[0].id).toBe('2027-03');
       const closed = page.list.filter((p) => p.status === 'CLOSED').map((p) => p.id);
-      expect(closed.sort()).toEqual(['2026-10', '2026-11']);
+      expect(sortedStrings(closed)).toEqual(['2026-10', '2026-11']);
       expect(page.list.find((p) => p.id === '2026-12')?.status).toBe('ENABLED');
       // 唯一已启用期间＝账套启用期间（不变量以账套参数为锚核对）
       expect(dataOf(getBook()).enabledPeriod).toBe('2026-12');
